@@ -24,7 +24,7 @@ export function Footer() {
 
           {/* Minimal 4 Page Links */}
           <nav className="flex items-center gap-6 sm:gap-8 font-mono text-[11px] uppercase tracking-wider">
-            <Link href="/services" className="hover:text-white transition-colors">Solutions</Link>
+            <Link href="/services" className="hover:text-white transition-colors">Software</Link>
             <Link href="/portfolio" className="hover:text-white transition-colors">Work</Link>
             <Link href="/about" className="hover:text-white transition-colors">About</Link>
             <Link href="/contact" className="hover:text-white transition-colors">Contact</Link>

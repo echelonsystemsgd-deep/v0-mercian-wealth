@@ -20,14 +20,14 @@ import type { Metadata } from "next"
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
-  title: "Bespoke Websites. Built to Move Your Business Forward — Mercian Wealth",
-  description: "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
+  title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+  description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
   alternates: {
     canonical: "https://mercianwealth.com",
   },
   openGraph: {
-    title: "Bespoke Websites. Built to Move Your Business Forward — Mercian Wealth",
-    description: "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
+    title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+    description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
     url: "https://mercianwealth.com",
     siteName: "Mercian Wealth",
     images: [
@@ -35,7 +35,7 @@ export const metadata: Metadata = {
         url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: "Mercian Wealth | Bespoke Digital Experiences & High-Performance Websites",
+        alt: "Mercian Wealth | Bespoke Software, High-Converting Websites & Automation",
       },
     ],
     locale: "en_GB",
@@ -43,8 +43,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bespoke Websites. Built to Move Your Business Forward — Mercian Wealth",
-    description: "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
+    title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+    description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
     images: ["/og-image.jpg"],
     creator: "@mercianwealth",
   },

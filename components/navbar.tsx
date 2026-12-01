@@ -141,7 +141,7 @@ export function Navbar() {
   }
 
   const navLinks = [
-    { label: "Solutions", href: "/services" },
+    { label: "Software", href: "/services" },
     { label: "Work", href: "/portfolio" },
     { label: "About", href: "/about" },
     { label: "Contact", href: "/contact" },

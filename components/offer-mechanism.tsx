@@ -6,42 +6,42 @@ export function OfferMechanism() {
   const stages = [
     {
       number: "01",
-      title: "Listen",
-      tagline: "First discovery consultation. Reviewing operational workflows, commercial friction, and key growth objectives.",
+      title: "Diagnose",
+      tagline: "Auditing your live business across all 7 stages to isolate the exact leak closest to revenue.",
       deliverables: [
-        "Commercial friction analysis",
-        "Target client intake profile",
-        "Experience specification",
+        "7-stage commercial audit",
+        "Speed-to-lead & quote check",
+        "Highest-ROI wedge plan",
       ],
     },
     {
       number: "02",
-      title: "Plan",
-      tagline: "Architecting the conversion flow, user journey, custom typography, and complete integration map.",
+      title: "Architect",
+      tagline: "Designing the conversion experience, custom software schema, and automated workflow map.",
       deliverables: [
-        "Visual & interactive prototyping",
-        "Conversion architecture roadmap",
-        "System integration schema",
+        "Bespoke UX & UI architecture",
+        "Automation & API blueprint",
+        "Zero-downtime rollout spec",
       ],
     },
     {
       number: "03",
-      title: "Build",
-      tagline: "Engineering bespoke Three.js WebGL experiences, sub-400ms storefronts, and automated dispatch pipelines.",
+      title: "Engineer",
+      tagline: "Building sub-400ms websites, instant triage pipelines, client portals, and live KPI dashboards.",
       deliverables: [
-        "Sub-second production build",
-        "Instant dispatch automation",
-        "Multi-device rigorous testing",
+        "Sub-second production code",
+        "45s enquiry & quote engines",
+        "Desktop & mobile QA audit",
       ],
     },
     {
       number: "04",
-      title: "After Launch",
-      tagline: "Going live on your own infrastructure with complete code ownership, executive training, and ongoing support.",
+      title: "Own & Scale",
+      tagline: "Deploying directly onto your own cloud infrastructure with 100% ownership and ongoing expansion.",
       deliverables: [
         "100% direct code ownership",
-        "Production domain & cloud release",
-        "Ongoing optimization & support",
+        "Executive team handover",
+        "Stage 5–7 expansion path",
       ],
     },
   ]
@@ -53,41 +53,40 @@ export function OfferMechanism() {
       data-stage="grid"
       data-pos="low"
       data-cam="alto"
-      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+      className="relative min-h-[78vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-32 px-5 sm:px-12 lg:px-20 pointer-events-none"
     >
       <div className="relative z-10 max-w-7xl mx-auto pointer-events-auto w-full">
-        
         {/* Section Header */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
-          className="max-w-2xl text-left mb-10 sm:mb-16"
+          className="max-w-2xl text-left mb-10 sm:mb-14"
         >
-          <div className="mb-4">
+          <div className="mb-3">
             <span className="font-mono text-xs sm:text-sm font-semibold tracking-widest text-[#d4af37] uppercase">
-              + METHOD
+              + 05 — OPERATING METHODOLOGY
             </span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-6xl font-bold uppercase tracking-tight text-white leading-[1.08] mb-4">
+          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl font-bold uppercase tracking-tight text-white leading-[1.08] mb-4">
             <span className="text-[#d4af37]">ONE MOVE</span> AT A TIME.
           </h2>
           <p className="font-sans text-xs sm:text-sm md:text-base text-zinc-300 leading-relaxed max-w-xl">
-            Four clear phases and a single dedicated director, from initial consultation until full deployment and live operational support.
+            Four disciplined phases led by one dedicated engineering director—from 7-stage diagnosis to full sovereign deployment.
           </p>
         </motion.div>
 
-        {/* Restrained 4-Stage Horizontal Grid */}
+        {/* 4-Column Method Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {stages.map((stage, idx) => (
             <motion.div
               key={stage.number}
-              initial={{ opacity: 0, y: 20 }}
+              initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="p-5 sm:p-6 bg-[#0a0614]/85 border border-white/10 hover:border-[#d4af37]/45 transition-all duration-300 shadow-xl backdrop-blur-md flex flex-col justify-between"
+              className="p-5 sm:p-6 bg-[#0a0614]/88 border border-white/10 hover:border-[#d4af37]/45 transition-all duration-300 shadow-xl backdrop-blur-md flex flex-col justify-between bracket-card"
             >
               <div>
                 <span className="font-mono text-[10px] sm:text-xs font-bold text-[#d4af37] tracking-widest uppercase block mb-2">
@@ -96,23 +95,22 @@ export function OfferMechanism() {
                 <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase tracking-wide mb-2">
                   {stage.title}
                 </h3>
-                <p className="font-sans text-xs text-zinc-400 mb-6 leading-relaxed">
+                <p className="font-sans text-xs text-zinc-400 mb-5 leading-relaxed">
                   {stage.tagline}
                 </p>
               </div>
 
-              <div className="space-y-2 border-t border-white/10 pt-4">
-                {stage.deliverables.map((d, i) => (
-                  <div key={i} className="flex items-start gap-2 text-[11px] text-zinc-300 leading-snug">
-                    <span className="text-[#d4af37] mt-0.5">◆</span>
+              <ul className="space-y-2 pt-4 border-t border-white/[0.08]">
+                {stage.deliverables.map((d) => (
+                  <li key={d} className="flex items-center gap-2 font-mono text-[10px] sm:text-[11px] text-zinc-300">
+                    <span className="w-1 h-1 rounded-full bg-[#b794f6] shrink-0" />
                     <span>{d}</span>
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </motion.div>
           ))}
         </div>
-
       </div>
     </section>
   )
