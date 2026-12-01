@@ -23,14 +23,17 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .from('profiles')
     .select('role, is_suspended, full_name')
     .eq('id', user.id)
-    .single()
+    .maybeSingle()
 
-  const isAdminEmail = user.email === 'deepgurtej28@gmail.com' || user.email?.endsWith('@mercianwealth.com')
+  const emailLower = user.email?.toLowerCase() ?? ''
+  const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
   const isAdminRole = profile?.role === 'admin'
 
   if ((!isAdminRole && !isAdminEmail) || profile?.is_suspended) {
     redirect('/unauthorized')
   }
+
+  const displayName = profile?.full_name || 'Director'
 
   return (
     <InspectorProvider>
@@ -57,9 +60,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               <NotificationCenter />
               <div className="h-5 w-px bg-white/10" />
               <UserProfileDropdown
-                fullName={profile.full_name}
+                fullName={displayName}
                 email={user.email!}
-                avatarLetter={(profile.full_name ?? user.email ?? 'A')[0]}
+                avatarLetter={(displayName ?? user.email ?? 'A')[0]}
                 profileLink="/admin/settings"
               />
             </div>

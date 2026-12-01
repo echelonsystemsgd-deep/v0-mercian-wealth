@@ -34,14 +34,26 @@ export default async function UserDashboardPage({
     .from('profiles')
     .select('*')
     .eq('id', user.id)
-    .single()
+    .maybeSingle()
 
-  if (!profile) {
+  const emailLower = user.email?.toLowerCase() ?? ''
+  const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
+
+  if (!profile && !isAdminEmail) {
     redirect('/login')
   }
 
-  if (profile.role === 'client') {
+  if (profile?.role === 'client') {
     redirect('/client')
+  }
+
+  const resolvedProfile = profile ?? {
+    id: user.id,
+    email: user.email,
+    full_name: 'Director',
+    role: 'admin',
+    is_suspended: false,
+    has_completed_tour: true,
   }
 
   // Find matching lead in CRM by email
@@ -98,7 +110,7 @@ export default async function UserDashboardPage({
 
   return (
     <DashboardClientContainer
-      profile={profile}
+      profile={resolvedProfile}
       lead={lead}
       project={project}
       initialAssets={initialAssets}

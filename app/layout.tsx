@@ -165,7 +165,9 @@ const jsonLd = {
       ],
       description: 'Bespoke digital experiences, interactive WebGL particle systems, and high-converting website architecture engineered for commercial enterprises across the United Kingdom.',
       disambiguatingDescription: 'Mercian Wealth is a bespoke website design, engineering, and digital architecture studio based in Berkshire, UK.',
+      hasMap: 'https://share.google/nrwvFRnDwIeWKR5mi',
       sameAs: [
+        'https://share.google/nrwvFRnDwIeWKR5mi',
         'https://wa.me/447851055929',
         'https://www.instagram.com/mercianwealth/'
       ],

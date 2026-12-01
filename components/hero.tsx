@@ -6,7 +6,14 @@ import { ArrowRight, Phone } from "lucide-react"
 
 export function Hero() {
   return (
-    <section id="home" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start pt-20 sm:pt-28 pb-12 sm:pb-16 px-5 sm:px-12 lg:px-20 overflow-hidden pointer-events-none">
+    <section
+      id="home"
+      data-hud-section
+      data-stage="crest"
+      data-pos="hero"
+      data-cam="apertura"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start pt-20 sm:pt-28 pb-12 sm:pb-16 px-5 sm:px-12 lg:px-20 overflow-hidden pointer-events-none"
+    >
       
       {/* Left-Aligned Editorial Headline Container */}
       <div className="relative z-10 max-w-lg lg:max-w-xl text-left pointer-events-auto">

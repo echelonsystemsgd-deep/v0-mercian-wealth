@@ -120,7 +120,7 @@ export function AdminCommandPalette() {
               title: client.full_name || 'Client',
               subtitle: `Client · ${client.email}`,
               type: 'client',
-              url: `/admin/clients`,
+              url: `/admin/clients?clientId=${client.id}`,
             })
           })
         }

@@ -47,7 +47,14 @@ export function OfferMechanism() {
   ]
 
   return (
-    <section id="method" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="method"
+      data-hud-section
+      data-stage="grid"
+      data-pos="low"
+      data-cam="alto"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-7xl mx-auto pointer-events-auto w-full">
         
         {/* Section Header */}

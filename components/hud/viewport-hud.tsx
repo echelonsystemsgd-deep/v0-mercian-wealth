@@ -2,9 +2,14 @@
 
 import { useState, useEffect } from "react"
 
-export function ViewportHUD() {
+interface ViewportHUDProps {
+  totalSections?: number
+}
+
+export function ViewportHUD({ totalSections }: ViewportHUDProps) {
   const [scrollPercent, setScrollPercent] = useState<number>(0)
   const [currentSection, setCurrentSection] = useState<string>("01")
+  const [sectionCount, setSectionCount] = useState<number>(totalSections || 8)
   const [ukTime, setUkTime] = useState<string>("")
   const [fps, setFps] = useState<number>(60)
 
@@ -47,32 +52,46 @@ export function ViewportHUD() {
     }
   }, [])
 
-  // 2. Scroll percentage & 8-section tracking
+  // 2. DOM-anchored scroll percentage & dynamic multi-page section tracking
   useEffect(() => {
     const handleScroll = () => {
       const totalScroll = document.documentElement.scrollHeight - window.innerHeight
-      if (totalScroll <= 0) return
-      const currentScroll = window.scrollY
-      const pct = Math.min(Math.max(Math.round((currentScroll / totalScroll) * 100), 0), 100)
+      const pct = totalScroll > 0
+        ? Math.min(Math.max(Math.round((window.scrollY / totalScroll) * 100), 0), 100)
+        : 0
       setScrollPercent(pct)
 
-      // 8 Cerbo Sections Thresholds
-      if (pct < 12) setCurrentSection("01")
-      else if (pct < 24) setCurrentSection("02")
-      else if (pct < 38) setCurrentSection("03")
-      else if (pct < 52) setCurrentSection("04")
-      else if (pct < 66) setCurrentSection("05")
-      else if (pct < 78) setCurrentSection("06")
-      else if (pct < 88) setCurrentSection("07")
-      else setCurrentSection("08")
+      const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-hud-section]"))
+      if (sections.length > 0) {
+        setSectionCount(totalSections || sections.length)
+        const viewportMid = window.innerHeight * 0.45
+        let activeIdx = 0
+        for (let i = 0; i < sections.length; i++) {
+          const rect = sections[i].getBoundingClientRect()
+          if (rect.top <= viewportMid) {
+            activeIdx = i
+          }
+        }
+        setCurrentSection((activeIdx + 1).toString().padStart(2, "0"))
+      } else {
+        const count = totalSections || 8
+        setSectionCount(count)
+        const idx = Math.min(count - 1, Math.floor((pct / 100) * count))
+        setCurrentSection((idx + 1).toString().padStart(2, "0"))
+      }
     }
 
     window.addEventListener("scroll", handleScroll, { passive: true })
+    window.addEventListener("resize", handleScroll, { passive: true })
     handleScroll()
-    return () => window.removeEventListener("scroll", handleScroll)
-  }, [])
+    return () => {
+      window.removeEventListener("scroll", handleScroll)
+      window.removeEventListener("resize", handleScroll)
+    }
+  }, [totalSections])
 
   const formattedPercent = scrollPercent.toString().padStart(3, "0")
+  const formattedTotal = sectionCount.toString().padStart(2, "0")
 
   return (
     <div className="fixed inset-0 pointer-events-none z-30 select-none overflow-hidden" aria-hidden="true">
@@ -99,7 +118,7 @@ export function ViewportHUD() {
       {/* Mobile Sleek Floating HUD Pill (Respects iOS Safe Area, Single Line, No Overlap) */}
       <div className="md:hidden fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0a0614]/90 border border-white/15 backdrop-blur-md font-mono text-[9px] tracking-wider shadow-lg whitespace-nowrap shrink-0">
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] animate-pulse shrink-0" />
-        <span className="text-zinc-200 font-semibold whitespace-nowrap">SEC {currentSection}/08</span>
+        <span className="text-zinc-200 font-semibold whitespace-nowrap">SEC {currentSection}/{formattedTotal}</span>
         <span className="text-zinc-600">·</span>
         <span className="text-zinc-400 whitespace-nowrap">{formattedPercent}%</span>
         <span className="text-zinc-600">·</span>
@@ -109,7 +128,7 @@ export function ViewportHUD() {
       {/* Desktop Bottom-Left Telemetry: ● SEC 01 / 08 · 000 % */}
       <div className="hidden md:flex absolute bottom-4 left-6 lg:left-10 items-center gap-2 font-mono text-[10px] text-zinc-400 tracking-wider">
         <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] animate-pulse" />
-        <span className="text-zinc-200 font-semibold">SEC {currentSection} / 08</span>
+        <span className="text-zinc-200 font-semibold">SEC {currentSection} / {formattedTotal}</span>
         <span className="text-zinc-500">·</span>
         <span className="text-zinc-400">{formattedPercent} %</span>
       </div>
@@ -124,7 +143,7 @@ export function ViewportHUD() {
       {/* Right Edge Thin Vertical Scroll Progress Rail */}
       <div className="absolute right-0 top-0 bottom-0 w-[2px] bg-white/[0.04] hidden md:block">
         <div
-          className="w-full bg-[#d4af37]/60 transition-all duration-100 origin-top"
+          className="w-full bg-[#d4af37]/70 transition-all duration-100 origin-top"
           style={{ height: `${scrollPercent}%` }}
         />
       </div>

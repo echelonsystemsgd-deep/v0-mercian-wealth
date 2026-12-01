@@ -1,122 +1,77 @@
-import { Navbar } from "@/components/navbar"
-import { Services } from "@/components/services"
-import { CTA } from "@/components/cta"
-import { Footer } from "@/components/footer"
-import { PageHeader } from "@/components/page-header"
-
-import { SITE_COPY } from "@/lib/site-copy"
-
 import type { Metadata } from "next"
-import { EditorialInsight } from "@/components/editorial-insight"
-import { PageFAQ } from "@/components/page-faq"
+import { Navbar } from "@/components/navbar"
+import { Footer } from "@/components/footer"
+import { ViewportHUD } from "@/components/hud/viewport-hud"
+import { ServicesArchitecture } from "@/components/subpages/services-architecture"
+import { SITE_COPY } from "@/lib/site-copy"
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.services.title,
   description: SITE_COPY.metadata.services.description,
   alternates: {
-    canonical: 'https://mercianwealth.com/services',
+    canonical: "https://mercianwealth.com/services",
   },
   openGraph: {
     title: SITE_COPY.metadata.services.title,
     description: SITE_COPY.metadata.services.description,
-    url: 'https://mercianwealth.com/services',
-    siteName: 'Mercian Wealth',
+    url: "https://mercianwealth.com/services",
+    siteName: "Mercian Wealth",
     images: [
       {
-        url: '/og-image.jpg',
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: 'Mercian Wealth | Booking Engines, Storefronts & Growth Systems',
+        alt: "Mercian Wealth | Bespoke Architecture, Storefronts & Automation Systems",
       },
     ],
-    locale: 'en_GB',
-    type: 'website',
+    locale: "en_GB",
+    type: "website",
   },
   twitter: {
-    card: 'summary_large_image',
+    card: "summary_large_image",
     title: SITE_COPY.metadata.services.title,
     description: SITE_COPY.metadata.services.description,
-    images: ['/og-image.jpg'],
-    creator: '@mercianwealth',
+    images: ["/og-image.jpg"],
+    creator: "@mercianwealth",
   },
 }
 
 export default function ServicesPage() {
-  const data = SITE_COPY.servicesPage
-
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
     "@id": "https://mercianwealth.com/services#service",
-    "name": "Mobile Storefronts & 3-Tap Booking Systems",
-    "provider": {
-      "@id": "https://mercianwealth.com/#organization"
+    name: "Bespoke Digital Architecture & Operational Automation",
+    provider: {
+      "@id": "https://mercianwealth.com/#organization",
     },
-    "serviceType": "Digital Storefront & Booking Infrastructure",
-    "areaServed": {
+    serviceType: "Digital Storefront, Lead Management & Operational Systems",
+    areaServed: {
       "@type": "Country",
-      "name": "United Kingdom"
+      name: "United Kingdom",
     },
-    "description": "Sub-second mobile storefronts, 3-tap order builders, instant WhatsApp lead capture, and upfront deposit engines for UK local businesses.",
-    "hasOfferCatalog": {
-      "@type": "OfferCatalog",
-      "name": "Local Business Growth Systems",
-      "itemListElement": [
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "High-Converting Mobile Storefronts"
-          }
-        },
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "3-Tap Booking & Order Builders"
-          }
-        },
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "Upfront Stripe Deposit Collection"
-          }
-        },
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "Instant WhatsApp Lead Alerts"
-          }
-        },
-        {
-          "@type": "Offer",
-          "itemOffered": {
-            "@type": "Service",
-            "name": "Automated Google Review Systems"
-          }
-        }
-      ]
-    }
+    description:
+      "Bespoke high-converting websites, 45-second enquiry triage, automated quote follow-up engines, client portals, and executive KPI dashboards.",
   }
 
   return (
-    <main className="min-h-screen bg-[#030206] text-white selection:bg-[#d4af37] selection:text-black">
+    <main className="min-h-screen bg-[#030206] text-white overflow-x-clip font-sans selection:bg-[#d4af37] selection:text-black relative">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
       />
-      <Navbar />
-      <PageHeader 
-        title={data.headerTitle}
-        highlight={data.headerHighlight}
-        subtitle={data.headerSubtitle}
+      {/* Subtle Midnight Purple Ambient Depth (Zero Heavy GPU Canvas) */}
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 45% at 75% 15%, rgba(124, 58, 237, 0.11) 0%, transparent 65%), radial-gradient(ellipse 50% 40% at 15% 75%, rgba(212, 175, 55, 0.05) 0%, transparent 65%)",
+        }}
+        aria-hidden="true"
       />
-      <Services />
-      {data.insight && <EditorialInsight data={data.insight} />}
-      {data.faq && <PageFAQ data={data.faq} />}
-      <CTA />
+      <ViewportHUD totalSections={9} />
+      <Navbar />
+      <ServicesArchitecture />
       <Footer />
     </main>
   )

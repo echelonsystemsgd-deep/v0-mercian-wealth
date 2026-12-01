@@ -43,28 +43,30 @@ export default function LoginPage() {
       return
     }
 
+    const emailLower = user.email?.toLowerCase() ?? ''
+    const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
+
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role, is_suspended')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
 
-    if (profileError || !profile) {
+    if ((profileError || !profile) && !isAdminEmail) {
       setError('Your account exists but has no profile record. Contact support to complete setup.')
       await supabase.auth.signOut()
       setLoading(false)
       return
     }
 
-    if (profile.is_suspended) {
+    if (profile?.is_suspended) {
       setError('This account has been suspended. Contact support for assistance.')
       await supabase.auth.signOut()
       setLoading(false)
       return
     }
 
-    const role = profile.role as string
-    const isAdminEmail = user.email === 'deepgurtej28@gmail.com' || user.email?.endsWith('@mercianwealth.com')
+    const role = (profile?.role as string) || (isAdminEmail ? 'admin' : 'user')
 
     if (loginType === 'admin' && role !== 'admin' && !isAdminEmail) {
       setError(
@@ -77,8 +79,11 @@ export default function LoginPage() {
 
     const params = new URLSearchParams(window.location.search)
     const redirectParam = params.get('redirect')
+    const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null
     const defaultTarget = (role === 'admin' || isAdminEmail) ? '/admin' : role === 'client' ? '/client' : '/dashboard'
-    const targetPath = (redirectParam && (role === 'admin' || isAdminEmail)) ? redirectParam : defaultTarget
+    const targetPath = safeRedirect && (!safeRedirect.startsWith('/admin') || role === 'admin' || isAdminEmail)
+      ? safeRedirect
+      : defaultTarget
 
     // Force hard browser navigation on mobile/desktop to ensure session cookies flush to middleware headers
     window.location.href = targetPath

@@ -1,95 +1,70 @@
-import { Navbar } from "@/components/navbar"
-import { Portfolio } from "@/components/portfolio"
-import { CTA } from "@/components/cta"
-import { Footer } from "@/components/footer"
-import { PageHeader } from "@/components/page-header"
-
-import { SITE_COPY } from "@/lib/site-copy"
-
 import type { Metadata } from "next"
+import { Navbar } from "@/components/navbar"
+import { Footer } from "@/components/footer"
+import { ViewportHUD } from "@/components/hud/viewport-hud"
+import { WorkShowcase } from "@/components/subpages/work-showcase"
+import { SITE_COPY } from "@/lib/site-copy"
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.portfolio.title,
   description: SITE_COPY.metadata.portfolio.description,
   alternates: {
-    canonical: 'https://mercianwealth.com/portfolio',
+    canonical: "https://mercianwealth.com/portfolio",
   },
   openGraph: {
     title: SITE_COPY.metadata.portfolio.title,
     description: SITE_COPY.metadata.portfolio.description,
-    url: 'https://mercianwealth.com/portfolio',
-    siteName: 'Mercian Wealth',
+    url: "https://mercianwealth.com/portfolio",
+    siteName: "Mercian Wealth",
     images: [
       {
-        url: '/og-image.jpg',
+        url: "/og-image.jpg",
         width: 1200,
         height: 630,
-        alt: 'Mercian Wealth | Live Prototypes & Client Deployments',
+        alt: "Mercian Wealth | Live Prototypes & Client Deployments",
       },
     ],
-    locale: 'en_GB',
-    type: 'website',
+    locale: "en_GB",
+    type: "website",
   },
   twitter: {
-    card: 'summary_large_image',
+    card: "summary_large_image",
     title: SITE_COPY.metadata.portfolio.title,
     description: SITE_COPY.metadata.portfolio.description,
-    images: ['/og-image.jpg'],
-    creator: '@mercianwealth',
+    images: ["/og-image.jpg"],
+    creator: "@mercianwealth",
   },
 }
 
 export default function PortfolioPage() {
-  const data = SITE_COPY.portfolioPage
-
   const portfolioSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
-    "name": "Mercian Wealth Client Case Studies & Interactive Prototypes",
-    "description": "Live interactive order sandboxes and digital storefronts engineered for UK local businesses.",
-    "url": "https://mercianwealth.com/portfolio",
-    "provider": {
-      "@id": "https://mercianwealth.com/#organization"
+    name: "Mercian Wealth Work & Production Systems",
+    description: "Live interactive sandboxes, digital storefronts, and operational automation systems for UK firms.",
+    url: "https://mercianwealth.com/portfolio",
+    provider: {
+      "@id": "https://mercianwealth.com/#organization",
     },
-    "mainEntity": {
-      "@type": "ItemList",
-      "itemListElement": [
-        {
-          "@type": "CreativeWork",
-          "position": 1,
-          "name": "WealthWise Advisory & Private Wealth · Multi-Partner Platform",
-          "description": "Sub-second load time, corporate tax triage, and partner routing.",
-        },
-        {
-          "@type": "CreativeWork",
-          "position": 2,
-          "name": "Raw Accounting & Advisory · Client Intake Engine",
-          "description": "60-second inbound lead triage and two-way Calendly diary sync.",
-        },
-        {
-          "@type": "CreativeWork",
-          "position": 3,
-          "name": "Goringe Practice Engine · Corporate Retainer Hub",
-          "description": "48-hour practice hub deployment and MTD compliance alignment.",
-        },
-      ]
-    }
   }
 
   return (
-    <main className="min-h-screen bg-[#030206] text-white selection:bg-[#d4af37] selection:text-black">
+    <main className="min-h-screen bg-[#030206] text-white overflow-x-clip font-sans selection:bg-[#d4af37] selection:text-black relative">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(portfolioSchema) }}
       />
-      <Navbar />
-      <PageHeader 
-        title={data.headerTitle}
-        highlight={data.headerHighlight}
-        subtitle={data.headerSubtitle}
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 45% at 25% 18%, rgba(124, 58, 237, 0.11) 0%, transparent 65%), radial-gradient(ellipse 50% 40% at 80% 75%, rgba(212, 175, 55, 0.05) 0%, transparent 65%)",
+        }}
+        aria-hidden="true"
       />
-      <Portfolio />
-      <CTA />
+      <ViewportHUD totalSections={4} />
+      <Navbar />
+      <WorkShowcase />
       <Footer />
     </main>
   )

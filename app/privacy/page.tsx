@@ -1,149 +1,102 @@
+import type { Metadata } from "next"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
-import { PageHeader } from "@/components/page-header"
-import { Database, Cpu, Share2, Lock, Sparkles, CheckCircle2 } from "lucide-react"
+import { ViewportHUD } from "@/components/hud/viewport-hud"
 
-export const metadata = {
-  title: "Privacy Policy · Mercian Wealth",
-  description: "Our privacy policy outlines how Mercian Wealth handles, processes, and protects your enterprise and personal data under UK GDPR standards.",
+export const metadata: Metadata = {
+  title: "Privacy Notice · Mercian Wealth",
+  description:
+    "How Mercian Wealth handles, processes, and safeguards enterprise and personal data under UK GDPR standards.",
   alternates: {
     canonical: "https://mercianwealth.com/privacy",
   },
   openGraph: {
-    title: "Privacy Policy · Mercian Wealth",
-    description: "Our privacy policy outlines how Mercian Wealth handles, processes, and protects your enterprise and personal data under UK GDPR standards.",
+    title: "Privacy Notice · Mercian Wealth",
+    description:
+      "How Mercian Wealth handles, processes, and safeguards enterprise and personal data under UK GDPR standards.",
     url: "https://mercianwealth.com/privacy",
     images: [{ url: "/og-image.jpg", width: 1200, height: 630 }],
   },
 }
 
+const SECTIONS = [
+  {
+    num: "01",
+    title: "Data Controller & UK GDPR Scope",
+    body: "Mercian Wealth (United Kingdom) acts as data controller for enquiries, diagnostic audits, and portal authentication records submitted directly through mercianwealth.com. We process personal and business data strictly under UK GDPR and the Data Protection Act 2018.",
+  },
+  {
+    num: "02",
+    title: "Information We Collect",
+    body: "We only collect details you intentionally provide: your name, work email, telephone number, business name, website URL, and project scope submitted via our booking, dispatch, or portal flows. We never purchase third-party data lists for profiling visitors.",
+  },
+  {
+    num: "03",
+    title: "Zero Ad-Tracker Policy & Local Processing",
+    body: "We do not deploy invasive cross-site advertising pixels or sell visitor behaviour. Interactive 3D WebGL visuals run locally inside your browser without transmitting graphics telemetry. Essential cookies and local storage are used strictly for authenticated portal sessions.",
+  },
+  {
+    num: "04",
+    title: "Security Architecture & Row-Level Isolation",
+    body: "Client records, quotes, and operational portal data are encrypted in transit (TLS 1.3) and at rest (AES-256) on isolated PostgreSQL databases protected by strict Row-Level Security (RLS). Client business data is never used to train public AI models.",
+  },
+  {
+    num: "05",
+    title: "Your Rights & Direct Requests",
+    body: "You may request access, correction, export, or permanent erasure of your personal records at any time by emailing info@mercianwealth.com. All verified requests are completed within statutory UK GDPR timeframes.",
+  },
+]
+
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-bg-primary text-text-primary">
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            "name": "Privacy Policy",
-            "description": "Our privacy policy outlines how we handle and protect your personal information.",
-            "url": "https://mercianwealth.com/privacy"
-          })
+    <main className="min-h-screen bg-[#030206] text-white overflow-x-clip font-sans selection:bg-[#d4af37] selection:text-black relative">
+      <div
+        className="fixed inset-0 pointer-events-none z-0"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 45% at 50% 10%, rgba(124, 58, 237, 0.10) 0%, transparent 65%)",
         }}
+        aria-hidden="true"
       />
+      <ViewportHUD totalSections={1} />
       <Navbar />
-      <PageHeader 
-        title="Privacy"
-        highlight="Policy"
-        subtitle="Last updated: November 2, 2026. This policy explains how we collect, use, and safeguard your data."
-      />
-      <section className="relative pb-24 lg:pb-32 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto glass border border-accent-gold/15 rounded-3xl p-6 sm:p-12 space-y-10 relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-accent-gold/30 to-transparent" />
-          
-          {/* Trust Highlights Hero Block */}
-          <div className="p-6 sm:p-8 rounded-2xl border border-accent-gold/25 bg-bg-secondary/40 shadow-[0_0_30px_rgba(201,162,39,0.05)] relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-accent-gold/5 rounded-full blur-2xl" />
-            <div className="flex items-center gap-3 mb-4">
-              <Sparkles className="text-accent-gold w-5 h-5 shrink-0" />
-              <h3 className="font-serif text-lg font-bold text-white tracking-wide">
-                Plain English Privacy Commitments
-              </h3>
-            </div>
-            <div className="grid gap-4 sm:grid-cols-3 text-xs leading-relaxed text-text-primary/95">
-              <div className="space-y-2 p-4 rounded-xl bg-[#1A0A2E]/20 border border-white/5 hover:border-accent-gold/20 transition-all duration-300">
-                <p className="font-semibold text-accent-gold flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-accent-gold shrink-0" /> 100% Confidentiality
-                </p>
-                <p className="opacity-80">
-                  We never sell, rent, or trade your contact info or project details. Lead databases are private.
-                </p>
-              </div>
-              <div className="space-y-2 p-4 rounded-xl bg-[#1A0A2E]/20 border border-white/5 hover:border-accent-gold/20 transition-all duration-300">
-                <p className="font-semibold text-accent-gold flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-accent-gold shrink-0" /> Zero Tracker Abuse
-                </p>
-                <p className="opacity-80">
-                  No invasive ad scripts or profiling pixels. We only track core conversion events.
-                </p>
-              </div>
-              <div className="space-y-2 p-4 rounded-xl bg-[#1A0A2E]/20 border border-white/5 hover:border-accent-gold/20 transition-all duration-300">
-                <p className="font-semibold text-accent-gold flex items-center gap-1.5">
-                  <CheckCircle2 size={13} className="text-accent-gold shrink-0" /> Secure Enclaves
-                </p>
-                <p className="opacity-80">
-                  Data in transit is encrypted and client logs are isolated with PostgreSQL RLS security.
-                </p>
-              </div>
-            </div>
-          </div>
 
-          {/* Section 1 */}
-          <div className="flex gap-4 sm:gap-6 items-start">
-            <div className="p-3 border border-accent-gold/20 bg-accent-gold/5 text-accent-gold rounded-xl shrink-0 mt-1">
-              <Database className="w-5 h-5 stroke-[1.5]" />
-            </div>
-            <div className="space-y-3">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">1. Information We Collect</h2>
-              <p className="text-text-primary opacity-80 leading-relaxed text-sm sm:text-base">
-                <span className="text-white font-semibold">We collect information that you provide to us directly</span>, such as when you request a custom systems audit, register on our partner portal, or book an operational strategy alignment call. This may include your name, email, company metrics, and current website URL.
-              </p>
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5 space-y-1.5 mt-3 text-xs sm:text-sm text-slate-300">
-                <span className="font-semibold text-accent-gold block">Practice Website Review Requests</span>
-                <p className="opacity-90 leading-relaxed">
-                  When you submit a practice website review request via <span className="font-mono text-white">/practices#website-review</span>, we collect your practice name, website URL, and WhatsApp number solely to manually inspect your mobile layout and message your diagnostic review. No automated marketing sequences are triggered. You may opt out at any time by replying STOP.
-                </p>
-              </div>
-            </div>
-          </div>
+      <section
+        data-hud-section
+        className="relative z-10 pt-28 sm:pt-36 pb-20 sm:pb-28 px-5 sm:px-12 lg:px-20 max-w-4xl mx-auto"
+      >
+        <div className="mb-12 pb-8 border-b border-white/10">
+          <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#d4af37] uppercase block mb-4">
+            + LEGAL DISCLOSURE &amp; SOVEREIGN PRIVACY
+          </span>
+          <h1 className="font-serif text-3xl sm:text-5xl font-bold uppercase text-white tracking-tight mb-4">
+            PRIVACY <span className="text-[#d4af37]">NOTICE.</span>
+          </h1>
+          <p className="font-mono text-xs text-zinc-400">
+            Last updated: December 2026 · Jurisdiction: England &amp; Wales (UK GDPR)
+          </p>
+        </div>
 
-          {/* Section 2 */}
-          <div className="flex gap-4 sm:gap-6 items-start">
-            <div className="p-3 border border-accent-gold/20 bg-accent-gold/5 text-accent-gold rounded-xl shrink-0 mt-1">
-              <Cpu className="w-5 h-5 stroke-[1.5]" />
-            </div>
-            <div className="space-y-3">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">2. How We Use Your Information</h2>
-              <p className="text-text-primary opacity-80 leading-relaxed text-sm sm:text-base">
-                We utilize the collected information to:
-              </p>
-              <ul className="list-disc pl-6 space-y-2 text-text-primary opacity-80 text-sm sm:text-base">
-                <li>Design and deploy <span className="text-white font-medium">custom luxury digital platforms and autonomic AI systems</span>.</li>
-                <li>Conduct customized diagnostic assessments and code-level audits.</li>
-                <li>Improve our proprietary AI Concierge logic and partner onboarding flows.</li>
-                <li>Transmit technical deliverables and status telemetry alerts.</li>
-              </ul>
-            </div>
-          </div>
-
-          {/* Section 3 */}
-          <div className="flex gap-4 sm:gap-6 items-start">
-            <div className="p-3 border border-accent-gold/20 bg-accent-gold/5 text-accent-gold rounded-xl shrink-0 mt-1">
-              <Share2 className="w-5 h-5 stroke-[1.5]" />
-            </div>
-            <div className="space-y-3">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">3. Information Sharing and Disclosure</h2>
-              <p className="text-text-primary opacity-80 leading-relaxed text-sm sm:text-base">
-                <span className="text-white font-semibold">We do not sell, trade, or transfer your personally identifiable information to outside parties</span>. This strict guarantee excludes verified partners hosting database enclaves who adhere to absolute confidentiality agreements.
+        <div className="space-y-6">
+          {SECTIONS.map((sec) => (
+            <div
+              key={sec.num}
+              className="p-6 sm:p-7 bg-[#0a0614]/90 border border-white/10 space-y-2.5"
+            >
+              <span className="font-mono text-xs font-bold text-[#d4af37] tracking-widest">
+                {sec.num}
+              </span>
+              <h2 className="font-serif text-lg sm:text-xl font-bold text-white uppercase">
+                {sec.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                {sec.body}
               </p>
             </div>
-          </div>
-
-          {/* Section 4 */}
-          <div className="flex gap-4 sm:gap-6 items-start">
-            <div className="p-3 border border-accent-gold/20 bg-accent-gold/5 text-accent-gold rounded-xl shrink-0 mt-1">
-              <Lock className="w-5 h-5 stroke-[1.5]" />
-            </div>
-            <div className="space-y-3">
-              <h2 className="font-serif text-xl sm:text-2xl font-bold text-white">4. Security</h2>
-              <p className="text-text-primary opacity-80 leading-relaxed text-sm sm:text-base">
-                <span className="text-white font-semibold">We implement a variety of security measures to maintain the safety of your personal information</span>, including HTTPS transport encryption, database encryption at rest, and strict row-level authorization barriers.
-              </p>
-            </div>
-          </div>
+          ))}
         </div>
       </section>
+
       <Footer />
     </main>
   )

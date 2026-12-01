@@ -44,7 +44,15 @@ export function Footer() {
         {/* Bottom Row: Legal & Sovereignty */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[10px] text-zinc-500 text-center sm:text-left">
           <span>&copy; {new Date().getFullYear()} Mercian Wealth. All rights reserved. United Kingdom.</span>
-          <div className="flex items-center justify-center gap-5 sm:gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-4">
+            <a
+              href="https://share.google/nrwvFRnDwIeWKR5mi"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#d4af37] transition-colors py-1"
+            >
+              Google Profile
+            </a>
             <Link href="/privacy" className="hover:text-zinc-300 transition-colors py-1">Privacy</Link>
             <Link href="/terms" className="hover:text-zinc-300 transition-colors py-1">Terms</Link>
             <Link href="/login" rel="nofollow" className="hover:text-zinc-300 transition-colors py-1">Client Portal</Link>

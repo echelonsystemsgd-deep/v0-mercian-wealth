@@ -715,3 +715,46 @@ body.mobile-menu-open #whatsapp-widget {
   border-color: rgba(226, 184, 87, 0.3);
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(226, 184, 87, 0.1);
 }
+
+/* Tactile Film Grain Overlay for Cinematic WebGL Atmosphere */
+.film-grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+/* Masked Editorial Line Reveal Utilities */
+.cerbo-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+
+.cerbo-line__in {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+
+/* Gold Corner-Bracket Card Frame (Accountancy OS / Cerbo Institutional Motif) */
+.bracket-card {
+  position: relative;
+}
+.bracket-card::before,
+.bracket-card::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.bracket-card::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1.5px solid rgba(212, 175, 55, 0.75);
+  border-left: 1.5px solid rgba(212, 175, 55, 0.75);
+}
+.bracket-card::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1.5px solid rgba(212, 175, 55, 0.75);
+  border-right: 1.5px solid rgba(212, 175, 55, 0.75);
+}

@@ -8,7 +8,14 @@ import { ArrowRight, Phone } from "lucide-react"
 // SECTION 02: THE VISION / APPROACH
 export function ApproachSection() {
   return (
-    <section id="vision" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="vision"
+      data-hud-section
+      data-stage="crest"
+      data-pos="right"
+      data-cam="glide"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-xl lg:max-w-2xl text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -51,7 +58,14 @@ export function ApproachSection() {
 export function StorefrontsSection() {
   const tags = ["BESPOKE PLATFORMS", "CONVERSION ARCHITECTURE", "CREDIBILITY SIGNALS", "SEAMLESS INTAKE"]
   return (
-    <section id="conversion" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="conversion"
+      data-hud-section
+      data-stage="browser"
+      data-pos="right"
+      data-cam="riva"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-xl lg:max-w-2xl text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -112,7 +126,14 @@ export function StorefrontsSection() {
 export function AutomationSection() {
   const tags = ["INTAKE BUILDERS", "WHATSAPP DISPATCH", "CALENDAR SYNC", "CRM WEBHOOKS"]
   return (
-    <section id="automation" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="automation"
+      data-hud-section
+      data-stage="gears"
+      data-pos="right"
+      data-cam="valle"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-xl lg:max-w-2xl text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -173,7 +194,14 @@ export function AutomationSection() {
 export function TriageSection() {
   const tags = ["SUB-45S RESPONSE", "ENQUIRY TRIAGE", "PROCESS ROUTING", "24/7 AVAILABILITY"]
   return (
-    <section id="systems" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="systems"
+      data-hud-section
+      data-stage="stars"
+      data-pos="right"
+      data-cam="cielo"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-start py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-xl lg:max-w-2xl text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -254,7 +282,14 @@ export function WorkTeaserSection() {
   ]
 
   return (
-    <section id="work-teaser" className="relative min-h-[75vh] sm:min-h-screen flex flex-col justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none">
+    <section
+      id="work-teaser"
+      data-hud-section
+      data-stage="ring"
+      data-pos="gallery"
+      data-cam="galleria"
+      className="relative min-h-[75vh] sm:min-h-screen flex flex-col justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 pointer-events-none"
+    >
       <div className="relative z-10 max-w-xl lg:max-w-2xl text-left pointer-events-auto mb-10">
         <motion.div
           initial={{ opacity: 0, y: 15 }}
@@ -352,7 +387,14 @@ export function WorkTeaserSection() {
 // SECTION 08: 06 — LET'S TALK (CLOSING HERO-ECHO CTA)
 export function ClosingCTASection() {
   return (
-    <section id="cta" className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 text-center overflow-hidden">
+    <section
+      id="cta"
+      data-hud-section
+      data-stage="crest"
+      data-pos="center"
+      data-cam="chiusura"
+      className="relative min-h-[75vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-36 px-5 sm:px-12 lg:px-20 text-center overflow-hidden"
+    >
       <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
         
         <motion.div

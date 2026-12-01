@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, Suspense } from 'react'
 import Link from 'next/link'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useInspector } from '@/hooks/use-inspector'
@@ -72,8 +72,8 @@ type StrategySession = {
   session_categories?: { name: string } | null
 }
 
-export default function ClientsPage() {
-  const supabase = createClient()
+function ClientsPageContent() {
+  const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -1577,5 +1577,20 @@ export default function ClientsPage() {
         </div>
       )}
     </div>
+  )
+}
+
+export default function ClientsPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center min-h-[50vh] text-zinc-400 font-mono text-xs gap-2">
+          <Loader2 className="animate-spin text-[#d4af37]" size={16} />
+          <span>Loading Client Directory...</span>
+        </div>
+      }
+    >
+      <ClientsPageContent />
+    </Suspense>
   )
 }

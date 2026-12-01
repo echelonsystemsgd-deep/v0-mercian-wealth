@@ -1,6 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
+function isAuthorizedAdminEmail(email?: string | null): boolean {
+  if (!email) return false
+  const normalized = email.toLowerCase()
+  return normalized === 'deepgurtej28@gmail.com' || normalized.endsWith('@mercianwealth.com')
+}
+
 export async function proxy(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request })
 
@@ -36,8 +42,8 @@ export async function proxy(request: NextRequest) {
 
   // Refresh session tokens
   const { data: { user } } = await supabase.auth.getUser()
-
-  const { pathname } = request.nextUrl
+  const { pathname, search } = request.nextUrl
+  const isAdminEmail = isAuthorizedAdminEmail(user?.email)
 
   // Helper to fetch user profile role
   const getUserProfile = async () => {
@@ -46,18 +52,20 @@ export async function proxy(request: NextRequest) {
       .from('profiles')
       .select('role, is_suspended')
       .eq('id', user.id)
-      .single()
+      .maybeSingle()
     return profile
   }
 
   // Protect all /admin/* routes
   if (pathname.startsWith('/admin')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/unauthorized', request.url))
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('redirect', `${pathname}${search}`)
+      return NextResponse.redirect(loginUrl)
     }
     const profile = await getUserProfile()
-    if (!profile || profile.role !== 'admin' || profile.is_suspended) {
-      // If a non-admin user tries to access admin, redirect them to unauthorized warning page
+    const isAdmin = profile?.role === 'admin' || isAdminEmail
+    if (!isAdmin || profile?.is_suspended) {
       return NextResponse.redirect(new URL('/unauthorized', request.url))
     }
   }
@@ -65,10 +73,13 @@ export async function proxy(request: NextRequest) {
   // Protect all /client/* routes
   if (pathname.startsWith('/client')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('redirect', `${pathname}${search}`)
+      return NextResponse.redirect(loginUrl)
     }
     const profile = await getUserProfile()
-    if (!profile || (profile.role !== 'client' && profile.role !== 'admin') || profile.is_suspended) {
+    const isAllowed = profile?.role === 'client' || profile?.role === 'admin' || isAdminEmail
+    if (!isAllowed || profile?.is_suspended) {
       return NextResponse.redirect(new URL('/unauthorized', request.url))
     }
   }
@@ -76,19 +87,22 @@ export async function proxy(request: NextRequest) {
   // Protect all /dashboard/* routes
   if (pathname.startsWith('/dashboard')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('redirect', `${pathname}${search}`)
+      return NextResponse.redirect(loginUrl)
     }
     const profile = await getUserProfile()
     if (profile?.is_suspended) {
       return NextResponse.redirect(new URL('/login', request.url))
     }
-    // Admins can also access dashboard if they want, or we can leave it open for users
   }
 
   // Protect all /profile routes
   if (pathname.startsWith('/profile')) {
     if (!user) {
-      return NextResponse.redirect(new URL('/login', request.url))
+      const loginUrl = new URL('/login', request.url)
+      loginUrl.searchParams.set('redirect', `${pathname}${search}`)
+      return NextResponse.redirect(loginUrl)
     }
     const profile = await getUserProfile()
     if (profile?.is_suspended) {
@@ -99,7 +113,16 @@ export async function proxy(request: NextRequest) {
   // Redirect logged-in users away from login/auth pages
   if ((pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password') && user) {
     const profile = await getUserProfile()
-    if (profile?.role === 'admin') {
+    const isAdmin = profile?.role === 'admin' || isAdminEmail
+    const redirectParam = request.nextUrl.searchParams.get('redirect')
+
+    if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+      if (!redirectParam.startsWith('/admin') || isAdmin) {
+        return NextResponse.redirect(new URL(redirectParam, request.url))
+      }
+    }
+
+    if (isAdmin) {
       return NextResponse.redirect(new URL('/admin', request.url))
     } else if (profile?.role === 'client') {
       return NextResponse.redirect(new URL('/client', request.url))

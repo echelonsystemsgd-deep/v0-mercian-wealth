@@ -12,6 +12,7 @@ import { OfferMechanism } from "@/components/offer-mechanism"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { WealthParticleCore } from "@/components/three/wealth-particle-core"
+import { SmoothScroll } from "@/components/smooth-scroll"
 
 import { SITE_COPY } from "@/lib/site-copy"
 import type { Metadata } from "next"
@@ -66,11 +67,14 @@ export default function Home() {
         }}
       />
 
-      {/* Persistent Full-Viewport 3D WebGL Canvas (Navy, Black & Gold with Real-Time Morphing) */}
+      {/* Lenis Smooth Scroll Engine (Desktop) */}
+      <SmoothScroll />
+
+      {/* Persistent Full-Viewport 3D WebGL Canvas (Midnight Purple, Obsidian & Champagne Gold) */}
       <WealthParticleCore />
 
-      {/* Global Viewport HUD & Telemetry (8 Cerbo-Structured Sections) */}
-      <ViewportHUD />
+      {/* Global Viewport HUD & Telemetry (8 DOM-Anchored Sections) */}
+      <ViewportHUD totalSections={8} />
 
       {/* Persistent Minimalist Single-Row Navigation */}
       <Navbar />
