@@ -221,7 +221,7 @@ export function Navbar() {
                   <DropdownMenuLabel className="text-xs font-mono text-[#d4af37] uppercase">Portal Access</DropdownMenuLabel>
                   <DropdownMenuSeparator className="bg-white/10" />
                   <DropdownMenuItem asChild className="cursor-pointer hover:bg-white/5">
-                    <Link href={(profile?.role === 'admin' || user?.email === 'deepgurtej28@gmail.com') ? '/admin' : '/client'} className="flex items-center gap-2 text-xs">
+                    <Link href={(profile?.role === 'admin' || user?.email?.toLowerCase() === 'deepgurtej28@gmail.com' || user?.email?.toLowerCase() === 'gslegacywealth@gmail.com' || user?.email?.toLowerCase().endsWith('@mercianwealth.com')) ? '/admin' : '/client'} className="flex items-center gap-2 text-xs">
                       <LayoutDashboard size={14} className="text-[#d4af37]" />
                       <span>Dashboard</span>
                     </Link>

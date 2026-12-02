@@ -7,7 +7,7 @@ export function OfferMechanism() {
     {
       number: "01",
       title: "Diagnose",
-      tagline: "Auditing your live business across all 7 stages to isolate the exact leak closest to revenue.",
+      tagline: "Auditing all 7 stages of your business to isolate the exact leak closest to revenue.",
       deliverables: [
         "7-stage commercial audit",
         "Speed-to-lead & quote check",
@@ -17,7 +17,7 @@ export function OfferMechanism() {
     {
       number: "02",
       title: "Architect",
-      tagline: "Designing the conversion experience, custom software schema, and automated workflow map.",
+      tagline: "Designing the conversion experience, custom software schema, and automation map.",
       deliverables: [
         "Bespoke UX & UI architecture",
         "Automation & API blueprint",
@@ -27,17 +27,17 @@ export function OfferMechanism() {
     {
       number: "03",
       title: "Engineer",
-      tagline: "Building sub-400ms websites, instant triage pipelines, client portals, and live KPI dashboards.",
+      tagline: "Building sub-400ms websites, 45s triage engines, client portals, and live dashboards.",
       deliverables: [
         "Sub-second production code",
-        "45s enquiry & quote engines",
+        "Automated follow-up systems",
         "Desktop & mobile QA audit",
       ],
     },
     {
       number: "04",
       title: "Own & Scale",
-      tagline: "Deploying directly onto your own cloud infrastructure with 100% ownership and ongoing expansion.",
+      tagline: "Deploying directly onto your own cloud with 100% ownership and ongoing expansion.",
       deliverables: [
         "100% direct code ownership",
         "Executive team handover",
@@ -53,10 +53,10 @@ export function OfferMechanism() {
       data-stage="grid"
       data-pos="low"
       data-cam="alto"
-      className="relative min-h-[78vh] sm:min-h-screen flex items-center justify-center py-16 sm:py-24 sm:pb-32 px-5 sm:px-12 lg:px-20 pointer-events-none"
+      className="relative min-h-[82vh] sm:min-h-[120svh] flex flex-col justify-end pb-20 sm:pb-28 pt-24 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 max-w-7xl mx-auto pointer-events-auto w-full">
-        {/* Section Header */}
+      <div className="relative z-10 max-w-[1360px] mx-auto pointer-events-auto w-full">
+        {/* Left-Aligned Floating Editorial Header */}
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -64,20 +64,20 @@ export function OfferMechanism() {
           transition={{ duration: 0.5 }}
           className="max-w-2xl text-left mb-10 sm:mb-14"
         >
-          <div className="mb-3">
-            <span className="font-mono text-xs sm:text-sm font-semibold tracking-widest text-[#d4af37] uppercase">
-              + 05 — OPERATING METHODOLOGY
+          <div className="mb-4">
+            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase">
+              05 — METHOD
             </span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl font-bold uppercase tracking-tight text-white leading-[1.08] mb-4">
-            <span className="text-[#d4af37]">ONE MOVE</span> AT A TIME.
+          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[56px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-4 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+            <span className="gold-title-glow">ONE MOVE</span> AT A TIME.
           </h2>
-          <p className="font-sans text-xs sm:text-sm md:text-base text-zinc-300 leading-relaxed max-w-xl">
-            Four disciplined phases led by one dedicated engineering director—from 7-stage diagnosis to full sovereign deployment.
+          <p className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 leading-[1.6] max-w-[38ch]">
+            Four disciplined phases led by one dedicated director—from 7-stage diagnosis to full sovereign deployment.
           </p>
         </motion.div>
 
-        {/* 4-Column Method Grid */}
+        {/* 4-Column Cerbo-Style Frosted Dark Glass Step Cards (Top Gold Hairline + Corner Brackets) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {stages.map((stage, idx) => (
             <motion.div
@@ -86,16 +86,22 @@ export function OfferMechanism() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="p-5 sm:p-6 bg-[#0a0614]/88 border border-white/10 hover:border-[#d4af37]/45 transition-all duration-300 shadow-xl backdrop-blur-md flex flex-col justify-between bracket-card"
+              className="relative p-6 rounded-[4px] border border-[#eeede8]/15 hover:border-[#d4af37]/50 transition-all duration-300 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-[14px] flex flex-col justify-between bracket-card overflow-hidden"
+              style={{
+                background: "linear-gradient(160deg, rgba(22, 13, 38, 0.72), rgba(7, 5, 14, 0.62))",
+              }}
             >
+              {/* Top Center-Fading Champagne Gold Hairline (Exact Cerbo Method Motif) */}
+              <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#d4af37]/65 to-transparent pointer-events-none" />
+
               <div>
-                <span className="font-mono text-[10px] sm:text-xs font-bold text-[#d4af37] tracking-widest uppercase block mb-2">
+                <span className="font-mono text-[10px] sm:text-[11px] font-bold text-[#d4af37] tracking-[0.16em] uppercase block mb-2.5">
                   PHASE {stage.number}
                 </span>
-                <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase tracking-wide mb-2">
+                <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase tracking-wide mb-2.5">
                   {stage.title}
                 </h3>
-                <p className="font-sans text-xs text-zinc-400 mb-5 leading-relaxed">
+                <p className="font-sans text-xs text-zinc-300/85 mb-5 leading-relaxed">
                   {stage.tagline}
                 </p>
               </div>

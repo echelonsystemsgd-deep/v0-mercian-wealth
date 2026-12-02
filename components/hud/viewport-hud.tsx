@@ -95,25 +95,28 @@ export function ViewportHUD({ totalSections }: ViewportHUDProps) {
 
   return (
     <div className="fixed inset-0 pointer-events-none z-30 select-none overflow-hidden" aria-hidden="true">
-      {/* 4 Corner L-Brackets in Refined Gold */}
-      <div className="absolute top-20 left-4 text-[#d4af37]/30 font-mono text-[10px] hidden xl:block">
-        ┌
-      </div>
-      <div className="absolute top-20 right-4 text-[#d4af37]/30 font-mono text-[10px] hidden xl:block">
-        ┐
-      </div>
-      <div className="absolute bottom-5 left-4 text-[#d4af37]/30 font-mono text-[10px] hidden xl:block">
-        └
-      </div>
-      <div className="absolute bottom-5 right-4 text-[#d4af37]/30 font-mono text-[10px] hidden xl:block">
-        ┘
-      </div>
+      {/* 4 Crisp CSS Corner L-Brackets (Cerbo 26x26px Inset 14px in Champagne Gold) */}
+      <div className="hidden md:block absolute top-[14px] left-[14px] w-[26px] h-[26px] border-t border-l border-[#d4af37]/55" />
+      <div className="hidden md:block absolute top-[14px] right-[14px] w-[26px] h-[26px] border-t border-r border-[#d4af37]/55" />
+      <div className="hidden md:block absolute bottom-[14px] left-[14px] w-[26px] h-[26px] border-b border-l border-[#d4af37]/55" />
+      <div className="hidden md:block absolute bottom-[14px] right-[14px] w-[26px] h-[26px] border-b border-r border-[#d4af37]/55" />
 
-      {/* Crosshair Hairline Reticles */}
-      <div className="absolute top-1/3 left-6 text-[#d4af37]/20 font-mono text-[11px] hidden lg:block">+</div>
-      <div className="absolute top-2/3 left-6 text-[#d4af37]/20 font-mono text-[11px] hidden lg:block">+</div>
-      <div className="absolute top-1/3 right-6 text-[#d4af37]/20 font-mono text-[11px] hidden lg:block">+</div>
-      <div className="absolute top-2/3 right-6 text-[#d4af37]/20 font-mono text-[11px] hidden lg:block">+</div>
+      {/* 4 Rule-of-Thirds Crisp CSS Crosshair Reticles (Exact Cerbo Intersections) */}
+      {[
+        "top-[22%] left-[33.3%]",
+        "top-[22%] left-[66.6%]",
+        "top-[78%] left-[33.3%]",
+        "top-[78%] left-[66.6%]",
+      ].map((posClass) => (
+        <div
+          key={posClass}
+          data-hud-crosshair
+          className={`hidden lg:block absolute ${posClass} -translate-x-1/2 -translate-y-1/2 w-[11px] h-[11px]`}
+        >
+          <span className="absolute left-0 right-0 top-1/2 -translate-y-1/2 h-[1px] bg-[#eeede8]/45" />
+          <span className="absolute top-0 bottom-0 left-1/2 -translate-x-1/2 w-[1px] bg-[#eeede8]/45" />
+        </div>
+      ))}
 
       {/* Mobile Sleek Floating HUD Pill (Respects iOS Safe Area, Single Line, No Overlap) */}
       <div className="md:hidden fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0a0614]/90 border border-white/15 backdrop-blur-md font-mono text-[9px] tracking-wider shadow-lg whitespace-nowrap shrink-0">
@@ -126,25 +129,25 @@ export function ViewportHUD({ totalSections }: ViewportHUDProps) {
       </div>
 
       {/* Desktop Bottom-Left Telemetry: ● SEC 01 / 08 · 000 % */}
-      <div className="hidden md:flex absolute bottom-4 left-6 lg:left-10 items-center gap-2 font-mono text-[10px] text-zinc-400 tracking-wider">
-        <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] animate-pulse" />
-        <span className="text-zinc-200 font-semibold">SEC {currentSection} / {formattedTotal}</span>
+      <div className="hidden md:flex absolute bottom-[16px] left-[50px] items-center gap-2 font-mono text-[10px] text-zinc-400 tracking-[0.1em]">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] shadow-[0_0_8px_#d4af37] animate-pulse" />
+        <span className="text-[#eeede8] font-semibold">SEC {currentSection} / {formattedTotal}</span>
         <span className="text-zinc-500">·</span>
         <span className="text-zinc-400">{formattedPercent} %</span>
       </div>
 
       {/* Desktop Bottom-Right Telemetry: UK 15:30:00 · 60 FPS */}
-      <div className="hidden md:flex absolute bottom-4 right-6 lg:right-10 items-center gap-2 font-mono text-[10px] text-zinc-400 tracking-wider">
+      <div className="hidden md:flex absolute bottom-[16px] right-[50px] items-center gap-2 font-mono text-[10px] text-zinc-400 tracking-[0.1em]">
         <span className="text-zinc-300">UK {ukTime || "12:00:00"}</span>
         <span className="text-zinc-500">·</span>
         <span className="text-[#d4af37]">{fps} FPS</span>
       </div>
 
-      {/* Right Edge Thin Vertical Scroll Progress Rail */}
-      <div className="absolute right-0 top-0 bottom-0 w-[2px] bg-white/[0.04] hidden md:block">
+      {/* Right Edge Centered 22vh Scroll Progress Rail (Exact Cerbo Proportion) */}
+      <div className="hidden md:block absolute right-[18px] top-1/2 -translate-y-1/2 h-[22vh] w-[1px] bg-white/15">
         <div
-          className="w-full bg-[#d4af37]/70 transition-all duration-100 origin-top"
-          style={{ height: `${scrollPercent}%` }}
+          className="w-[3px] -ml-[1px] bg-[#d4af37] shadow-[0_0_10px_rgba(212,175,55,0.75)] transition-transform duration-75 origin-top h-full"
+          style={{ transform: `scaleY(${Math.max(scrollPercent / 100, 0.02)})` }}
         />
       </div>
     </div>

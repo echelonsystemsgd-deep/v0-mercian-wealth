@@ -758,3 +758,67 @@ body.mobile-menu-open #whatsapp-widget {
   border-bottom: 1.5px solid rgba(212, 175, 55, 0.75);
   border-right: 1.5px solid rgba(212, 175, 55, 0.75);
 }
+
+/* Cerbo-Grade Editorial Display Accent Glow */
+.gold-title-glow {
+  color: #d4af37;
+  text-shadow: 0 0 28px rgba(212, 175, 55, 0.36);
+}
+
+/* Cerbo-Style Diamond Label Marker */
+.cerbo-diamond::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: #d4af37;
+  transform: rotate(45deg);
+  margin-right: 10px;
+  vertical-align: middle;
+  box-shadow: 0 0 10px rgba(212, 175, 55, 0.55);
+}
+
+/* Animated Falling Scroll Drop Keyframes */
+@keyframes scrollDrip {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(260%);
+    opacity: 0;
+  }
+}
+
+.animate-scroll-drip {
+  animation: scrollDrip 2.1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+/* 3D Perspective Work Showcase Cards (Desktop) */
+@media (min-width: 1024px) {
+  .teaser-perspective {
+    perspective: 1400px;
+  }
+  .teaser-tilt-left {
+    transform: rotateY(8deg) translateZ(-16px);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  }
+  .teaser-tilt-right {
+    transform: rotateY(-8deg) translateZ(-16px);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  }
+  .teaser-tilt-center {
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease;
+  }
+  .teaser-tilt-left:hover,
+  .teaser-tilt-right:hover,
+  .teaser-tilt-center:hover {
+    transform: translateY(-8px) rotateY(0deg) translateZ(0px);
+  }
+}

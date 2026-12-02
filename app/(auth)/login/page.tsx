@@ -44,7 +44,10 @@ export default function LoginPage() {
     }
 
     const emailLower = user.email?.toLowerCase() ?? ''
-    const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
+    const isAdminEmail =
+      emailLower === 'deepgurtej28@gmail.com' ||
+      emailLower === 'gslegacywealth@gmail.com' ||
+      emailLower.endsWith('@mercianwealth.com')
 
     const { data: profile, error: profileError } = await supabase
       .from('profiles')

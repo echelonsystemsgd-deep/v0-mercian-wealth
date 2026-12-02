@@ -37,7 +37,10 @@ export default async function UserDashboardPage({
     .maybeSingle()
 
   const emailLower = user.email?.toLowerCase() ?? ''
-  const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
+  const isAdminEmail =
+    emailLower === 'deepgurtej28@gmail.com' ||
+    emailLower === 'gslegacywealth@gmail.com' ||
+    emailLower.endsWith('@mercianwealth.com')
 
   if (!profile && !isAdminEmail) {
     redirect('/login')

@@ -79,12 +79,19 @@ const sidebarGroups = [
 
 import { useEffect } from 'react'
 
-export function AdminSidebar() {
+interface AdminSidebarProps {
+  initialProfile?: {
+    full_name: string
+    email: string
+  }
+}
+
+export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
   const pathname = usePathname()
   const router = useRouter()
   const [isOpen, setIsOpen] = useState(false)
   const [isSwitcherOpen, setIsSwitcherOpen] = useState(false)
-  const [adminProfile, setAdminProfile] = useState<any>(null)
+  const [adminProfile, setAdminProfile] = useState<any>(initialProfile ?? null)
   
   // Track open state of nested groupings
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({

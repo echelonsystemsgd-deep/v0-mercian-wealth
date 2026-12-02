@@ -26,7 +26,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     .maybeSingle()
 
   const emailLower = user.email?.toLowerCase() ?? ''
-  const isAdminEmail = emailLower === 'deepgurtej28@gmail.com' || emailLower.endsWith('@mercianwealth.com')
+  const isAdminEmail =
+    emailLower === 'deepgurtej28@gmail.com' ||
+    emailLower === 'gslegacywealth@gmail.com' ||
+    emailLower.endsWith('@mercianwealth.com')
   const isAdminRole = profile?.role === 'admin'
 
   if ((!isAdminRole && !isAdminEmail) || profile?.is_suspended) {
@@ -45,7 +48,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         {/* Zone 2: Navigation */}
-        <AdminSidebar />
+        <AdminSidebar initialProfile={{ full_name: displayName, email: user.email || '' }} />
 
         {/* Zone 3 & 4 Container */}
         <div className="flex-1 flex flex-col min-w-0 relative z-10 h-dvh">

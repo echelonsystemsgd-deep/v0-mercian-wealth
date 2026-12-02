@@ -147,73 +147,37 @@ function ClientsPageContent() {
     }
   }
 
-  // Fetch Database Data
+  // Fetch Database Data via authenticated server endpoint (eliminates client RLS hangs)
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      // 0. Fetch current user session
-      const { data: { user } } = await supabase.auth.getUser()
-      if (user) {
-        setCurrentUserId(user.id)
+      const res = await fetch('/api/admin/directory', { cache: 'no-store' })
+      if (!res.ok) {
+        const errPayload = await res.json().catch(() => ({}))
+        throw new Error(errPayload.error || `Directory sync failed (${res.status})`)
       }
 
-      // 1. Fetch all profiles (Admins, Clients, Users)
-      const { data: profiles, error: pErr } = await supabase
-        .from('profiles')
-        .select('*')
-        .order('created_at', { ascending: false })
+      const payload = await res.json()
+      if (payload.currentUserId) {
+        setCurrentUserId(payload.currentUserId)
+      }
 
-      if (pErr) throw pErr
-
-      // Map profiles and reuse address_line2 as company name
-      const mappedProfiles = (profiles ?? []).map(p => ({
+      const mappedProfiles = (payload.profiles ?? []).map((p: any) => ({
         ...p,
-        company_name: (p as any).address_line2 || (p.role === 'admin' ? 'Internal' : 'Direct Business')
+        company_name: p.address_line2 || (p.role === 'admin' ? 'Internal' : 'Direct Business')
       }))
-      setDbClients(mappedProfiles as any)
-
-      // 2. Fetch projects
-      const { data: projs, error: prErr } = await supabase
-        .from('projects')
-        .select('*')
-      if (prErr) throw prErr
-      setDbProjects((projs as any) ?? [])
-
-      // 3. Fetch strategy sessions
-      const { data: sess, error: sErr } = await supabase
-        .from('strategy_sessions')
-        .select(`
-          id, client_id, lead_id, scheduled_at, status, notes,
-          session_categories(name)
-        `)
-      if (sErr) throw sErr
-      setDbSessions((sess as any) ?? [])
-
-      // 4. Fetch leads
-      const { data: leads, error: lErr } = await supabase
-        .from('leads')
-        .select('*')
-      if (lErr) throw lErr
-      setDbLeads((leads as any) ?? [])
-
-      // 5. Fetch messages for health board unread counts
-      const { data: msgs } = await supabase
-        .from('messages')
-        .select('id, project_id, sender_id, created_at, is_read')
-      setAllMessages((msgs as any) ?? [])
-
-      // 6. Fetch action requests
-      const { data: actionReqs } = await supabase
-        .from('project_action_requests')
-        .select('id, project_id, title, description, status, client_response, submitted_at, created_at')
-      setDbActionRequests((actionReqs as any) ?? [])
-
+      setDbClients(mappedProfiles)
+      setDbProjects(payload.projects ?? [])
+      setDbSessions(payload.sessions ?? [])
+      setDbLeads(payload.leads ?? [])
+      setAllMessages(payload.messages ?? [])
+      setDbActionRequests(payload.actionRequests ?? [])
     } catch (err: any) {
       triggerToast(`Database fetch error: ${err.message}`)
     } finally {
       setLoading(false)
     }
-  }, [supabase])
+  }, [])
 
   useEffect(() => {
     fetchData()

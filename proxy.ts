@@ -4,7 +4,11 @@ import { NextResponse, type NextRequest } from 'next/server'
 function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false
   const normalized = email.toLowerCase()
-  return normalized === 'deepgurtej28@gmail.com' || normalized.endsWith('@mercianwealth.com')
+  return (
+    normalized === 'deepgurtej28@gmail.com' ||
+    normalized === 'gslegacywealth@gmail.com' ||
+    normalized.endsWith('@mercianwealth.com')
+  )
 }
 
 export async function proxy(request: NextRequest) {
