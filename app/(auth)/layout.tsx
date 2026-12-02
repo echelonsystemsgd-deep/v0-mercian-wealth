@@ -24,10 +24,10 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         aria-hidden="true"
       />
 
-      {/* Top Minimal Sovereign Header */}
+      {/* Top Minimal Header */}
       <header className="relative z-10 w-full max-w-6xl mx-auto flex items-center justify-between py-2">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="relative h-8 w-8 rounded overflow-hidden border border-[#d4af37]/50 bg-[#0a0614] shrink-0">
+          <div className="relative h-8 w-8 overflow-hidden border border-[#d4af37]/50 bg-[#0a0614] shrink-0">
             <BrandLogo variant="logo" alt="Mercian Wealth" fill className="object-cover" priority />
           </div>
           <span className="font-mono text-xs font-bold tracking-widest uppercase">
@@ -49,7 +49,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <div className="relative z-10 w-full max-w-md mx-auto my-8 space-y-6">
         <div className="text-center space-y-1.5">
           <p className="text-[10px] font-mono font-bold uppercase tracking-[0.28em] text-[#d4af37]">
-            SOVEREIGN PORTAL GATEWAY
+            CLIENT PORTAL
           </p>
           <h1 className="font-serif text-2xl sm:text-3xl font-bold text-white uppercase tracking-wide">
             Client &amp; Director <span className="text-[#d4af37]">Access</span>
@@ -60,7 +60,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
 
         <div className="flex items-center justify-center gap-2 font-mono text-[10px] text-zinc-400 uppercase tracking-wider">
           <ShieldCheck size={13} className="text-[#d4af37]" />
-          <span>TLS 1.3 Encrypted · UK GDPR Sovereign Enclave</span>
+          <span>TLS 1.3 Encrypted · UK GDPR Compliant</span>
         </div>
       </div>
 

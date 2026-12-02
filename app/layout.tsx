@@ -3,13 +3,7 @@ import { Inter, Geist_Mono, Cinzel } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { CalendlyInit } from '@/components/calendly-init'
 import './globals.css'
-import { StickyCTAButton } from '@/components/sticky-cta-button'
-import { ScrollToTop } from '@/components/scroll-to-top'
-import { Watermark } from '@/components/watermark'
-import { TabRetention } from '@/components/tab-retention'
 import { Toaster } from '@/components/ui/sonner'
-import { SITE_COPY } from '@/lib/site-copy'
-import { WhatsAppButton } from '@/components/whatsapp-button'
 import { ExtensionErrorHandler } from '@/components/extension-error-handler'
 
 const inter = Inter({
@@ -266,12 +260,7 @@ export default function RootLayout({
       <body className="font-sans antialiased bg-[#030206] text-white">
         <ExtensionErrorHandler />
         {children}
-        <StickyCTAButton />
-        <ScrollToTop />
         <Toaster position="top-right" theme="dark" richColors closeButton />
-        <Watermark position="center" opacity={0.15} />
-        <TabRetention />
-        <WhatsAppButton />
         {(process.env.VERCEL === '1' || process.env.NEXT_PUBLIC_VERCEL_ENV) && <Analytics />}
         <CalendlyInit />
       </body>

@@ -69,11 +69,11 @@ export function ContactDispatch() {
 
       const result = await res.json()
       if (!res.ok) {
-        throw new Error(result.error || "Dispatch failed. Please email info@mercianwealth.com directly.")
+        throw new Error(result.error || "Could not send enquiry. Please email info@mercianwealth.com directly.")
       }
       setSubmitted(true)
     } catch (err: any) {
-      setError(err.message || "Failed to send dispatch. Please try again.")
+      setError(err.message || "Failed to send enquiry. Please try again.")
     } finally {
       setIsSubmitting(false)
     }
@@ -85,17 +85,17 @@ export function ContactDispatch() {
       className="relative z-10 min-h-[84vh] flex items-center pt-28 sm:pt-32 pb-20 sm:pb-28 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto"
     >
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start w-full">
-        {/* Left Column: Direct Correspondence */}
+        {/* Left Column: Direct Contact */}
         <div className="lg:col-span-5 space-y-8">
           <div className="space-y-4">
             <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#d4af37] uppercase block">
-              + 05 — DIRECT CORRESPONDENCE
+              + 05 — CONTACT
             </span>
             <h1 className="font-serif text-3xl sm:text-5xl font-bold uppercase tracking-tight text-white leading-[1.06]">
-              TELL US ABOUT <span className="text-[#d4af37]">YOUR FIRM.</span>
+              TELL US ABOUT <span className="text-[#d4af37]">YOUR BUSINESS.</span>
             </h1>
             <p className="font-sans text-xs sm:text-sm text-zinc-300 leading-relaxed max-w-md">
-              Direct line to the engineering director. Share where your website, lead response, or operations are leaking—and receive a focused 7-stage assessment within one business day.
+              Speak directly with the director who will design and build your system. Share where your website, enquiry speed, or daily admin are slowing you down and receive a clear response within one business day.
             </p>
           </div>
 
@@ -196,14 +196,14 @@ export function ContactDispatch() {
           <div className="p-6 sm:p-8 bg-[#0a0614]/95 border border-white/10 bracket-card shadow-2xl">
             {submitted ? (
               <div className="py-12 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/40 flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 bg-[#d4af37]/15 border border-[#d4af37]/40 flex items-center justify-center mx-auto">
                   <CheckCircle2 className="text-[#d4af37]" size={24} />
                 </div>
                 <h2 className="font-serif text-2xl font-bold text-white uppercase">
-                  Dispatch Received
+                  Enquiry Received
                 </h2>
                 <p className="text-xs sm:text-sm text-zinc-300 max-w-md mx-auto leading-relaxed">
-                  Thank you, {fullName}. Your brief has been logged directly with our engineering desk. Expect a personal response within one UK business day.
+                  Thank you, {fullName}. Your message is with our studio. Expect a personal reply within one UK business day.
                 </p>
                 <button
                   type="button"
@@ -216,17 +216,17 @@ export function ContactDispatch() {
                   }}
                   className="mt-4 px-5 py-2.5 border border-white/15 hover:border-[#d4af37] font-mono text-xs uppercase tracking-wider text-zinc-300 hover:text-white cursor-pointer"
                 >
-                  Send Another Dispatch
+                  Send Another Message
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-5">
                 <div className="pb-4 border-b border-white/[0.08]">
                   <span className="font-mono text-[10px] uppercase tracking-widest text-[#d4af37] block mb-1">
-                    CONFIDENTIAL BRIEFING
+                    PROJECT BRIEF
                   </span>
                   <h2 className="font-serif text-xl font-bold text-white uppercase">
-                    Direct Engineering Dispatch
+                    Tell Us About Your Project
                   </h2>
                 </div>
 
@@ -335,11 +335,11 @@ export function ContactDispatch() {
                   {isSubmitting ? (
                     <>
                       <Loader2 size={14} className="animate-spin" />
-                      <span>Transmitting Dispatch...</span>
+                      <span>Sending Enquiry...</span>
                     </>
                   ) : (
                     <>
-                      <span>Send Dispatch</span>
+                      <span>Send Enquiry</span>
                       <ArrowRight size={14} />
                     </>
                   )}

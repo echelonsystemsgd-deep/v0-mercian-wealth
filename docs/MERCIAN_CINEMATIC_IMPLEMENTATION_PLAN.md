@@ -1,183 +1,73 @@
-# MERCIAN WEALTH — CINEMATIC IMPLEMENTATION PLAN
-**Document Version:** 1.0.0  
-**Target:** Reference-Matched Cinematic Experience for `mercianwealth.com`  
-**Anchor Asset:** `public/mercian-crest-gold.jpg` (1024x1024 Master Crest)  
-**Reference Specification:** `public/WhatsApp Video 2026-11-23 at 14.29.43.mp4`
+# MERCIAN WEALTH — CINEMATIC WEBGL & 3D WORLD IMPLEMENTATION PLAN (v2.0)
+
+**Document Version:** 2.0.0 (Master Source of Truth)  
+**Target Domain:** `mercianwealth.com`  
+**Official Brand Mark:** `public/NewLogo.png` (Official MW Crest — zero legacy logos)  
+**Strict Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Rich Violet (`#7c3aed`), Soft Amethyst (`#b794f6`), Champagne Gold (`#d4af37`), Warm Ivory Flash (`#fff8eb`).  
+**Hard Constraints:** Zero Cerbo terracotta/orange, zero Accountancy OS emerald green, zero fake grass/mountains, zero static `.webp` sky wallpaper, zero cheap 1px CSS horizon lines, zero public pricing numbers.
 
 ---
 
-## 1. Architecture Overview
+## 1. Honest Audit of Prior Attempt (Why v1 Looked "Vibecoded")
 
-The experience consists of a persistent, full-viewport WebGL canvas managed by Three.js layered beneath editorial React DOM content. As the user scrolls through the 8 full-height stages, the scroll position is normalized ($s \in [0, 7]$) and drives camera position, particle dispersion, flocking vector fields, and lighting states.
-
-The **Mercian Wealth Crest** is the sole visual anchor. Rather than morphing into disparate objects, the crest undergoes organic physical transitions:
-1. **Formation:** Materialization from ambient space.
-2. **Dispersal & Flow:** Dynamic particle flow across the horizon, reforming into the crest.
-3. **Density & Focus:** Dimensional depth shift with concentrated core brilliance.
-4. **Orbital Dynamics:** Kinetic energy rings revolving around the crest core.
-5. **Architectural Facets:** Illuminating the internal chevron facets and center orb.
-6. **Metallic Cohesion:** Stable metallic suspension over reflective water.
-7. **Process Elevation:** Gentle elevation accompanying the 4-stage process.
-8. **Centered Convergence:** Direct frontal alignment for the closing conversation CTA.
+1. **Flat Wallpaper + 1px CSS Horizon Line:** Placing particles over a static `.webp` image and a 1px CSS `<div>` line looked synthetic compared to a real 3D WebGL environment.
+2. **Paper-Thin 2D MW Crest:** Sampling only a flat 2D PNG with tiny `±0.03` Z-jitter made the emblem look like a speckled sticker whenever the mouse orbited.
+3. **Hero Text Colliding With the Sculpture:** Long display lines cut across the left wing of the MW Crest at `1440×900`.
+4. **Stage 6 Ring Spinning Edge-On:** Unconstrained `rotation.y = time * 0.16` turned the Double Orbital Ring sideways into a blurry vertical column behind the Work cards.
+5. **Linear Morphing Without Turbulence:** Straight-line `A → B` interpolation felt mechanical instead of fluid and organic.
+6. **Global Legacy Widget Clutter (`app/layout.tsx`):** Floating `StickyCTAButton`, `ScrollToTop`, `Watermark`, `TabRetention`, and green `WhatsAppButton` clashed directly with the HUD and dark luxury aesthetic.
 
 ---
 
-## 2. Geometry Extraction: High-Precision Crest Sampling
+## 2. The Approved v2.0 3D World Architecture (`components/three/wealth-particle-core.tsx`)
 
-### 2.1 Asset Analysis
-The master crest file `public/mercian-crest-gold.jpg` contains 103,825 illuminated gold pixels spanning:
-- Horizontal range: $X \in [277, 746]$ (span: 469 px)
-- Vertical range: $Y \in [204, 818]$ (span: 614 px)
-- Aspect ratio: $0.763$ (width to height)
+Instead of copying Cerbo's outdoor grass/mountains, Mercian Wealth inhabits its own original **Midnight Obsidian & Royal Amethyst Architectural World** rendered 100% inside Three.js:
 
-### 2.2 Particle Sampling Pipeline
-We implement an automated extraction script `scripts/extract-crest-coordinates.ts` using `sharp`:
-1. Read `public/mercian-crest-gold.jpg` as an uncompressed raw RGB buffer.
-2. Filter pixels by luminance threshold $L = 0.299R + 0.587G + 0.114B > 45$.
-3. Normalize coordinates to centered Three.js world units:
-   $$x_{norm} = \left(\frac{x - 511.5}{307}\right) \times 1.8$$
-   $$y_{norm} = -\left(\frac{y - 511.0}{307}\right) \times 1.8$$
-4. Assign 3D depth $z$ based on:
-   - Surface beveling: $z \sim \text{brightness} \times 0.35 \times (1 - \text{edge\_falloff})$
-   - Normal extrusion: Two front/back facing relief layers and an internal volumetric fill.
-5. Generate an array of exactly 10,000 target coordinates saved directly to `lib/crest-coordinates.json` (or compiled directly into the particle core).
+### 2.1 Procedural GLSL Silk-Nebula Atmospheric Dome
+- Replaces the static `/mercian-purple-atmosphere.webp` wallpaper.
+- Fullscreen procedural fBm silk-wave shader drifting gently across **Obsidian Black (`#030206`)**, **Royal Navy (`#0a1020`)**, and **Midnight Purple (`#140b24`)**.
+- Dynamic radial glow uniform (`uGlowPos`) tracks the active 3D sculpture's screen-space coordinates as it moves from center to right, casting soft royal-violet and champagne atmospheric light behind every stage.
 
----
+### 2.2 Real 3D Liquid-Obsidian Reflective Floor
+- Replaces the cheap 1px CSS line.
+- Dedicated 3D Three.js shader floor plane receding into exponential depth fog (`FogExp2`), with soft Fresnel sheen, subtle specular horizon radiance, and gentle sinusoidal liquid ripples.
+- Synchronized inverted particle reflection (`mirrorGroup`) sharing the live `position` and `aSpeed` GPU attributes so **every yaw rotation, morph swirl, and mouse-parted cavity mirrors cleanly and crisply in the liquid-obsidian floor**.
 
-## 3. WebGL Particle Engine Architecture (`wealth-particle-core.tsx`)
+### 2.3 True Volumetric Extruded 3D MW Crest
+- Upgrade `CREST_PARTICLES` into a genuine **volumetric 3D sculpture**:
+  - **Front & Back Relief Faces:** Extruded along `Z ∈ [-0.32, +0.32]` with subtle bevel falloff.
+  - **Extruded Side Walls & Chamfered Rim Edges:** Concentrated champagne-gold rim particles along the perimeter edges and waist notches so orbiting the mouse (`±15°`) reveals unmistakable 3D sculptural thickness and metallic rim light.
+  - **Central Core Orb:** True 3D spherical particle cluster at `(0, 0, 0)`.
 
-### 3.1 Buffer Allocation
-- Total particle count: $N = 10,400$ ($9,200$ crest particles + $1,200$ ambient atmospheric particles).
-- Position buffers:
-  - `targetCrestPositions`: The authentic 3D MW crest coordinate sculpture.
-  - `flowPositions`: Tangential vector field positions for dispersion phases.
-  - `orbitalPositions`: Concentric orbital rings surrounding the MW crest.
-  - `currentPositions`: Lerped positions rendered each frame.
-  - `colors`: Vertex colors blending between Incandescent White-Gold (`#FFFBE8`), Liquid Gold (`#F6BA59`), Sunset Amber (`#E08A68`), and Deep Terracotta (`#C25E34`).
-
-### 3.2 Stage-by-Stage Behavior Matrix
-
-| Stage | Section Name | MW Crest Visual Behavior | Camera & Lighting |
-| :---: | :--- | :--- | :--- |
-| **01** | Hero | Particles scatter in space, condensing smoothly into complete MW crest on the right. | Cam at $(0, 0.15, 8.0)$. Warm copper horizon fog, quiet reflective lake. |
-| **02** | The Vision | Crest smoothly disperses into swirling golden streams that travel across the landscape and reform into the crest. | Cam pans slightly left to give prominence to headline, lighting intensifies. |
-| **03** | Conversion | Crest tightens into a dense, high-clarity focal point; particles pulse with internal luminosity. | Depth of field tightens, amber backlighting illuminates lake surface. |
-| **04** | Automation | Kinetic particle rings spin horizontally and elliptically around the intact MW crest core. | Orbiting particles create golden trails, accentuating continuous movement. |
-| **05** | Intelligence | Internal facets of the crest and the central orb illuminate with incandescent white-gold points. | Sub-second shimmer effect across the chevron lattice. |
-| **06** | The Right Tools | Crest stabilizes into a solid metallic sculpture with subtle 3D rotational tilt. | High-contrast specular reflections on the water plane. |
-| **07** | Our Approach | Crest ascends slightly into the atmospheric background, creating visual space for the 4 process stages. | Broad atmospheric illumination across the horizon line. |
-| **08** | Let's Talk | Crest migrates toward center, perfectly framing the closing CTA heading. | Golden aura enveloping the crest, fading into the footer. |
-
-### 3.3 Physics & Interactivity
-- **Cursor Parallax:** Smooth inverted damping:
-  $$\Delta x = -(\text{mouse}_x \times 0.6 - \text{cam}_x) \times 0.05$$
-  $$\Delta y = (\text{mouse}_y \times 0.3 - \text{cam}_y) \times 0.05$$
-  Ensures mouse left pans camera left, causing 3D particles to naturally tilt with the viewer's gaze.
-- **Water Plane:** Custom animated vertex displacement generating gentle sinusoidal swell reflecting the glowing MW crest.
-- **Mobile Optimization:** On screens $< 768\text{px}$, particle count scales to $4,200$, horizontal glider offsets are constrained to center ($X=0$), and touch drag subtly tilts the 3D crest.
+### 2.4 Exact Cerbo-Grade Mouse Physics & Cinema-Lens Particle Shader
+- **True 3D Ray-Plane Intersection:** `THREE.Raycaster` transformed into sculpture local space (`invMatrix`) intersecting the `Z=0` plane to obtain exact `localHit` and smoothed pointer velocity (`mouseVel`, clamped to `8`, active window `1.2s`).
+- **Underdamped Per-Particle Springs (`zeta = 0.75`):** Stiffness `k ∈ [6.5, 22.0]`, damping `1.5 * sqrt(k)` for silky elastic snap-back without stiffness or snapping.
+- **Gaussian Repulsion Cavity + Velocity Drag + Micro-Swirl:** `fall = exp(-dist2 / 0.72) * mouseForce`, creating a tactile glowing cavity that follows pointer momentum and recovers cleanly within ~900ms.
+- **Curl-Noise Mid-Morph Swirl:** Between stages, apply smooth swirl turbulence proportional to `sin(stageLerp * PI)` so particles dissolve organically and lock crisply into the next target shape.
+- **Custom GLSL Heat + Depth-of-Field Bokeh Shader:**
+  - `heat = smoothstep(0.75, 5.8, aSpeed)` → displaced particles enlarge up to `1.72×` and flare `85%` toward warm ivory-champagne (`#fff8eb`) with `+1.15` luminance boost.
+  - **Depth-of-Field (`uFocus`, `uBlurK`):** Foreground/in-focus edges remain razor-sharp while deeper Z particles soften naturally like a cinema lens.
+- **Camera & Sculpture Orbit Parallax:** Weighted pointer camera offset (`±0.5` X, `±0.25` Y + slow breathing sine), sculpture tilt (`±0.25 rad` yaw, `∓0.08 rad` pitch), and 8 smooth DOM-anchored camera presets (`apertura` → `glide` → `riva` → `valle` → `cielo` → `galleria` → `alto` → `chiusura`).
 
 ---
 
-## 4. Section Copy & Editorial Layout Integration
+## 3. Eight-Stage DOM-Anchored Choreography Matrix
 
-### Section 01 — Hero
-- **Headline:**
-  ```text
-  WEBSITES PEOPLE REMEMBER.
-  SYSTEMS THAT WORK FOR YOU.
-  ```
-- **Supporting Copy:**
-  `"Bespoke digital experiences designed to establish trust, strengthen your position and turn customer attention into meaningful action."`
-- **CTA:** `"Explore What We Build"` (smooth scroll to `#vision` or `#storefronts`).
-
-### Section 02 — The Vision
-- **Eyebrow:** `+ THE VISION`
-- **Headline:**
-  ```text
-  FIRST THE VISION.
-  THEN THE EXECUTION.
-  ```
-- **Supporting Copy:**
-  `"Every successful digital experience starts with understanding the business, its direction and the people it needs to reach."`
-
-### Section 03 — Conversion
-- **Eyebrow:** `+ 01 — CONVERSION`
-- **Headline:**
-  ```text
-  TURN VISITORS
-  INTO ENQUIRIES.
-  ```
-- **Supporting Copy:**
-  `"Your website should do more than look impressive. It should communicate value, establish credibility and make it easy for customers to take the next step."`
-
-### Section 04 — Automation
-- **Eyebrow:** `+ 02 — AUTOMATION`
-- **Headline:**
-  ```text
-  REPETITIVE WORK.
-  DONE BY THE SYSTEM.
-  ```
-- **Supporting Copy:**
-  `"Connect the right processes, reduce unnecessary administration and give your business more room to operate efficiently."`
-
-### Section 05 — Intelligence
-- **Eyebrow:** `+ 03 — INTELLIGENCE`
-- **Headline:**
-  ```text
-  TECHNOLOGY THAT
-  UNDERSTANDS YOUR BUSINESS.
-  ```
-- **Supporting Copy:**
-  `"Thoughtful integrations and intelligent systems support better customer experiences, faster responses and more connected operations."`
-
-### Section 06 — Tools That Work
-- **Eyebrow:** `+ 04 — CONNECTIVITY`
-- **Headline:**
-  ```text
-  THE RIGHT TOOLS.
-  ONE CONNECTED EXPERIENCE.
-  ```
-- **Supporting Copy:**
-  `"Websites, customer journeys and supporting systems should work together rather than operate in isolation."`
-
-### Section 07 — Our Approach
-- **Eyebrow:** `+ OUR APPROACH`
-- **Headline:**
-  ```text
-  ONE MOVE AT A TIME.
-  ```
-- **Supporting Copy:**
-  `"Every project follows a considered process, from understanding the objective to designing, building and launching the finished experience."`
-- **4 Stages:**
-  - `01 — Discover`
-  - `02 — Plan`
-  - `03 — Build`
-  - `04 — Launch`
-
-### Section 08 — Let's Talk
-- **Eyebrow:** `+ CONTACT`
-- **Headline:**
-  ```text
-  LET'S TALK.
-  ```
-- **Supporting Copy:**
-  `"Have a project in mind? Let's explore what the right digital experience could make possible for your business."`
-- **CTA Button:** `"Start a Conversation"` (links to `/book` or telephone `+44 7851 055929`).
+| Sec | Stage (`data-stage`) | Position (`data-pos`) | Camera (`data-cam`) | 3D Sculpture & Framing Rule |
+|---|---|---|---|---|
+| **01** | `crest` | `hero` | `apertura` | Volumetric **MW Crest** framed high in open upper-center/right space — **zero collision** with lower-left Hero display H1. |
+| **02** | `crest` | `right` | `glide` | Volumetric **MW Crest** glides cleanly to the right third while copy sits mid-left (`50%` open right canvas). |
+| **03** | `browser` | `right` | `riva` | Crisp angled **3D Wireframe Browser** with toolbar dots, headline lines, and media frame on right. |
+| **04** | `gears` | `right` | `valle` | **Two Interlocking Counter-Rotating Gears** (`1.5×` gear ratio) meshing live on right. |
+| **05** | `stars` | `right` | `cielo` | **Trio of Razor-Sharp 4-Pointed AI Diamond Stars** with camera pitching upward into the nebula sky. |
+| **06** | `ring` | `gallery` | `galleria` | **Concentric Double Orbital Portal** centered behind Work cards, **facing the viewer** with gentle `±12°` precession (never spinning edge-on). |
+| **07** | `grid` | `low` | `alto` | **3D Architectural Grid + Elevated MW Monolith** viewed from steep downward `alto` camera above the 4 frosted Method cards. |
+| **08** | `crest` | `center` | `chiusura` | Volumetric **MW Crest** returns symmetrically dead-center behind the monumental closing CTA above the obsidian mirror floor. |
 
 ---
 
-## 5. Implementation Roadmap & Milestones
-
-1. **Phase 1: Geometry Extraction Script & Data Generation**
-   - Sample 9,200 particle vertices from `public/mercian-crest-gold.jpg`.
-   - Export coordinates and normals into typed buffer structure.
-2. **Phase 2: Three.js Particle Engine Refactoring**
-   - Strip all deprecated chess knight, browser, gear, and spark geometry from `wealth-particle-core.tsx`.
-   - Wire the MW crest coordinate buffer into the 6 continuous states.
-   - Refine the mountain horizon, copper sunset fog, and water reflection.
-3. **Phase 3: Editorial Typography & Section Layout Updates**
-   - Update `components/hero.tsx` and `components/cerbo-style-homepage.tsx` with user-mandated copy.
-   - Ensure left-aligned editorial layout on desktop with right-aligned 3D crest space.
-4. **Phase 4: Build Verification & Browser QA**
-   - Verify `next build` passes with zero errors.
-   - Conduct visual inspection across desktop (1440px) and mobile (390px).
+## 4. Mobile (`< 768px`, 390×844) Performance & Ergonomics Lock
+- Half crest particle stride (`50%` count) + reduced ambient motes for locked 60 FPS on iOS/Android.
+- Elevated portrait framing (`y = 0.95`, `z + 2.8`), fine point size, and automatic opacity attenuation (`0.22`) during dense card sections (Work & Method) so text contrast stays effortless.
+- Lenis smooth scrolling disabled on coarse touch pointers and `prefers-reduced-motion: reduce` so native mobile scroll inertia remains untouched.
+- Required Lenis CSS rules (`html.lenis`, `html.lenis-smooth`, `html.lenis-stopped`) added to `app/globals.css`.

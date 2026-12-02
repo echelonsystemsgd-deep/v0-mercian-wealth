@@ -1,10 +1,16 @@
 # MERCIAN WEALTH — PRICING SYSTEM, PROOF INTEGRITY & ADMIN QUOTE SUITE
 ## Comprehensive Implementation Plan & Strategic Architecture
 
+> [!IMPORTANT]
+> **December 2026 Master Alignment Addendum (Supersedes Legacy Color & Public Pricing Notes Below):**
+> - **Active Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Rich Violet (`#7c3aed`), Soft Amethyst (`#b794f6`), and Champagne Gold (`#d4af37`) with official `/NewLogo.png` only.
+> - **Public Pricing Policy:** **Zero public pricing numbers anywhere on the site** (`/pricing` redirects cleanly to `/book`). All quoting remains strictly private inside `/admin/quotes` and tokenized `/quote/[token]` links.
+> - **Proof Integrity Mandate (Section 2 below) Remains 100% Active:** Zero named businesses (real or fictional) anywhere on public pages; every portfolio/work card must use anonymised archetypes or clearly labelled illustrative example builds with matching visuals.
+> - **Companion Master Plans:** See `docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.0 3D Liquid-Obsidian World & Mouse Physics), `Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.0 Editorial Layout & Copy), and `Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (SSR Client Directory & Admin Stability Overhaul).
+
 **Target Domain**: mercianwealth.com  
-**Brand Architecture**: Geometric Gold "MW" Mark · Deep Charcoal (`#09090B`) Canvas · Canonical Gold (`#DCAE53`) Accents  
-**Tagline**: *Storefronts · Automation · Growth.*  
-**Status**: Ready for Execution (Decisions & Baseline Confirmed)
+**Brand Architecture**: Official MW Crest (`/NewLogo.png`) · Obsidian (`#030206`) & Midnight Purple (`#0a0614`) · Champagne Gold (`#d4af37`) & Soft Amethyst (`#b794f6`)  
+**Status**: Active Master Governance Plan
 
 ---
 

@@ -9,26 +9,26 @@ const COMMITMENTS = [
   {
     number: "01",
     label: "TIME",
-    title: "Speed Without Corners Cut",
-    desc: "We engineer with modern AI-assisted development pipelines so custom websites, triage engines, and portals deploy in weeks—eliminating bloated agency timelines.",
+    title: "Fast Delivery Without Cutting Corners",
+    desc: "We build with tight, senior engineering workflows so bespoke websites, enquiry systems, and client portals ship in weeks—without bloated agency delays.",
   },
   {
     number: "02",
     label: "QUALITY",
-    title: "Institutional Craft Over Generic Templates",
-    desc: "Every layout, typography scale, automated message, and dashboard is custom-engineered around your brand. Never robotic, never off-the-shelf.",
+    title: "Bespoke Craft Over Generic Templates",
+    desc: "Every layout, typography scale, automated message, and dashboard is designed specifically around your brand. Never robotic, never off-the-shelf.",
   },
   {
     number: "03",
     label: "COST",
-    title: "Built to Outperform Headcount & SaaS Rent",
-    desc: "Instead of stacking 10 monthly subscriptions or adding manual admin payroll, you invest in unified owned systems that work 24/7/365.",
+    title: "Built to Outperform Extra Payroll & SaaS Rent",
+    desc: "Instead of stacking 10 monthly subscriptions or adding manual admin payroll, you invest in unified software you own that runs around the clock.",
   },
   {
     number: "04",
-    label: "SOVEREIGNTY",
-    title: "100% Direct Ownership & UK Residency",
-    desc: "You retain full ownership of your domain, repository, and client data under strict UK GDPR standards. Zero proprietary lock-in.",
+    label: "OWNERSHIP",
+    title: "100% Direct Ownership & UK Hosting",
+    desc: "You retain full ownership of your domain, repository, and client data under UK GDPR standards. Zero vendor lock-in.",
   },
 ]
 
@@ -86,13 +86,13 @@ export function AboutPhilosophy() {
       >
         <div className="max-w-3xl">
           <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#d4af37] uppercase block mb-4">
-            + 04 — INSTITUTIONAL PHILOSOPHY
+            + 04 — HOW WE WORK
           </span>
           <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight text-white leading-[1.06] mb-6">
             ONE DIRECTOR, <span className="text-[#d4af37]">ZERO HAND-OFFS.</span>
           </h1>
           <p className="font-sans text-sm sm:text-base text-zinc-300 max-w-2xl leading-relaxed">
-            Mercian Wealth was built to end the gap between creative agencies that ignore revenue operations and automation contractors who build ugly tools. Engineered in Berkshire for UK businesses that demand institutional craft and measurable commercial speed.
+            Mercian Wealth bridges the gap between design studios that ignore operations and automation contractors who build clunky tools. Based in Berkshire, working with UK businesses that want clear craft and dependable software.
           </p>
         </div>
       </section>
@@ -280,7 +280,7 @@ export function AboutPhilosophy() {
               href="/contact"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#0a0614] hover:bg-[#130a24] text-zinc-200 border border-white/15 font-mono text-xs uppercase tracking-wider"
             >
-              <span>Send Direct Dispatch</span>
+              <span>Send an Enquiry</span>
             </Link>
           </div>
         </div>

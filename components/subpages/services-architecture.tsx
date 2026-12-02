@@ -64,19 +64,19 @@ const INDUSTRIES = [
 const FAQS = [
   {
     q: "Do we need to rip out all our existing software on day one?",
-    a: "Never. We diagnose your business across all 7 operational stages, pinpoint the single highest-value leak closest to revenue, and deploy one surgical build first. Zero operational downtime.",
+    a: "Never. We review your business across all 7 operational stages, pinpoint the single highest-value bottleneck closest to revenue, and build one focused solution first with zero downtime.",
   },
   {
     q: "Do we own the codebase, website, and data once built?",
-    a: "100% yes. Unlike SaaS platforms or agencies that hold your site and database hostage behind recurring licensing rent, everything deploys to your own sovereign cloud infrastructure.",
+    a: "100% yes. Unlike SaaS platforms or agencies that lock your website and database behind recurring licence fees, everything deploys cleanly onto your own cloud accounts.",
   },
   {
     q: "Will automated follow-ups make our firm sound robotic?",
-    a: "No. Poor AI tools sacrifice quality for speed. Every message, portal, and triage flow is custom-authored to your exact brand voice with strict guardrails so every prospect feels personally looked after.",
+    a: "No. Poorly configured tools trade quality for speed. Every message, portal, and triage flow is written in your exact brand voice with clear guardrails so every prospect feels personally looked after.",
   },
   {
     q: "How quickly can the first system go live?",
-    a: "Because we engineer with modern AI-assisted architecture rather than bloated agency layers, initial conversion storefronts and quote follow-up engines deploy in weeks—not quarters.",
+    a: "Because we build with focused senior engineering rather than bloated agency layers, initial websites, booking systems, and quote follow-up engines go live in weeks—not quarters.",
   },
 ]
 
@@ -447,14 +447,14 @@ export function ServicesArchitecture() {
             },
             {
               step: "STEP 02",
-              title: "Plug the Biggest Leak First",
-              desc: "We deploy one surgical high-ROI wedge (such as your conversion storefront or automated quote follow-up system) running smoothly alongside your team.",
+              title: "Fix the Biggest Bottleneck First",
+              desc: "We ship one focused high-impact build—such as your conversion website or automated quote follow-up engine—running smoothly alongside your team.",
               icon: Zap,
             },
             {
               step: "STEP 03",
               title: "Expand the Untouched Half",
-              desc: "Once your Hourglass holds water, we automate client status updates, reviews, operations, and owner KPI intelligence at your pace.",
+              desc: "Once your enquiry pipeline holds water, we automate client status updates, reviews, operations, and owner KPI reporting at your pace.",
               icon: Cpu,
             },
           ].map((s) => {
@@ -482,13 +482,13 @@ export function ServicesArchitecture() {
           <div className="max-w-2xl space-y-4">
             <div className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-widest text-[#d4af37]">
               <ShieldCheck size={14} />
-              <span>+ 06 — TRULY YOURS · COMPLETE SOVEREIGNTY</span>
+              <span>+ 06 — TRULY YOURS · FULL OWNERSHIP</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold uppercase text-white leading-tight">
               THE KEYS STAY <span className="text-[#d4af37]">WITH YOU.</span>
             </h2>
             <p className="text-xs sm:text-sm sm:text-base text-zinc-300 leading-relaxed">
-              Every storefront, portal, database, and automation we engineer deploys cleanly onto your own cloud accounts and domain. Full source ownership, strict UK GDPR data boundaries, and zero vendor lock-in.
+              Every website, portal, database, and automation we build deploys directly onto your own cloud accounts and domain. Full source ownership, UK GDPR compliance, and zero vendor lock-in.
             </p>
           </div>
           <Link

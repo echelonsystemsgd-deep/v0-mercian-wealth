@@ -1,10 +1,21 @@
 # Master Implementation Plan: Admin Dashboard Overhaul & Autonomous Sales Engine
 
-**Date**: 5 November 2026  
-**Subject**: Admin Leads Architecture Restructure & Autonomous Strike List Engine  
+> [!IMPORTANT]
+> **December 2026 Admin Reliability & SSR Client Directory Overhaul Addendum (P0 Priority):**
+> - **Observed Live Failure:** `/admin/clients` (Client Directory) remained stuck indefinitely on `"Syncing directory profiles..."` in production even after hydrating the admin sidebar (`gslegacywealth@gmail.com`).
+> - **Root Causes:**
+>   1. Relying on client-side `useEffect` fetch cycles for initial page data (vulnerable to serverless cold-start/timeout stalls, silent network aborts, or browser RLS locks).
+>   2. Un-memoized browser Supabase clients previously causing `useEffect([supabase])` re-fetch loops across 25+ admin components (now patched via module-level singleton in `lib/supabase/client.ts`).
+>   3. Incomplete admin email allowlists across middleware and server layouts (must consistently authorize `gslegacywealth@gmail.com`, `deepgurtej28@gmail.com`, and `*@mercianwealth.com` alongside `profile.role === 'admin'`).
+> - **Permanent Engineering Fix (To Implement Next):**
+>   1. **Convert `app/(admin)/admin/clients/page.tsx` to a Next.js Server Component** (matching `app/(admin)/admin/page.tsx`) that queries `profiles`, `projects`, `strategy_sessions`, `leads`, `messages`, and `project_action_requests` directly on the server via `supabaseAdmin` during SSR and passes hydrated `initialData` props into `<ClientsDirectoryClient />` — **rendering real directory records immediately on first paint with zero `"Syncing directory profiles..."` spinner**.
+>   2. Add an `AbortController` `8s` timeout + visible retry/error state on manual refresh actions so no spinner can ever hang indefinitely.
+>   3. Audit every admin sidebar route (`/admin`, `/admin/leads`, `/admin/bookings`, `/admin/quotes`, `/admin/projects`, `/admin/clients`, `/admin/messages`, `/admin/settings`) end-to-end with authenticated local verification before any Vercel push.
+
+**Date**: Updated December 2026  
+**Subject**: Admin Reliability, SSR Client Directory & Autonomous Strike List Engine  
 **Founder**: Gurtej Deep (Mercian Wealth)  
-**Target**: 5 Sales in November + 5 Sales in December (10 total at £595+ setup and £29/mo+ retainers)  
-**Status**: COMPLETED & VERIFIED (0 TypeScript Errors, 0 Build Errors, Live on `main`)  
+**Status**: P0 SSR Directory Overhaul Queued for Next Execution Pass  
 
 ---
 

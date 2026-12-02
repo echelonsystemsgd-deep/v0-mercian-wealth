@@ -12,55 +12,61 @@ export function Hero() {
       data-stage="crest"
       data-pos="hero"
       data-cam="apertura"
-      className="relative min-h-[82vh] sm:min-h-[100svh] flex flex-col justify-end pt-24 pb-16 sm:pb-[74px] px-5 sm:px-[clamp(24px,4.2vw,88px)] overflow-hidden pointer-events-none"
+      className="relative min-h-[100svh] flex flex-col justify-end pt-[42svh] sm:pt-24 pb-20 sm:pb-[74px] px-5 sm:px-[clamp(24px,4.2vw,88px)] overflow-hidden pointer-events-none"
     >
-      {/* Pure Floating Lower-Left Editorial Block (Zero Boxes — 60%+ Open Stage for 3D MW Crest) */}
-      <div className="relative z-10 max-w-4xl text-left pointer-events-auto">
+      {/* Tight Lower-Left Editorial Block — Guaranteed Zero Collision With Volumetric MW Crest */}
+      <div className="relative z-10 w-full lg:max-w-[50%] text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5 }}
-          className="mb-4"
+          className="mb-3.5 sm:mb-4"
         >
-          <span className="cerbo-diamond font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+          <span className="cerbo-diamond font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase">
             WEBSITES · AUTOMATION · CUSTOM SOFTWARE
           </span>
         </motion.div>
 
-        {/* Monumental Display H1 — Guaranteed 3 Balanced Lines on BOTH Mobile (390px) & Desktop (1440px) */}
+        {/* Monumental Display H1 — Locked to Exact 3 Clean Lines on Mobile (390px) & Desktop (1440px) */}
         <motion.h1
-          initial={{ opacity: 0, y: 16 }}
+          initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.1 }}
-          className="font-serif text-[27px] sm:text-4xl md:text-5xl lg:text-[52px] xl:text-[58px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-5 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.92)]"
+          transition={{ duration: 0.75, delay: 0.08 }}
+          className="font-serif text-[26px] sm:text-4xl md:text-[38px] lg:text-[38px] xl:text-[43px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-4 sm:mb-5 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.92)]"
         >
-          <span className="gold-title-glow lg:whitespace-nowrap block">BESPOKE SOFTWARE.</span>
-          <span className="lg:whitespace-nowrap block">BUILT TO MOVE YOUR</span>
-          <span className="text-[#eeede8]/90 lg:whitespace-nowrap block">BUSINESS FORWARD.</span>
+          <span className="cerbo-line pr-2">
+            <span className="cerbo-line__in gold-title-glow lg:whitespace-nowrap">BESPOKE SOFTWARE.</span>
+          </span>
+          <span className="cerbo-line pr-2">
+            <span className="cerbo-line__in lg:whitespace-nowrap">BUILT TO MOVE YOUR</span>
+          </span>
+          <span className="cerbo-line pr-2">
+            <span className="cerbo-line__in text-[#eeede8]/90 lg:whitespace-nowrap">BUSINESS FORWARD.</span>
+          </span>
         </motion.h1>
 
-        {/* Crisp Floating Editorial Copy */}
+        {/* Calm, Restrained Editorial Copy */}
         <motion.p
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.2 }}
-          className="font-sans text-xs sm:text-[15px] md:text-base text-[#eeede8]/80 max-w-[38ch] leading-[1.6] font-normal mb-7 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)]"
+          transition={{ duration: 0.75, delay: 0.18 }}
+          className="font-sans text-xs sm:text-[15px] md:text-base text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
         >
-          Custom websites, instant enquiry automation, and owned internal software engineered around your enterprise.
+          We design and build custom websites, workflow automations, and internal software tailored to how your business actually operates.
         </motion.p>
 
-        {/* Clean Chamfered Dual Actions */}
+        {/* Sharp Architectural CTAs */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.75, delay: 0.3 }}
+          transition={{ duration: 0.75, delay: 0.28 }}
           className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto"
         >
           <Link
             href="/book"
             className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-[11px] uppercase tracking-[0.12em] transition-all chamfered shadow-lg shadow-[#d4af37]/20"
           >
-            <span>Book a 7-Stage Audit ◆</span>
+            <span>Book a Call ◆</span>
           </Link>
 
           <Link
@@ -73,7 +79,7 @@ export function Hero() {
         </motion.div>
       </div>
 
-      {/* Cerbo-Matched Animated Falling-Drop Hairline SCROLL Indicator (Desktop Bottom-Right) */}
+      {/* Cerbo-Matched Animated Falling-Drop Hairline SCROLL Indicator */}
       <div className="hidden sm:flex absolute bottom-[clamp(36px,8svh,92px)] right-[clamp(24px,4.2vw,88px)] z-10 pointer-events-none items-end gap-3 select-none">
         <div className="relative w-[1px] h-[46px] bg-white/15 overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-[18px] bg-gradient-to-b from-transparent via-[#d4af37] to-[#fff8eb] animate-scroll-drip" />

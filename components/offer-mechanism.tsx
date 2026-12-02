@@ -6,42 +6,42 @@ export function OfferMechanism() {
   const stages = [
     {
       number: "01",
-      title: "Diagnose",
-      tagline: "Auditing all 7 stages of your business to isolate the exact leak closest to revenue.",
+      title: "Listen",
+      tagline: "Understanding your business, where enquiries slow down, and what needs fixing first.",
       deliverables: [
-        "7-stage commercial audit",
-        "Speed-to-lead & quote check",
-        "Highest-ROI wedge plan",
+        "Current workflow review",
+        "Bottleneck audit",
+        "Clear scope & timeline",
       ],
     },
     {
       number: "02",
-      title: "Architect",
-      tagline: "Designing the conversion experience, custom software schema, and automation map.",
+      title: "Plan",
+      tagline: "Mapping the interface, user journey, automation triggers, and database architecture.",
       deliverables: [
-        "Bespoke UX & UI architecture",
-        "Automation & API blueprint",
-        "Zero-downtime rollout spec",
+        "Visual & UX structure",
+        "Integration blueprint",
+        "Zero-downtime rollout plan",
       ],
     },
     {
       number: "03",
-      title: "Engineer",
-      tagline: "Building sub-400ms websites, 45s triage engines, client portals, and live dashboards.",
+      title: "Build",
+      tagline: "Engineering fast websites, automated follow-ups, client portals, and clean dashboards.",
       deliverables: [
-        "Sub-second production code",
-        "Automated follow-up systems",
-        "Desktop & mobile QA audit",
+        "Custom production code",
+        "Automated workflows",
+        "Desktop & mobile testing",
       ],
     },
     {
       number: "04",
-      title: "Own & Scale",
-      tagline: "Deploying directly onto your own cloud with 100% ownership and ongoing expansion.",
+      title: "After Launch",
+      tagline: "Deploying directly onto your own cloud with full code ownership and ongoing support.",
       deliverables: [
         "100% direct code ownership",
-        "Executive team handover",
-        "Stage 5–7 expansion path",
+        "Team handover",
+        "Ongoing improvements",
       ],
     },
   ]
@@ -60,7 +60,7 @@ export function OfferMechanism() {
         <motion.div
           initial={{ opacity: 0, y: 15 }}
           whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
+          viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.5 }}
           className="max-w-2xl text-left mb-10 sm:mb-14"
         >
@@ -69,15 +69,15 @@ export function OfferMechanism() {
               05 — METHOD
             </span>
           </div>
-          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[56px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-4 drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">
+          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-4">
             <span className="gold-title-glow">ONE MOVE</span> AT A TIME.
           </h2>
           <p className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 leading-[1.6] max-w-[38ch]">
-            Four disciplined phases led by one dedicated director—from 7-stage diagnosis to full sovereign deployment.
+            Four clear phases and one dedicated point of contact, from first conversation to live launch.
           </p>
         </motion.div>
 
-        {/* 4-Column Cerbo-Style Frosted Dark Glass Step Cards (Top Gold Hairline + Corner Brackets) */}
+        {/* 4-Column Sharp Frosted Glass Step Cards (Top Gold Hairline + Corner Brackets) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
           {stages.map((stage, idx) => (
             <motion.div
@@ -86,12 +86,11 @@ export function OfferMechanism() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
               transition={{ duration: 0.45, delay: idx * 0.08 }}
-              className="relative p-6 rounded-[4px] border border-[#eeede8]/15 hover:border-[#d4af37]/50 transition-all duration-300 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-[14px] flex flex-col justify-between bracket-card overflow-hidden"
+              className="relative p-6 border border-[#eeede8]/15 hover:border-[#d4af37]/50 transition-all duration-300 shadow-[0_20px_50px_rgba(0,0,0,0.6)] backdrop-blur-[14px] flex flex-col justify-between bracket-card overflow-hidden"
               style={{
                 background: "linear-gradient(160deg, rgba(22, 13, 38, 0.72), rgba(7, 5, 14, 0.62))",
               }}
             >
-              {/* Top Center-Fading Champagne Gold Hairline (Exact Cerbo Method Motif) */}
               <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-[#d4af37]/65 to-transparent pointer-events-none" />
 
               <div>

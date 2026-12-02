@@ -1,7 +1,14 @@
 # Implementation Master Directory & Architecture Guide
-**Mercian Wealth — Storefronts, Automation & Growth Systems for Local Businesses**
+**Mercian Wealth — Bespoke Software, Websites & Automation Systems**
 
-This directory holds the active implementation plans, brand tokens, pricing architecture, and system component guides for the Mercian Wealth platform.
+> [!IMPORTANT]
+> **Active 2026 Source-of-Truth Master Plans (Read These First — Supersede Older Archived Sub-Plans):**
+> 1. **`docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.0)** — Real 3D Liquid-Obsidian Reflective Floor, Procedural Midnight Purple & Navy Silk-Nebula Sky, Volumetric Extruded 3D MW Crest, Curl-Noise Morphing, Cinema-Lens DOF + Cerbo Spring-Velocity Mouse Physics.
+> 2. **`Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.0)** — De-Vibecoding Cleanup (stripping legacy global clutter from `app/layout.tsx`), Zero Named Businesses & Matching Showcase Previews, Human Restrained Copy, Subpage Architecture, and Mobile Ergonomics.
+> 3. **`docs/IMPLEMENTATION_PLAN.md`** — Proof Integrity & Anonymisation Doctrine, Zero Public Pricing Policy (`/pricing` → `/book`), and Private Admin Quote Suite.
+> 4. **`Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md`** — P0 SSR Client Directory Overhaul (eliminating the `"Syncing directory profiles..."` hang permanently) & Full Admin Route Audit.
+
+This directory also archives historical plans, brand transition logs, and system component specs for reference.
 
 ---
 

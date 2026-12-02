@@ -2,89 +2,77 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import { ArrowRight, ExternalLink, Cpu, Clock, ShieldCheck, BarChart3 } from "lucide-react"
+import { WorkPreviewFrame, type PreviewVariant } from "@/components/ui/work-preview-frame"
 
-type FilterKey = "all" | "accountancy" | "construction" | "clinics"
+type FilterKey = "all" | "software" | "commerce" | "portals"
 
-const DEPLOYMENTS = [
+interface ExampleBuild {
+  id: string
+  index: string
+  category: Exclude<FilterKey, "all">
+  categoryLabel: string
+  status: string
+  title: string
+  desc: string
+  variant: PreviewVariant
+  tags: string[]
+  href: string
+  cta: string
+}
+
+const EXAMPLE_BUILDS: ExampleBuild[] = [
   {
-    id: "vance",
+    id: "practice-os",
     index: "01",
-    category: "accountancy" as FilterKey,
-    categoryLabel: "ACCOUNTANCY & TAX",
-    status: "PRODUCTION",
-    title: "Vance & Partners Practice Hub",
-    desc: "Sub-second institutional storefront with automated corporate mandate triage and Companies House onboarding intake.",
-    image: "/mercian-storefront-executive.jpg",
-    tags: ["STAGE 02 CAPTURE", "45S TRIAGE", "PORTAL"],
+    category: "software",
+    categoryLabel: "CUSTOM SOFTWARE",
+    status: "EXAMPLE BUILD",
+    title: "Accountancy Practice OS",
+    desc: "Custom UK practice operating system with automated double-entry ledgers, MTD VAT filing gates, corporate tax modelling, and a unified client onboarding portal.",
+    variant: "accountancy",
+    tags: ["CUSTOM OS", "CLIENT PORTAL", "AUTOMATED LEDGER"],
     href: "/book",
     cta: "Request Architecture Brief",
   },
   {
-    id: "thornton",
+    id: "interactive-3d-commerce",
     index: "02",
-    category: "construction" as FilterKey,
-    categoryLabel: "CONSTRUCTION & FIT-OUT",
-    status: "PRODUCTION",
-    title: "Thornton Commercial Estimator",
-    desc: "Interactive 3-tap commercial project estimator with upfront site-survey commitment locks and automated quote chasing.",
-    image: "/vanguard-construction-preview-real.jpg",
-    tags: ["3-TAP ESTIMATOR", "QUOTE FOLLOW-UP", "MOBILE FIRST"],
-    href: "/preview/demo",
-    cta: "Launch Live Sandbox",
-  },
-  {
-    id: "aurelia",
-    index: "03",
-    category: "clinics" as FilterKey,
-    categoryLabel: "AESTHETICS & CLINICS",
-    status: "PRODUCTION",
-    title: "Aurelia Private Clinic Platform",
-    desc: "24/7 treatment booking platform with automated WhatsApp enquiry routing, prep reminders, and review capture.",
-    image: "/aurelia-supplement-preview-real.jpg",
-    tags: ["DIARY SYNC", "WHATSAPP TRIAGE", "REVIEWS"],
-    href: "/book",
-    cta: "Request Architecture Brief",
-  },
-  {
-    id: "jewellery",
-    index: "04",
-    category: "clinics" as FilterKey,
-    categoryLabel: "BESPOKE LUXURY RETAIL",
-    status: "INTERACTIVE DEMO",
-    title: "Mayfair Atelier Bespoke Storefront",
-    desc: "Luxury dark-mode jewellery showcase with private viewing appointment locks and instant concierge qualification.",
-    image: "/mercian-storefront-executive.jpg",
-    tags: ["LUXURY UX", "PRIVATE BOOKING", "SUB-400MS"],
+    category: "commerce",
+    categoryLabel: "3D & STOREFRONTS",
+    status: "EXAMPLE BUILD",
+    title: "Interactive 3D Jewellery Storefront",
+    desc: "Real-time 3D product viewer with live material switching, sub-second page transitions, and bespoke checkout tailored for high-value luxury retail.",
+    variant: "jewellery3d",
+    tags: ["3D PRODUCT STUDIO", "LUXURY UX", "BESPOKE CHECKOUT"],
     href: "/preview/jewellery",
-    cta: "Launch Live Sandbox",
+    cta: "Open Interactive Preview",
   },
   {
-    id: "raw-accounting",
-    index: "05",
-    category: "accountancy" as FilterKey,
-    categoryLabel: "ACCOUNTANCY & ADVISORY",
-    status: "PRODUCTION",
-    title: "Multi-Partner Corporate Intake OS",
-    desc: "Dedicated partner routing engine separating limited company SPV enquiries from personal tax returns automatically.",
-    image: "/vanguard-construction-preview-real.jpg",
-    tags: ["PARTNER ROUTING", "MTD READY", "CRM SYNC"],
+    id: "subscription-platform",
+    index: "03",
+    category: "software",
+    categoryLabel: "CUSTOM SOFTWARE",
+    status: "EXAMPLE BUILD",
+    title: "Multi-Device Subscription Platform",
+    desc: "End-to-end subscription and streaming platform engineered with instant plan provisioning, automated renewal billing, and direct customer support workflows.",
+    variant: "streaming",
+    tags: ["SUBSCRIPTIONS", "BILLING SYNC", "MULTI-DEVICE"],
     href: "/book",
     cta: "Request Architecture Brief",
   },
   {
-    id: "goringe",
-    index: "06",
-    category: "construction" as FilterKey,
-    categoryLabel: "PROPERTY & TRADES",
-    status: "PRODUCTION",
-    title: "Direct Trade Dispatch & Quote Engine",
-    desc: "Instant inbound quote builder connected to live engineer calendars with automated double-booking prevention.",
-    image: "/aurelia-supplement-preview-real.jpg",
-    tags: ["CALENDAR LOCK", "INVOICE SYNC", "DASHBOARD"],
-    href: "/book",
-    cta: "Request Architecture Brief",
+    id: "concierge-booking-site",
+    index: "04",
+    category: "portals",
+    categoryLabel: "BOOKING & PORTALS",
+    status: "EXAMPLE BUILD",
+    title: "Private Appointment & Storefront Suite",
+    desc: "Editorial dark-mode retail storefront paired with private showroom appointment locks, instant mobile enquiry qualification, and direct calendar sync.",
+    variant: "atelier",
+    tags: ["APPOINTMENT LOCKS", "MOBILE FIRST", "CALENDAR SYNC"],
+    href: "/preview/demo",
+    cta: "Open Interactive Preview",
   },
 ]
 
@@ -92,33 +80,33 @@ const PRODUCTION_SYSTEMS = [
   {
     number: "SYSTEM 01",
     stage: "STAGE 03 · LEAD MANAGEMENT",
-    title: "45-Second Enquiry Triage Engine",
-    desc: "Intercepts every website, email, and WhatsApp enquiry within 45 seconds, qualifies scope and budget against your rules, and books serious prospects directly onto your calendar.",
-    dividend: "TIME: Replies drop from 18h to <45s · QUALITY: 100% of enquiries answered · COST: Zero extra headcount.",
+    title: "45-Second Enquiry Triage",
+    desc: "Responds to every website, email, and WhatsApp enquiry within 45 seconds, qualifies scope and timeline against your rules, and books serious prospects onto your calendar.",
+    impact: "TIME: Replies drop from 18h to <45s · QUALITY: 100% of enquiries answered · COST: Zero extra headcount.",
     icon: Clock,
   },
   {
     number: "SYSTEM 02",
-    stage: "STAGE 04 · SALES DISCIPLINE",
-    title: "Automated Quote Follow-Up Architecture",
-    desc: "Eliminates dead quotes sitting untouched in inboxes. Sends bespoke Day 1, Day 3, and Day 7 check-ins with tokenized one-click acceptance and deposit invoicing links.",
-    dividend: "TIME: 0 hrs manual chasing · QUALITY: Brand-matched tone · COST: Recovers revenue already earned.",
+    stage: "STAGE 04 · SALES FOLLOW-UP",
+    title: "Automated Quote Follow-Up",
+    desc: "Stops warm quotes sitting untouched in inboxes. Sends brand-matched Day 1, Day 3, and Day 7 check-ins with one-click acceptance and deposit invoicing links.",
+    impact: "TIME: Zero hours of manual chasing · QUALITY: Written in your exact tone · COST: Recovers revenue already earned.",
     icon: Cpu,
   },
   {
     number: "SYSTEM 03",
-    stage: "STAGE 05 · THE UNTOUCHED HALF",
-    title: "Client Milestone Portal & Review Engine",
-    desc: "Sends automatic stage progress notifications so clients never feel left in the dark, then triggers smart Google Review requests at peak satisfaction.",
-    dividend: "TIME: Cuts status-check calls · QUALITY: Consistent 5-star experience · COST: £0 repeat acquisition.",
+    stage: "STAGE 05 · CLIENT EXPERIENCE",
+    title: "Client Milestone Portal & Review Flow",
+    desc: "Sends automatic stage progress updates so clients always know where their project stands, then prompts happy customers for a Google Review at the right moment.",
+    impact: "TIME: Cuts status-check calls · QUALITY: Consistent client care · COST: Organic repeat referrals.",
     icon: ShieldCheck,
   },
   {
     number: "SYSTEM 04",
-    stage: "STAGES 06–07 · OPERATIONS & INTELLIGENCE",
-    title: "Executive Operations & KPI Command Core",
-    desc: "Connects bookings, invoicing, and team alerts behind the scenes while delivering a live owner dashboard and automated Monday-morning KPI summary.",
-    dividend: "TIME: Real-time owner clarity · QUALITY: Zero double-bookings · COST: Replaces 6+ SaaS tools.",
+    stage: "STAGES 06–07 · OPERATIONS & REPORTING",
+    title: "Operations & Owner KPI Dashboard",
+    desc: "Connects bookings, invoicing, and team alerts behind the scenes while delivering a clean owner dashboard and an automated Monday-morning summary.",
+    impact: "TIME: Clear weekly numbers · QUALITY: Zero double-bookings · COST: Replaces fragmented subscriptions.",
     icon: BarChart3,
   },
 ]
@@ -127,8 +115,8 @@ export function WorkShowcase() {
   const [filter, setFilter] = useState<FilterKey>("all")
 
   const filtered = filter === "all"
-    ? DEPLOYMENTS
-    : DEPLOYMENTS.filter((item) => item.category === filter)
+    ? EXAMPLE_BUILDS
+    : EXAMPLE_BUILDS.filter((item) => item.category === filter)
 
   return (
     <div className="relative z-10">
@@ -139,18 +127,18 @@ export function WorkShowcase() {
       >
         <div className="max-w-3xl">
           <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#d4af37] uppercase block mb-4">
-            + 03 — PORTFOLIO &amp; WORK
+            + 03 — SELECTED WORK
           </span>
           <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-tight text-white leading-[1.06] mb-6">
             WORK AND <span className="text-[#d4af37]">SYSTEMS.</span>
           </h1>
           <p className="font-sans text-sm sm:text-base text-zinc-300 max-w-2xl leading-relaxed">
-            Live digital storefronts, interactive qualification sandboxes, and production automation engines engineered for UK enterprises. Client confidentiality strictly preserved; architecture verified in production.
+            Illustrative example builds, interactive previews, and internal automation systems engineered for UK businesses. Client details stay confidential; every architecture below reflects production patterns we design and ship.
           </p>
         </div>
       </section>
 
-      {/* SEC 02: 01 · CLIENT EXPERIENCES */}
+      {/* SEC 02: 01 · EXAMPLE BUILDS */}
       <section
         data-hud-section
         className="relative py-16 sm:py-24 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto border-t border-white/[0.06]"
@@ -158,21 +146,21 @@ export function WorkShowcase() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
             <span className="font-mono text-xs font-semibold tracking-widest text-[#d4af37] uppercase block mb-2">
-              + 01 · CLIENT EXPERIENCES
+              + 01 · EXAMPLE BUILDS
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold uppercase text-white">
-              STOREFRONTS &amp; <span className="text-[#d4af37]">PORTALS.</span>
+              WEBSITES, PLATFORMS &amp; <span className="text-[#d4af37]">PORTALS.</span>
             </h2>
           </div>
 
-          {/* Filter Pills */}
+          {/* Filter Tabs */}
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
             {(
               [
-                { key: "all", label: "All Works" },
-                { key: "accountancy", label: "Accountancy" },
-                { key: "construction", label: "Construction" },
-                { key: "clinics", label: "Clinics & Luxury" },
+                { key: "all", label: "All Builds" },
+                { key: "software", label: "Custom Software" },
+                { key: "commerce", label: "3D & Storefronts" },
+                { key: "portals", label: "Booking & Portals" },
               ] as { key: FilterKey; label: string }[]
             ).map((btn) => (
               <button
@@ -191,36 +179,30 @@ export function WorkShowcase() {
           </div>
         </div>
 
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
+        <div className="grid md:grid-cols-2 gap-6">
           {filtered.map((item) => (
             <div
               key={item.id}
               className="group bg-[#0a0614]/90 border border-white/10 hover:border-[#d4af37]/50 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-2xl"
             >
               <div>
-                <div className="relative h-44 w-full bg-[#030206] overflow-hidden">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    fill
-                    className="object-cover opacity-75 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0614] via-transparent to-transparent" />
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="px-2 py-0.5 bg-black/80 border border-white/15 font-mono text-[9px] text-zinc-300 uppercase">
+                <div className="relative">
+                  <WorkPreviewFrame variant={item.variant} />
+                  <div className="flex items-center justify-between px-5 sm:px-6 pt-4">
+                    <span className="font-mono text-[10px] text-zinc-400 uppercase tracking-widest">
                       {item.index} · {item.categoryLabel}
                     </span>
-                    <span className="px-2 py-0.5 bg-[#0a0614]/90 border border-[#d4af37]/40 font-mono text-[9px] text-[#d4af37] uppercase">
+                    <span className="px-2 py-0.5 bg-[#030206] border border-[#d4af37]/35 font-mono text-[9px] text-[#d4af37] uppercase tracking-wider">
                       {item.status}
                     </span>
                   </div>
                 </div>
 
-                <div className="p-5 sm:p-6">
-                  <h3 className="font-serif text-lg font-bold text-white uppercase group-hover:text-[#d4af37] transition-colors mb-2">
+                <div className="px-5 sm:px-6 pt-3 pb-5">
+                  <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase group-hover:text-[#d4af37] transition-colors mb-2">
                     {item.title}
                   </h3>
-                  <p className="text-xs text-zinc-400 leading-relaxed mb-4">
+                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-4">
                     {item.desc}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -250,20 +232,20 @@ export function WorkShowcase() {
         </div>
       </section>
 
-      {/* SEC 03: 02 · PRODUCTION SYSTEMS */}
+      {/* SEC 03: 02 · CORE AUTOMATION SYSTEMS */}
       <section
         data-hud-section
         className="relative py-16 sm:py-24 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto border-t border-white/[0.06]"
       >
         <div className="mb-10">
           <span className="font-mono text-xs font-semibold tracking-widest text-[#d4af37] uppercase block mb-2">
-            + 02 · PRODUCTION SYSTEMS
+            + 02 · CORE SYSTEMS
           </span>
           <h2 className="font-serif text-2xl sm:text-4xl font-bold uppercase text-white mb-3">
-            AUTOMATION &amp; <span className="text-[#d4af37]">INTELLIGENCE ENGINES.</span>
+            AUTOMATION &amp; <span className="text-[#d4af37]">INTERNAL TOOLS.</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-400 max-w-2xl">
-            Modular internal systems engineered to plug leaks across Stages 3–7—delivering measurable improvements in Time, Quality, and Cost.
+            Modular internal software built to plug operational leaks across Stages 3–7—delivering clear gains in Time, Quality, and Cost.
           </p>
         </div>
 
@@ -295,10 +277,10 @@ export function WorkShowcase() {
 
                 <div className="p-3.5 bg-[#030206]/90 border border-[#b794f6]/25">
                   <span className="font-mono text-[9px] uppercase tracking-widest text-[#b794f6] block mb-1">
-                    OPERATIONAL DIVIDEND
+                    MEASURED IMPACT
                   </span>
                   <p className="font-mono text-[11px] text-zinc-200 leading-relaxed">
-                    {sys.dividend}
+                    {sys.impact}
                   </p>
                 </div>
               </div>
@@ -307,7 +289,7 @@ export function WorkShowcase() {
         </div>
       </section>
 
-      {/* SEC 04: NEXT UP / YOUR SYSTEM? */}
+      {/* SEC 04: NEXT UP */}
       <section
         data-hud-section
         className="relative py-20 sm:py-28 px-5 sm:px-12 lg:px-20 text-center border-t border-white/[0.06]"
@@ -320,7 +302,7 @@ export function WorkShowcase() {
             YOUR <span className="text-[#d4af37]">SYSTEM?</span>
           </h2>
           <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
-            Tell us where your current website, lead response, or internal operations feel stretched. We will diagnose your 7 stages and map out your highest-leverage build.
+            Tell us where your current website, lead response, or internal operations feel stretched. We will walk through your 7 stages and map out what to build first.
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
             <Link
@@ -334,7 +316,7 @@ export function WorkShowcase() {
               href="/services"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#0a0614] hover:bg-[#130a24] text-zinc-200 border border-white/15 font-mono text-xs uppercase tracking-wider"
             >
-              <span>Estimate Your Leak</span>
+              <span>Run the Numbers</span>
             </Link>
           </div>
         </div>
