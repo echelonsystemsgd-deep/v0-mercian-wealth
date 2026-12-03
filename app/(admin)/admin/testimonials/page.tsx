@@ -1,262 +1,188 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useCallback } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useState, useEffect, useCallback } from "react"
 import {
-  Plus, Edit2, Archive, ArchiveRestore, Star, Loader2, MessageSquareQuote, X, Save, CheckCircle2, RefreshCw, Sparkles, ShieldCheck, Trash2
-} from 'lucide-react'
+  Plus,
+  Edit2,
+  Archive,
+  ArchiveRestore,
+  Star,
+  Loader2,
+  MessageSquareQuote,
+  X,
+  Save,
+  CheckCircle2,
+  ExternalLink,
+  Trash2,
+  Eye,
+  EyeOff,
+  AlertCircle,
+} from "lucide-react"
+import {
+  DEFAULT_TESTIMONIALS_META,
+  type TestimonialItem,
+  type TestimonialsMeta,
+} from "@/lib/cms-defaults"
 
-type Testimonial = {
-  id: string
-  client_name: string
-  company: string | null
-  testimonial: string
-  badge?: string | null
-  profile_image: string | null
-  is_featured: boolean
-  is_archived: boolean
-  created_at: string
+const EMPTY_FORM = {
+  client_name: "",
+  company: "",
+  testimonial: "",
+  badge: "",
+  source: "Google Review" as "Google Review" | "Direct Client",
+  rating: 5,
+  review_url: "",
 }
 
-const DEFAULT_FRONTEND_TESTIMONIALS = [
-  {
-    client_name: "Founder & Operations Lead",
-    company: "Artisanal Bakery & Confectionery · London",
-    testimonial: "Before working with Mercian Wealth, our team spent hours every evening chasing messages, manually taking orders, and verifying bank transfers. The 3-tap custom storefront and automated deposit flow reclaimed 499 hours of admin time in our first year and captured over £32,400 in direct orders.",
-    badge: "+£32.4k Direct Revenue · 499 Hrs Saved",
-    is_featured: true,
-    is_archived: false,
-  },
-]
-
-const EMPTY_FORM = { client_name: '', company: '', testimonial: '', badge: '' }
-
-export default function TestimonialsPage() {
-  const supabase = createClient()
-  const [items, setItems] = useState<Testimonial[]>([])
+export default function AdminTestimonialsPage() {
+  const [items, setItems] = useState<TestimonialItem[]>([])
+  const [meta, setMeta] = useState<TestimonialsMeta>(DEFAULT_TESTIMONIALS_META)
   const [loading, setLoading] = useState(true)
   const [showArchived, setShowArchived] = useState(false)
-  const [modal, setModal] = useState<'create' | 'edit' | null>(null)
-  const [editing, setEditing] = useState<Testimonial | null>(null)
+  const [modal, setModal] = useState<"create" | "edit" | null>(null)
+  const [editing, setEditing] = useState<TestimonialItem | null>(null)
   const [form, setForm] = useState({ ...EMPTY_FORM })
-  const [imageFile, setImageFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
-  const [seeding, setSeeding] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [togglingVisibility, setTogglingVisibility] = useState(false)
+  const [toast, setToast] = useState<{ msg: string; error?: boolean } | null>(null)
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3000) }
+  const showToast = (msg: string, error = false) => {
+    setToast({ msg, error })
+    setTimeout(() => setToast(null), 3500)
+  }
 
-  const fetch = useCallback(async () => {
+  const loadData = useCallback(async () => {
     setLoading(true)
     try {
-      const { data } = await supabase
-        .from('testimonials')
-        .select('*')
-        .eq('is_archived', showArchived)
-        .order('is_featured', { ascending: false })
-        .order('created_at', { ascending: false })
-
-      if (data && data.length > 0) {
-        setItems(data)
-      } else if (!showArchived) {
-        // Automatically populate with current live frontend testimonials
-        const fallbackItems: Testimonial[] = DEFAULT_FRONTEND_TESTIMONIALS.map((t, idx) => ({
-          id: `default-${idx}`,
-          client_name: t.client_name,
-          company: t.company,
-          testimonial: t.testimonial,
-          badge: t.badge,
-          profile_image: null,
-          is_featured: t.is_featured,
-          is_archived: false,
-          created_at: new Date().toISOString(),
-        }))
-        setItems(fallbackItems)
-      } else {
-        setItems([])
-      }
-    } catch {
-      if (!showArchived) {
-        setItems(DEFAULT_FRONTEND_TESTIMONIALS.map((t, idx) => ({
-          id: `default-${idx}`,
-          client_name: t.client_name,
-          company: t.company,
-          testimonial: t.testimonial,
-          badge: t.badge,
-          profile_image: null,
-          is_featured: t.is_featured,
-          is_archived: false,
-          created_at: new Date().toISOString(),
-        })))
-      }
-    }
-    setLoading(false)
-  }, [showArchived, supabase])
-
-  useEffect(() => { fetch() }, [fetch])
-
-  const handleSeedDefaults = async () => {
-    setSeeding(true)
-    try {
-      for (const t of DEFAULT_FRONTEND_TESTIMONIALS) {
-        await supabase.from('testimonials').insert({
-          client_name: t.client_name,
-          company: t.company,
-          testimonial: t.testimonial,
-          badge: t.badge,
-          is_featured: t.is_featured,
-          is_archived: false,
-        })
-      }
-      showToast('Frontend testimonials imported into database.')
-      fetch()
+      const res = await fetch(`/api/admin/testimonials?archived=${showArchived}`, {
+        cache: "no-store",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Failed to load reviews")
+      setItems(json.items || [])
+      if (json.meta) setMeta(json.meta)
     } catch (err: any) {
-      showToast(`Import failed: ${err.message}`)
+      showToast(err.message || "Failed to load reviews", true)
     } finally {
-      setSeeding(false)
+      setLoading(false)
+    }
+  }, [showArchived])
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  const handleToggleHomepageVisibility = async () => {
+    setTogglingVisibility(true)
+    try {
+      const nextShow = !meta.show_on_homepage
+      const res = await fetch("/api/admin/testimonials", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "update_meta", show_on_homepage: nextShow }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Failed to update visibility")
+      setMeta(json.meta)
+      showToast(
+        nextShow
+          ? "Homepage Reviews Band enabled (appears when at least 1 active review exists)."
+          : "Homepage Reviews Band hidden."
+      )
+    } catch (err: any) {
+      showToast(err.message || "Update failed", true)
+    } finally {
+      setTogglingVisibility(false)
     }
   }
 
-  const openCreate = () => { setForm({ ...EMPTY_FORM }); setImageFile(null); setEditing(null); setModal('create') }
-  const openEdit = (item: Testimonial) => {
+  const openCreate = () => {
+    setEditing(null)
+    setForm({ ...EMPTY_FORM })
+    setModal("create")
+  }
+
+  const openEdit = (item: TestimonialItem) => {
     setEditing(item)
     setForm({
       client_name: item.client_name,
-      company: item.company ?? '',
+      company: item.company ?? "",
       testimonial: item.testimonial,
-      badge: item.badge ?? '',
+      badge: item.badge ?? "",
+      source: item.source || "Direct Client",
+      rating: item.rating || 5,
+      review_url: item.review_url || "",
     })
-    setImageFile(null)
-    setModal('edit')
+    setModal("edit")
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
-    let profile_image = editing?.profile_image ?? null
-    if (imageFile) {
-      const path = `testimonials/${Date.now()}-${imageFile.name}`
-      await supabase.storage.from('testimonials').upload(path, imageFile, { upsert: true })
-      const { data: { publicUrl } } = supabase.storage.from('testimonials').getPublicUrl(path)
-      profile_image = publicUrl
-    }
-
-    const payload = {
-      client_name: form.client_name,
-      company: form.company || null,
-      testimonial: form.testimonial,
-      badge: form.badge || null,
-      profile_image,
-    }
-
-    if (editing && !editing.id.startsWith('default-')) {
-      await supabase.from('testimonials').update(payload).eq('id', editing.id)
-    } else {
-      await supabase.from('testimonials').insert(payload)
-    }
-    setSaving(false)
-    setModal(null)
-    fetch()
-    showToast(editing ? 'Testimonial updated.' : 'Testimonial added.')
-  }
-
-  const toggleFeatured = async (item: Testimonial) => {
-    const nextFeatured = !item.is_featured
-    setItems((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, is_featured: nextFeatured } : i))
-    )
-
     try {
-      if (item.id.startsWith('default-')) {
-        const { error } = await supabase.from('testimonials').insert({
-          client_name: item.client_name,
-          company: item.company,
-          testimonial: item.testimonial,
-          badge: item.badge,
-          profile_image: item.profile_image,
-          is_featured: nextFeatured,
-          is_archived: false,
-        })
-        if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('testimonials')
-          .update({ is_featured: nextFeatured })
-          .eq('id', item.id)
-        if (error) throw error
-      }
-      showToast(nextFeatured ? 'Testimonial marked as featured.' : 'Testimonial unfeatured.')
-      fetch()
+      const res = await fetch("/api/admin/testimonials", {
+        method: editing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          id: editing?.id,
+          ...form,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Save failed")
+      setModal(null)
+      showToast(editing ? "Review updated." : "Verified review published.")
+      await loadData()
     } catch (err: any) {
-      setItems((prev) =>
-        prev.map((i) => (i.id === item.id ? { ...i, is_featured: item.is_featured } : i))
-      )
-      showToast(`Action failed: ${err.message}`)
+      showToast(err.message || "Save failed", true)
+    } finally {
+      setSaving(false)
     }
   }
 
-  const toggleArchive = async (item: Testimonial) => {
-    const nextArchived = !item.is_archived
-    setItems((prev) => prev.filter((i) => i.id !== item.id))
-
+  const toggleFlag = async (item: TestimonialItem, field: "is_featured" | "is_archived") => {
     try {
-      if (item.id.startsWith('default-')) {
-        const { error } = await supabase.from('testimonials').insert({
-          client_name: item.client_name,
-          company: item.company,
-          testimonial: item.testimonial,
-          badge: item.badge,
-          profile_image: item.profile_image,
-          is_featured: item.is_featured,
-          is_archived: nextArchived,
-        })
-        if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('testimonials')
-          .update({ is_archived: nextArchived })
-          .eq('id', item.id)
-        if (error) throw error
-      }
-      showToast(nextArchived ? 'Testimonial archived.' : 'Testimonial restored.')
-      fetch()
+      const res = await fetch("/api/admin/testimonials", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, [field]: !item[field] }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Update failed")
+      await loadData()
     } catch (err: any) {
-      showToast(`Archive failed: ${err.message}`)
-      fetch()
+      showToast(err.message || "Update failed", true)
     }
   }
 
-  const handleDelete = async (item: Testimonial) => {
-    if (typeof window !== 'undefined' && !window.confirm(`Are you sure you want to permanently delete this testimonial from "${item.client_name}"?`)) {
-      return
-    }
-
-    setItems((prev) => prev.filter((i) => i.id !== item.id))
-
-    if (item.id.startsWith('default-')) {
-      showToast('Testimonial removed.')
-      return
-    }
-
+  const handleDelete = async (item: TestimonialItem) => {
+    if (!window.confirm(`Permanently delete review from "${item.client_name}"?`)) return
     try {
-      const { error } = await supabase.from('testimonials').delete().eq('id', item.id)
-      if (error) throw error
-      showToast('Testimonial permanently deleted.')
-      if (modal === 'edit' && editing?.id === item.id) {
-        setModal(null)
-      }
-      fetch()
+      const res = await fetch(`/api/admin/testimonials?id=${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Delete failed")
+      if (editing?.id === item.id) setModal(null)
+      showToast("Review deleted.")
+      await loadData()
     } catch (err: any) {
-      showToast(`Delete failed: ${err.message}`)
-      fetch()
+      showToast(err.message || "Delete failed", true)
     }
   }
 
   return (
-    <div className="space-y-6 sm:space-y-10 relative">
+    <div className="space-y-6 sm:space-y-8 relative">
       {toast && (
-        <div className="fixed top-4 left-4 z-50 px-4 py-3 rounded-xl bg-green-500/15 border border-green-500/30 text-sm font-medium text-green-400 shadow-xl flex items-center gap-2 animate-fade-in">
-          <CheckCircle2 size={14} className="text-green-400" /> {toast}
+        <div
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border text-sm font-medium shadow-xl flex items-center gap-2 ${
+            toast.error
+              ? "bg-red-950/90 border-red-500/40 text-red-200"
+              : "bg-emerald-950/90 border-emerald-500/40 text-emerald-200"
+          }`}
+        >
+          {toast.error ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
@@ -264,170 +190,270 @@ export default function TestimonialsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold tracking-[0.2em] text-gold/80 uppercase">
-            <MessageSquareQuote size={12} /> Social Proof & Telemetry
+            <MessageSquareQuote size={12} /> Verified Client &amp; Google Reviews
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground mt-1">Testimonials</h1>
-          <p className="text-sm text-muted-foreground">Manage client reviews, KPI badges, and social proof shown on the public site.</p>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground mt-1">
+            Testimonials &amp; Reviews
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Publish verified Google Business Profile and direct client reviews. Zero placeholder reviews ever appear publicly.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap self-end sm:self-center">
-          <button
-            onClick={handleSeedDefaults}
-            disabled={seeding}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-gold/20 bg-gold/5 text-gold text-xs font-bold hover:bg-gold/10 transition-all cursor-pointer disabled:opacity-50"
-            title="Import the live frontend testimonials into database"
+          <a
+            href="https://share.google/nrwvFRnDwIeWKR5mi"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-gold/25 bg-gold/5 text-gold text-xs font-bold hover:bg-gold/10"
           >
-            {seeding ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-            Sync Frontend Defaults
-          </button>
+            <ExternalLink size={13} /> Google Profile
+          </a>
           <button
             onClick={() => setShowArchived((v) => !v)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold cursor-pointer ${
               showArchived
-                ? 'bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.15)]'
-                : 'bg-card border-gold/15 text-muted-foreground hover:text-foreground hover:border-gold/25'
+                ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
+                : "bg-card border-gold/15 text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Archive size={14} /> {showArchived ? 'Archived' : 'Show Archived'}
+            <Archive size={13} /> {showArchived ? "Viewing Archived" : "Archived"}
           </button>
           <button
             onClick={openCreate}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold hover:shadow-[0_0_24px_rgba(212,175,55,0.4)] transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold cursor-pointer"
           >
-            <Plus size={14} /> Add Testimonial
+            <Plus size={14} /> Add Verified Review
           </button>
         </div>
       </div>
 
+      {/* Homepage Visibility Control Banner */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#0B0B0D] border border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-white">
+            Homepage Reviews Section:{" "}
+            <span className={meta.show_on_homepage ? "text-emerald-400" : "text-zinc-400"}>
+              {meta.show_on_homepage ? "ENABLED" : "HIDDEN (Zero-Fabrication Default)"}
+            </span>
+          </p>
+          <p className="text-xs text-zinc-400">
+            Keep hidden until you have verified real client or Google reviews ready below. Remove any legacy demo rows before enabling.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={togglingVisibility}
+          onClick={handleToggleHomepageVisibility}
+          className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold shrink-0 cursor-pointer transition-all ${
+            meta.show_on_homepage
+              ? "bg-emerald-500/15 border-emerald-500/40 text-emerald-300"
+              : "bg-white/5 border-white/15 text-zinc-300 hover:border-gold/40"
+          }`}
+        >
+          {togglingVisibility ? (
+            <Loader2 size={14} className="animate-spin" />
+          ) : meta.show_on_homepage ? (
+            <Eye size={14} />
+          ) : (
+            <EyeOff size={14} />
+          )}
+          {meta.show_on_homepage ? "Visible on Homepage" : "Hidden on Homepage"}
+        </button>
+      </div>
+
       {loading ? (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => <div key={i} className="h-44 rounded-2xl bg-card/50 animate-pulse" />)}
+          {[...Array(3)].map((_, i) => (
+            <div key={i} className="h-44 rounded-2xl bg-card/50 animate-pulse" />
+          ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="glass rounded-2xl border border-gold/10 p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-4">
-          <MessageSquareQuote size={44} className="text-gold/30 mb-1" />
-          <div className="space-y-1">
-            <p className="font-serif text-xl font-bold text-foreground">No Database Testimonials Found</p>
-            <p className="text-xs text-muted-foreground max-w-md">
-              The public site is currently rendering built-in frontend testimonials (Sarah M. & Marcus T.). Click below to import them into your database for direct editing.
-            </p>
-          </div>
-          <button
-            onClick={handleSeedDefaults}
-            disabled={seeding}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all cursor-pointer"
-          >
-            {seeding ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-            Import 2 Frontend Testimonials
-          </button>
+        <div className="glass rounded-2xl border border-gold/10 p-10 text-center space-y-3">
+          <MessageSquareQuote size={40} className="text-gold/30 mx-auto" />
+          <p className="font-serif text-xl font-bold text-foreground">
+            {showArchived ? "No Archived Reviews" : "No Published Reviews Yet"}
+          </p>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto leading-relaxed">
+            Your Google Business Profile link stays active in the Footer and `/contact`. Whenever a real client leaves a Google or direct review, add it here and enable the homepage band.
+          </p>
         </div>
       ) : (
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {items.map((item) => (
-            <div 
-              key={item.id} 
+            <div
+              key={item.id}
               onClick={() => openEdit(item)}
-              className="glass rounded-2xl border border-gold/10 hover:border-gold/25 p-5 space-y-4 transition-all cursor-pointer hover:bg-gold/[0.01]"
+              className="glass rounded-2xl border border-gold/10 hover:border-gold/30 p-5 space-y-4 cursor-pointer flex flex-col justify-between"
             >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-10 h-10 rounded-full bg-gold/10 border border-gold/20 flex items-center justify-center overflow-hidden shrink-0">
-                    {item.profile_image
-                      // eslint-disable-next-line @next/next/no-img-element
-                      ? <img src={item.profile_image} alt={item.client_name} className="w-full h-full object-cover" />
-                      : <span className="text-sm font-bold text-gold">{item.client_name[0]}</span>
-                    }
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 text-gold">
+                    {Array.from({ length: item.rating || 5 }).map((_, i) => (
+                      <Star key={i} size={12} className="fill-gold" />
+                    ))}
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-foreground truncate">{item.client_name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{item.company ?? '—'}</p>
-                  </div>
+                  <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 font-mono text-[10px] text-zinc-300">
+                    {item.source || "Direct Client"}
+                  </span>
                 </div>
-                {item.is_featured && <Star size={14} className="text-gold fill-gold shrink-0 mt-1" />}
+
+                <div>
+                  <p className="text-sm font-semibold text-foreground">{item.client_name}</p>
+                  <p className="text-xs text-muted-foreground">{item.company || "Verified Client"}</p>
+                </div>
+
+                <p className="text-xs text-zinc-300 leading-relaxed italic line-clamp-4">
+                  &ldquo;{item.testimonial}&rdquo;
+                </p>
               </div>
 
-              {item.badge && (
-                <div className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded border border-emerald-500/20">
-                  {item.badge}
-                </div>
-              )}
-
-              <p className="text-xs sm:text-sm text-slate-300 leading-relaxed italic line-clamp-4">
-                &ldquo;{item.testimonial}&rdquo;
-              </p>
-
-              <div className="flex items-center justify-between gap-2 pt-3 border-t border-gold/10" onClick={(e) => e.stopPropagation()}>
-                <div className="flex items-center gap-1.5">
-                  <button onClick={() => openEdit(item)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground transition-all cursor-pointer">
-                    <Edit2 size={11} /> Edit
-                  </button>
-                  <button onClick={() => toggleFeatured(item)} className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs transition-all cursor-pointer ${item.is_featured ? 'bg-gold/10 border-gold/30 text-gold' : 'bg-white/5 border-gold/15 text-muted-foreground hover:text-foreground'}`}>
-                    <Star size={11} className={item.is_featured ? 'fill-gold' : ''} /> {item.is_featured ? 'Unfeature' : 'Feature'}
-                  </button>
-                  <button onClick={() => toggleArchive(item)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground transition-all cursor-pointer" title={item.is_archived ? 'Restore' : 'Archive'}>
-                    {item.is_archived ? <ArchiveRestore size={11} /> : <Archive size={11} />}
-                  </button>
-                  <button onClick={() => handleDelete(item)} className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-all cursor-pointer" title="Permanently delete testimonial">
-                    <Trash2 size={11} />
-                  </button>
-                </div>
-                <div className="flex items-center gap-1 text-[10px] font-mono text-gold">
-                  <ShieldCheck size={12} /> Verified
-                </div>
+              <div
+                className="flex items-center gap-1.5 pt-3 border-t border-white/10"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => openEdit(item)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <Edit2 size={11} /> Edit
+                </button>
+                <button
+                  onClick={() => toggleFlag(item, "is_featured")}
+                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                    item.is_featured
+                      ? "bg-gold/10 border-gold/30 text-gold"
+                      : "bg-white/5 border-gold/15 text-muted-foreground"
+                  }`}
+                >
+                  <Star size={11} className={item.is_featured ? "fill-gold" : ""} />
+                </button>
+                <button
+                  onClick={() => toggleFlag(item, "is_archived")}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                  title={item.is_archived ? "Restore" : "Archive"}
+                >
+                  {item.is_archived ? <ArchiveRestore size={11} /> : <Archive size={11} />}
+                </button>
+                <button
+                  onClick={() => handleDelete(item)}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 cursor-pointer ml-auto"
+                  title="Delete review"
+                >
+                  <Trash2 size={11} />
+                </button>
               </div>
             </div>
           ))}
         </div>
       )}
 
+      {/* Modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg glass border border-gold/15 rounded-2xl shadow-2xl p-6 space-y-5 animate-scale-up max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-lg glass border border-gold/20 rounded-2xl shadow-2xl p-6 space-y-5 max-h-[88vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-gold/10 pb-3">
-              <h2 className="font-serif text-lg font-bold text-foreground">{modal === 'edit' ? 'Edit Testimonial' : 'Add Testimonial'}</h2>
-              <button onClick={() => setModal(null)} className="text-muted-foreground hover:text-foreground text-sm cursor-pointer"><X size={16} /></button>
+              <h2 className="font-serif text-lg font-bold text-foreground">
+                {modal === "edit" ? "Edit Verified Review" : "Add Verified Review"}
+              </h2>
+              <button
+                onClick={() => setModal(null)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X size={16} />
+              </button>
             </div>
             <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Source</label>
+                  <select
+                    value={form.source}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        source: e.target.value as "Google Review" | "Direct Client",
+                      }))
+                    }
+                    className="w-full bg-[#141417] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-foreground outline-none"
+                  >
+                    <option value="Google Review">Google Review</option>
+                    <option value="Direct Client">Direct Client</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Star Rating</label>
+                  <select
+                    value={form.rating}
+                    onChange={(e) => setForm((p) => ({ ...p, rating: Number(e.target.value) || 5 }))}
+                    className="w-full bg-[#141417] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-foreground outline-none"
+                  >
+                    <option value={5}>5 Stars</option>
+                    <option value={4}>4 Stars</option>
+                    <option value={3}>3 Stars</option>
+                  </select>
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Client Name & Title *</label>
-                <input required value={form.client_name} onChange={(e) => setForm((p) => ({ ...p, client_name: e.target.value }))}
-                  placeholder="e.g. Sarah M., Founder"
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
+                <label className="text-xs font-medium text-muted-foreground">Reviewer Name / Role *</label>
+                <input
+                  required
+                  value={form.client_name}
+                  onChange={(e) => setForm((p) => ({ ...p, client_name: e.target.value }))}
+                  placeholder="e.g. Verified Google Reviewer"
+                  className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">Company & City</label>
-                  <input value={form.company} onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
-                    placeholder="e.g. The Artisan Patisserie Group · London"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
+                  <label className="text-xs font-medium text-muted-foreground">Business / Sector</label>
+                  <input
+                    value={form.company}
+                    onChange={(e) => setForm((p) => ({ ...p, company: e.target.value }))}
+                    placeholder="e.g. Fine Jewellery · London"
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none"
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">KPI Badge</label>
-                  <input value={form.badge} onChange={(e) => setForm((p) => ({ ...p, badge: e.target.value }))}
-                    placeholder="e.g. +38% Revenue Lift"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
+                  <label className="text-xs font-medium text-muted-foreground">Review Link (Optional)</label>
+                  <input
+                    value={form.review_url}
+                    onChange={(e) => setForm((p) => ({ ...p, review_url: e.target.value }))}
+                    placeholder="https://share.google/..."
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-xs text-foreground outline-none font-mono"
+                  />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Testimonial Quote *</label>
-                <textarea required rows={4} value={form.testimonial} onChange={(e) => setForm((p) => ({ ...p, testimonial: e.target.value }))}
-                  placeholder="Client feedback quote..."
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all resize-none" />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Profile Image {editing && '(leave blank to keep current)'}</label>
-                <input type="file" accept="image/*" onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-                  className="w-full text-sm text-muted-foreground file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border file:border-white/10 file:bg-white/5 file:text-xs file:font-medium file:text-foreground hover:file:bg-white/10 transition-all cursor-pointer" />
+                <label className="text-xs font-medium text-muted-foreground">Review Quote *</label>
+                <textarea
+                  required
+                  rows={4}
+                  value={form.testimonial}
+                  onChange={(e) => setForm((p) => ({ ...p, testimonial: e.target.value }))}
+                  placeholder="Exact verified client review..."
+                  className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none resize-none"
+                />
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-xl border border-white/10 text-sm text-muted-foreground hover:text-foreground transition-all cursor-pointer">Cancel</button>
-                <button type="submit" disabled={saving} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[#DAA640] text-black text-sm font-semibold disabled:opacity-60 hover:bg-[#DAA640]/90 transition-all cursor-pointer">
+                <button
+                  type="button"
+                  onClick={() => setModal(null)}
+                  className="px-4 py-2 rounded-xl border border-white/10 text-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[#DAA640] text-black text-sm font-semibold disabled:opacity-60 cursor-pointer"
+                >
                   {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  {editing ? 'Update Testimonial' : 'Create Testimonial'}
+                  {editing ? "Update Review" : "Save Review"}
                 </button>
               </div>
             </form>

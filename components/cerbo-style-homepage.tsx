@@ -1,143 +1,150 @@
 "use client"
 
-import { motion } from "framer-motion"
+import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, Phone } from "lucide-react"
-import { WorkPreviewFrame, type PreviewVariant } from "@/components/ui/work-preview-frame"
+import { motion } from "framer-motion"
+import { ArrowRight, ExternalLink, Maximize2, Star } from "lucide-react"
+import { ProjectShowcaseModal } from "@/components/ui/project-showcase-modal"
+import {
+  DEFAULT_HOMEPAGE_CONTENT,
+  DEFAULT_REAL_PORTFOLIO_PROJECTS,
+  type HomepageContent,
+  type PortfolioProject,
+  type TestimonialItem,
+  type TestimonialsMeta,
+} from "@/lib/cms-defaults"
 
-// SECTION 02: APPROACH — Pure Floating Mid-Left Editorial Copy (Volumetric MW Crest Glides Right)
-export function ApproachSection() {
+const REVEAL_EASE = [0.16, 1, 0.3, 1] as const
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 02 · APPROACH (Stage 0 MW Crest glides right, zero-box editorial left)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function ApproachSection({
+  content = DEFAULT_HOMEPAGE_CONTENT.approach,
+}: {
+  content?: HomepageContent["approach"]
+}) {
   return (
     <section
-      id="vision"
+      id="approach"
       data-hud-section
       data-stage="crest"
       data-pos="right"
       data-cam="glide"
-      className="relative min-h-[72vh] lg:min-h-[145svh] px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen flex items-center py-16 lg:py-0">
-        <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] min-w-0 text-left pointer-events-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.5 }}
-            className="mb-4"
-          >
-            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase">
-              APPROACH
-            </span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.06 }}
-            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-6"
-          >
-            <span className="gold-title-glow">FIRST</span> THE WHY,
-            <br />
-            THEN THE CODE.
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.14 }}
-            className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-6"
-          >
-            Before writing a single line of code, we look at where your business loses time, misses enquiries, or outgrows rented tools—then build the exact software that removes the bottleneck.
-          </motion.p>
-
-          <Link
-            href="/services#calculator"
-            className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#d4af37] hover:text-white transition-colors"
-          >
-            <span>Estimate Time &amp; Cost Saved</span>
-            <ArrowRight size={13} />
-          </Link>
-        </div>
+      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+        <motion.span
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.45 }}
+          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+        >
+          {content.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, ease: REVEAL_EASE }}
+          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+        >
+          {content.headlineStart}{" "}
+          <span className="gold-title-glow">{content.headlineAccent}</span>
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-4"
+        >
+          {content.paragraph1}
+        </motion.p>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, delay: 0.14 }}
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#a3a29d] leading-[1.7] max-w-[44ch]"
+        >
+          {content.paragraph2}
+        </motion.p>
       </div>
     </section>
   )
 }
 
-// SECTION 03: 01 — WEBSITES & EXPERIENCES (3D Browser Wireframe on Right)
-export function StorefrontsSection() {
-  const tags = ["CUSTOM WEBSITES", "BOOKING FLOWS", "QUOTE BUILDERS", "3D EXPERIENCES"]
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 03 · 01 — WEBSITES & EXPERIENCES (Stage 1 3D Wireframe Browser)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function StorefrontsSection({
+  content = DEFAULT_HOMEPAGE_CONTENT.websites,
+}: {
+  content?: HomepageContent["websites"]
+}) {
   return (
     <section
-      id="conversion"
+      id="websites"
       data-hud-section
       data-stage="browser"
       data-pos="right"
       data-cam="riva"
-      className="relative min-h-[72vh] lg:min-h-[145svh] px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen flex items-center py-16 lg:py-0">
-        <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] min-w-0 text-left pointer-events-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.5 }}
-            className="mb-4"
-          >
-            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase">
-              01 — WEBSITES AND EXPERIENCES
+      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+        <motion.span
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.45 }}
+          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+        >
+          {content.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, ease: REVEAL_EASE }}
+          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+        >
+          {content.headlineStart}{" "}
+          <span className="gold-title-glow">{content.headlineAccent}</span>
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
+        >
+          {content.body}
+        </motion.p>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+          {content.tags.map((tag) => (
+            <span
+              key={tag}
+              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-white/10 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
+            >
+              {tag}
             </span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.06 }}
-            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-6"
-          >
-            FROM VISITORS
-            <br />
-            <span className="gold-title-glow">TO ENQUIRIES.</span>
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.14 }}
-            className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
-          >
-            Fast, custom-built websites, interactive quote calculators, and booking journeys designed to earn immediate trust and make reaching out effortless.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.6, delay: 0.22 }}
-            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2"
-          >
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-3.5 py-2 sm:py-[7px] bg-[#0a0614]/35 border border-[#eeede8]/15 hover:border-[#d4af37]/55 text-[#eeede8]/85 font-mono text-[9px] sm:text-[11px] tracking-[0.1em] uppercase backdrop-blur-[6px] transition-colors text-center flex items-center justify-center"
-              >
-                {tag}
-              </span>
-            ))}
-          </motion.div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-// SECTION 04: 02 — AUTOMATION (Interlocking Counter-Rotating Gears on Right)
-export function AutomationSection() {
-  const tags = ["INSTANT REPLIES", "QUOTE FOLLOW-UP", "CALENDAR SYNC", "CRM & INVOICING"]
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 04 · 02 — AUTOMATION (Stage 2 Interlocking Counter-Rotating Gears)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function AutomationSection({
+  content = DEFAULT_HOMEPAGE_CONTENT.automation,
+}: {
+  content?: HomepageContent["automation"]
+}) {
   return (
     <section
       id="automation"
@@ -145,285 +152,422 @@ export function AutomationSection() {
       data-stage="gears"
       data-pos="right"
       data-cam="valle"
-      className="relative min-h-[72vh] lg:min-h-[145svh] px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen flex items-center py-16 lg:py-0">
-        <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] min-w-0 text-left pointer-events-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.5 }}
-            className="mb-4"
-          >
-            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase">
-              02 — AUTOMATION
+      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+        <motion.span
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.45 }}
+          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+        >
+          {content.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, ease: REVEAL_EASE }}
+          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+        >
+          {content.headlineStart}{" "}
+          <span className="gold-title-glow">{content.headlineAccent}</span>
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
+        >
+          {content.body}
+        </motion.p>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+          {content.tags.map((tag) => (
+            <span
+              key={tag}
+              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-white/10 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
+            >
+              {tag}
             </span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.06 }}
-            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-6"
-          >
-            REPETITIVE WORK,
-            <br />
-            <span className="gold-title-glow">DONE BY</span> THE SYSTEM.
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.14 }}
-            className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
-          >
-            Instant lead acknowledgements, structured quote follow-ups, client status updates, and calendar syncing—so nothing slips through the cracks while your team works.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.6, delay: 0.22 }}
-            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2"
-          >
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-3.5 py-2 sm:py-[7px] bg-[#0a0614]/35 border border-[#eeede8]/15 hover:border-[#d4af37]/55 text-[#eeede8]/85 font-mono text-[9px] sm:text-[11px] tracking-[0.1em] uppercase backdrop-blur-[6px] transition-colors text-center flex items-center justify-center"
-              >
-                {tag}
-              </span>
-            ))}
-          </motion.div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-// SECTION 05: 03 — CUSTOM SOFTWARE & INTELLIGENCE (AI Diamond Stars + Upward Camera)
-export function TriageSection() {
-  const tags = ["CLIENT PORTALS", "LIVE DASHBOARDS", "AI ASSISTANTS", "OWNED CODEBASE"]
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 05 · 03 — INTELLIGENCE & AI (Stage 3 Trio of 4-Pointed AI Stars)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function TriageSection({
+  content = DEFAULT_HOMEPAGE_CONTENT.intelligence,
+}: {
+  content?: HomepageContent["intelligence"]
+}) {
   return (
     <section
-      id="systems"
+      id="intelligence"
       data-hud-section
       data-stage="stars"
       data-pos="right"
       data-cam="cielo"
-      className="relative min-h-[72vh] lg:min-h-[145svh] px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="lg:sticky lg:top-0 lg:h-screen flex items-center py-16 lg:py-0">
-        <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] min-w-0 text-left pointer-events-auto">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.5 }}
-            className="mb-4"
-          >
-            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase">
-              03 — CUSTOM SOFTWARE &amp; AI
-            </span>
-          </motion.div>
-
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.06 }}
-            className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-6"
-          >
-            SOFTWARE <span className="gold-title-glow">THAT KNOWS</span>
-            <br />
-            YOUR BUSINESS.
-          </motion.h2>
-
-          <motion.p
-            initial={{ opacity: 0, y: 14 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.65, delay: 0.14 }}
-            className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
-          >
-            Dedicated client portals, private AI assistants trained on your internal rules, and clear owner dashboards—deployed onto your own infrastructure with full ownership.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: false, amount: 0.35 }}
-            transition={{ duration: 0.6, delay: 0.22 }}
-            className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:gap-2"
-          >
-            {tags.map((tag) => (
-              <span
-                key={tag}
-                className="px-3.5 py-2 sm:py-[7px] bg-[#0a0614]/35 border border-[#eeede8]/15 hover:border-[#d4af37]/55 text-[#eeede8]/85 font-mono text-[9px] sm:text-[11px] tracking-[0.1em] uppercase backdrop-blur-[6px] transition-colors text-center flex items-center justify-center"
-              >
-                {tag}
-              </span>
-            ))}
-          </motion.div>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-// SECTION 06: 04 — SELECTED WORK (Honest, Matching Example Builds Over Facing Double Orbital Portal)
-export function WorkTeaserSection() {
-  const builds: Array<{
-    title: string
-    cat: string
-    badge: string
-    desc: string
-    variant: PreviewVariant
-    href: string
-    tiltClass: string
-  }> = [
-    {
-      title: "UK ACCOUNTANCY PRACTICE OS",
-      cat: "CUSTOM SOFTWARE · EXAMPLE BUILD",
-      badge: "01",
-      desc: "Double-entry ledger platform with live tax relief simulator, client portal, and automated intake.",
-      variant: "accountancy",
-      href: "/portfolio",
-      tiltClass: "teaser-tilt-left",
-    },
-    {
-      title: "3D LUXURY JEWELLERY ATELIER",
-      cat: "INTERACTIVE 3D · EXAMPLE BUILD",
-      badge: "02",
-      desc: "Scroll-scrubbed 3D showcase with real-time metallic material inspector and private viewing booking.",
-      variant: "jewellery3d",
-      href: "/preview/jewellery",
-      tiltClass: "teaser-tilt-center",
-    },
-    {
-      title: "MULTI-DEVICE SUBSCRIPTION PLATFORM",
-      cat: "COMMERCE & UX · EXAMPLE BUILD",
-      badge: "03",
-      desc: "Interactive multi-room device controls, schedule widgets, and streamlined UK subscription checkout.",
-      variant: "streaming",
-      href: "/portfolio",
-      tiltClass: "teaser-tilt-right",
-    },
-  ]
-
-  return (
-    <section
-      id="work-teaser"
-      data-hud-section
-      data-stage="ring"
-      data-pos="gallery"
-      data-cam="galleria"
-      className="relative min-h-[82vh] sm:min-h-[120svh] flex flex-col justify-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
-    >
-      <div className="w-full max-w-[1360px] mx-auto">
-        <div className="relative z-10 max-w-2xl text-left pointer-events-auto mb-10 sm:mb-12">
-          <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.14em] text-[#eeede8]/80 uppercase block mb-4">
-            04 — SELECTED WORK
-          </span>
-          <h2 className="font-serif text-2xl sm:text-4xl md:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.04] mb-4">
-            <span className="gold-title-glow">TOOLS</span> THAT REALLY WORK.
-          </h2>
-          <p className="font-sans text-xs sm:text-[15px] md:text-[17px] text-[#eeede8]/80 max-w-[40ch] leading-[1.6]">
-            Interactive storefronts, 3D showcases, and custom internal systems engineered cleanly from the ground up.
-          </p>
-        </div>
-
-        {/* 3-Column 3D Perspective Showcase Cards with Bespoke Matching UI Previews */}
-        <div className="teaser-perspective relative z-10 grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 pointer-events-auto mb-10">
-          {builds.map((item) => (
-            <Link
-              key={item.title}
-              href={item.href}
-              className={`${item.tiltClass} group block bg-[#0a0614]/86 border border-[#d4af37]/30 hover:border-[#d4af37]/75 overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.68)] backdrop-blur-md bracket-card`}
+      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+        <motion.span
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.45 }}
+          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+        >
+          {content.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, ease: REVEAL_EASE }}
+          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+        >
+          {content.headlineStart}{" "}
+          <span className="gold-title-glow">{content.headlineAccent}</span>
+        </motion.h2>
+        <motion.p
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.65, delay: 0.08 }}
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
+        >
+          {content.body}
+        </motion.p>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
+          {content.tags.map((tag) => (
+            <span
+              key={tag}
+              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-[#b794f6]/25 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
             >
-              <WorkPreviewFrame variant={item.variant} />
-              <div className="p-5 sm:p-6 text-left">
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="text-[10px] font-mono font-semibold tracking-[0.14em] text-[#d4af37] uppercase">
-                    {item.cat}
-                  </span>
-                  <span className="font-mono text-[10px] text-zinc-500">[{item.badge}]</span>
-                </div>
-                <h3 className="font-serif text-base sm:text-lg font-bold text-white uppercase group-hover:text-[#d4af37] transition-colors mb-2">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-zinc-400 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
-            </Link>
+              {tag}
+            </span>
           ))}
         </div>
+      </div>
+    </section>
+  )
+}
 
-        <div className="relative z-10 text-left pointer-events-auto">
-          <Link
-            href="/portfolio"
-            className="inline-flex items-center gap-2.5 px-6 py-3 border border-[#d4af37]/55 hover:bg-[#d4af37] text-[#eeede8] hover:text-[#050408] font-mono text-[11px] font-semibold uppercase tracking-[0.12em] transition-all bg-[#0a0614]/55 backdrop-blur-md chamfered"
-          >
-            <span>See All Work ◆</span>
-          </Link>
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 06 · 04 — REAL 4-BUILD SHOWCASE + INTERACTIVE MODAL (Stage 4 Double Ring)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function WorkTeaserSection({
+  content = DEFAULT_HOMEPAGE_CONTENT.workTeaser,
+  projects = DEFAULT_REAL_PORTFOLIO_PROJECTS,
+}: {
+  content?: HomepageContent["workTeaser"]
+  projects?: PortfolioProject[]
+}) {
+  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null)
+  const displayProjects = projects.length > 0 ? projects.slice(0, 4) : DEFAULT_REAL_PORTFOLIO_PROJECTS
+
+  return (
+    <>
+      <section
+        id="work"
+        data-hud-section
+        data-stage="ring"
+        data-pos="gallery"
+        data-cam="galleria"
+        className="relative sm:min-h-[100svh] flex flex-col justify-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      >
+        <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
+          <div className="max-w-2xl mb-10 sm:mb-12">
+            <motion.span
+              initial={{ opacity: 0, y: 10 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.35 }}
+              transition={{ duration: 0.45 }}
+              className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+            >
+              {content.eyebrow}
+            </motion.span>
+            <motion.h2
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.35 }}
+              transition={{ duration: 0.65, ease: REVEAL_EASE }}
+              className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-4 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+            >
+              <span className="gold-title-glow">{content.headlineStart}</span>{" "}
+              {content.headlineAccent}
+            </motion.h2>
+            <p className="font-sans text-sm sm:text-base text-[#eeede8]/75 max-w-[46ch] leading-relaxed">
+              {content.body}
+            </p>
+          </div>
+
+          {/* Crisp 2×2 Architectural Grid of Real Live Mercian Wealth Builds */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+            {displayProjects.map((project, idx) => (
+              <motion.div
+                key={project.id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: false, amount: 0.18 }}
+                transition={{ duration: 0.6, delay: idx * 0.08 }}
+                onClick={() => setSelectedProject(project)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault()
+                    setSelectedProject(project)
+                  }
+                }}
+                className="group relative bg-[#080512]/88 backdrop-blur-md border border-white/[0.11] hover:border-[#d4af37]/65 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.68)] cursor-pointer text-left"
+              >
+                {/* Real Live Site Capture */}
+                <div className="relative aspect-[16/10] w-full bg-[#030206] overflow-hidden border-b border-white/[0.08]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={project.cover_image}
+                    alt={project.project_name}
+                    className="w-full h-full object-cover object-top opacity-90 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#080512] via-transparent to-black/25" />
+
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-1 bg-[#030206]/85 backdrop-blur-sm border border-white/15 font-mono text-[9px] tracking-[0.16em] text-zinc-200 uppercase">
+                      [ {String(idx + 1).padStart(2, "0")} ] · {project.category_label}
+                    </span>
+                    <span className="px-2.5 py-1 bg-[#0a0614]/90 border border-[#d4af37]/45 font-mono text-[9px] tracking-[0.14em] text-[#d4af37] uppercase">
+                      {project.embed_mode === "live_iframe" ? "INTERACTIVE 3D" : project.badge_type}
+                    </span>
+                  </div>
+
+                  {/* Hover Prompt Pill */}
+                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#030206]/90 border border-[#d4af37]/45 font-mono text-[9px] tracking-[0.16em] text-[#d4af37] uppercase group-hover:bg-[#d4af37] group-hover:text-black transition-colors">
+                    <Maximize2 size={11} />
+                    <span>Inspect Build</span>
+                  </div>
+                </div>
+
+                {/* Card Copy & Quick Actions */}
+                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-3">
+                      <h3 className="font-serif text-lg sm:text-xl font-semibold uppercase text-white group-hover:text-[#d4af37] transition-colors leading-snug">
+                        {project.project_name}
+                      </h3>
+                      {project.website_link && (
+                        <a
+                          href={project.website_link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`Open ${project.project_name} live website`}
+                          className="p-1.5 border border-white/10 hover:border-[#d4af37]/50 text-zinc-400 hover:text-[#d4af37] transition-colors shrink-0"
+                        >
+                          <ExternalLink size={13} />
+                        </a>
+                      )}
+                    </div>
+                    <p className="font-sans text-xs sm:text-[13px] text-zinc-300/85 leading-relaxed line-clamp-2">
+                      {project.description}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.07]">
+                    <div className="flex flex-wrap gap-1.5">
+                      {project.tags.slice(0, 3).map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2 py-0.5 bg-[#030206] border border-white/10 font-mono text-[8px] tracking-wider text-zinc-400 uppercase"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#d4af37] shrink-0">
+                      Open Modal →
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/portfolio"
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#0a0614]/70 hover:bg-[#130a24] text-[#eeede8] border border-[#d4af37]/45 font-mono text-[11px] uppercase tracking-[0.14em] transition-all backdrop-blur-md chamfered"
+            >
+              <span>{content.ctaText}</span>
+            </Link>
+            <Link
+              href="/services#scopes"
+              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:text-[#d4af37] transition-colors"
+            >
+              <span>View Full Capabilities &amp; Scopes</span>
+              <ArrowRight size={13} />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <ProjectShowcaseModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
+    </>
+  )
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+ * OPTIONAL VERIFIED CLIENT REVIEWS BAND (Strictly hidden if 0 published or OFF)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function VerifiedReviewsBand({
+  meta,
+  items,
+  googleProfileUrl,
+}: {
+  meta: TestimonialsMeta
+  items: TestimonialItem[]
+  googleProfileUrl?: string
+}) {
+  if (!meta.show_on_homepage || items.length === 0) return null
+
+  return (
+    <section className="relative py-16 sm:py-24 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-auto border-t border-white/[0.06]">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+          <div>
+            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-3">
+              {meta.section_eyebrow}
+            </span>
+            <h2 className="font-serif text-3xl sm:text-4xl font-semibold uppercase text-white">
+              {meta.section_headline}
+            </h2>
+          </div>
+          {googleProfileUrl && (
+            <a
+              href={googleProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#d4af37] hover:text-white transition-colors"
+            >
+              <span>Verified Google Business Profile</span>
+              <ExternalLink size={12} />
+            </a>
+          )}
+        </div>
+
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {items.slice(0, 6).map((item) => (
+            <div
+              key={item.id}
+              className="p-6 bg-[#080512]/80 backdrop-blur-md border border-white/10 flex flex-col justify-between gap-5"
+            >
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1 text-[#d4af37]">
+                    {Array.from({ length: item.rating || 5 }).map((_, i) => (
+                      <Star key={i} size={12} className="fill-[#d4af37]" />
+                    ))}
+                  </div>
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-zinc-400">
+                    {item.source || "Direct Client"}
+                  </span>
+                </div>
+                <p className="font-sans text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                  &ldquo;{item.testimonial}&rdquo;
+                </p>
+              </div>
+
+              <div className="pt-4 border-t border-white/[0.07] flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-mono text-xs font-semibold text-white">{item.client_name}</p>
+                  {item.company && (
+                    <p className="font-mono text-[10px] text-zinc-400">{item.company}</p>
+                  )}
+                </div>
+                {item.review_url && (
+                  <a
+                    href={item.review_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-zinc-400 hover:text-[#d4af37]"
+                    aria-label="Read verified review"
+                  >
+                    <ExternalLink size={13} />
+                  </a>
+                )}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </section>
   )
 }
 
-// SECTION 08: 06 — LET'S TALK (Centered Monumental Closing CTA Over Volumetric MW Crest)
-export function ClosingCTASection() {
+/* ───────────────────────────────────────────────────────────────────────────
+ * SEC 08 · 06 — LET'S TALK (Stage 0 MW Crest centered above mirror floor)
+ * ─────────────────────────────────────────────────────────────────────────── */
+export function ClosingCTASection({
+  content = DEFAULT_HOMEPAGE_CONTENT.closingCta,
+}: {
+  content?: HomepageContent["closingCta"]
+}) {
   return (
     <section
-      id="cta"
+      id="contact-cta"
       data-hud-section
       data-stage="crest"
       data-pos="center"
       data-cam="chiusura"
-      className="relative min-h-[78vh] sm:min-h-[100svh] flex flex-col items-center justify-end pb-20 sm:pb-[15svh] pt-24 px-5 sm:px-[clamp(24px,4.2vw,88px)] text-center overflow-hidden pointer-events-none"
+      className="relative sm:min-h-[92svh] flex items-center justify-center py-24 sm:py-32 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center pointer-events-auto">
-        <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase mb-4">
-          CONTACT
-        </span>
-
-        <h2 className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-[96px] font-semibold uppercase tracking-[0.01em] leading-[1.0] mb-5 select-none gold-title-glow">
-          LET&apos;S TALK.
-        </h2>
-
-        <p className="font-sans text-xs sm:text-[15px] md:text-base text-[#eeede8]/80 max-w-[34ch] leading-[1.6] font-normal mb-8">
-          Have a website, workflow, or custom software build in mind? Book a call and let&apos;s map out the cleanest way forward.
+      <div className="relative z-10 max-w-2xl mx-auto text-center pointer-events-auto">
+        <motion.span
+          initial={{ opacity: 0, y: 10 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.45 }}
+          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase inline-flex items-center mb-5"
+        >
+          {content.eyebrow}
+        </motion.span>
+        <motion.h2
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: false, amount: 0.35 }}
+          transition={{ duration: 0.7, ease: REVEAL_EASE }}
+          className="font-serif text-4xl sm:text-6xl lg:text-[72px] font-semibold uppercase tracking-[0.02em] text-[#eeede8] leading-[1.02] mb-6 drop-shadow-[0_6px_30px_rgba(0,0,0,0.92)]"
+        >
+          <span className="gold-title-glow">{content.headline}</span>
+        </motion.h2>
+        <p className="font-sans text-sm sm:text-base text-[#eeede8]/80 max-w-[44ch] mx-auto leading-[1.65] mb-9">
+          {content.body}
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-4 mb-6 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4">
           <Link
-            href="/book"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-8 py-4 bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-[11px] uppercase tracking-[0.12em] transition-all chamfered shadow-xl shadow-[#d4af37]/25"
+            href={content.primaryCtaHref || "/book"}
+            className="inline-flex items-center justify-center gap-2.5 px-8 py-4 bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-xs uppercase tracking-[0.14em] transition-all chamfered shadow-xl shadow-[#d4af37]/25"
           >
-            <span>Book a Call ◆</span>
+            <span>{content.primaryCtaText}</span>
           </Link>
-
-          <a
-            href="tel:+447851055929"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#0a0614]/55 hover:bg-[#130a24]/85 text-[#eeede8] border border-[#d4af37]/40 font-mono text-[11px] uppercase tracking-[0.12em] transition-all backdrop-blur-md chamfered"
+          <Link
+            href={content.secondaryCtaHref || "/contact"}
+            className="inline-flex items-center justify-center gap-2 px-7 py-4 bg-[#0a0614]/60 hover:bg-[#130a24]/90 text-[#eeede8] border border-white/15 font-mono text-xs uppercase tracking-[0.14em] transition-all backdrop-blur-md chamfered"
           >
-            <Phone size={13} className="text-[#d4af37]" />
-            <span>+44 7851 055929</span>
-          </a>
+            <span>{content.secondaryCtaText}</span>
+            <ArrowRight size={13} className="text-[#d4af37]" />
+          </Link>
         </div>
-
-        <a
-          href="mailto:info@mercianwealth.com"
-          className="font-mono text-[11px] tracking-[0.14em] text-[#eeede8]/75 hover:text-[#d4af37] uppercase underline underline-offset-4 decoration-[#d4af37]/45 transition-colors"
-        >
-          info@mercianwealth.com
-        </a>
       </div>
     </section>
   )

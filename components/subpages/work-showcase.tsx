@@ -2,79 +2,15 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ExternalLink, Cpu, Clock, ShieldCheck, BarChart3 } from "lucide-react"
-import { WorkPreviewFrame, type PreviewVariant } from "@/components/ui/work-preview-frame"
+import { ArrowRight, ExternalLink, Cpu, Clock, ShieldCheck, BarChart3, Maximize2 } from "lucide-react"
+import { ProjectShowcaseModal } from "@/components/ui/project-showcase-modal"
+import {
+  DEFAULT_REAL_PORTFOLIO_PROJECTS,
+  type PortfolioCategory,
+  type PortfolioProject,
+} from "@/lib/cms-defaults"
 
-type FilterKey = "all" | "software" | "commerce" | "portals"
-
-interface ExampleBuild {
-  id: string
-  index: string
-  category: Exclude<FilterKey, "all">
-  categoryLabel: string
-  status: string
-  title: string
-  desc: string
-  variant: PreviewVariant
-  tags: string[]
-  href: string
-  cta: string
-}
-
-const EXAMPLE_BUILDS: ExampleBuild[] = [
-  {
-    id: "practice-os",
-    index: "01",
-    category: "software",
-    categoryLabel: "CUSTOM SOFTWARE",
-    status: "EXAMPLE BUILD",
-    title: "Accountancy Practice OS",
-    desc: "Custom UK practice operating system with automated double-entry ledgers, MTD VAT filing gates, corporate tax modelling, and a unified client onboarding portal.",
-    variant: "accountancy",
-    tags: ["CUSTOM OS", "CLIENT PORTAL", "AUTOMATED LEDGER"],
-    href: "/book",
-    cta: "Request Architecture Brief",
-  },
-  {
-    id: "interactive-3d-commerce",
-    index: "02",
-    category: "commerce",
-    categoryLabel: "3D & STOREFRONTS",
-    status: "EXAMPLE BUILD",
-    title: "Interactive 3D Jewellery Storefront",
-    desc: "Real-time 3D product viewer with live material switching, sub-second page transitions, and bespoke checkout tailored for high-value luxury retail.",
-    variant: "jewellery3d",
-    tags: ["3D PRODUCT STUDIO", "LUXURY UX", "BESPOKE CHECKOUT"],
-    href: "/preview/jewellery",
-    cta: "Open Interactive Preview",
-  },
-  {
-    id: "subscription-platform",
-    index: "03",
-    category: "software",
-    categoryLabel: "CUSTOM SOFTWARE",
-    status: "EXAMPLE BUILD",
-    title: "Multi-Device Subscription Platform",
-    desc: "End-to-end subscription and streaming platform engineered with instant plan provisioning, automated renewal billing, and direct customer support workflows.",
-    variant: "streaming",
-    tags: ["SUBSCRIPTIONS", "BILLING SYNC", "MULTI-DEVICE"],
-    href: "/book",
-    cta: "Request Architecture Brief",
-  },
-  {
-    id: "concierge-booking-site",
-    index: "04",
-    category: "portals",
-    categoryLabel: "BOOKING & PORTALS",
-    status: "EXAMPLE BUILD",
-    title: "Private Appointment & Storefront Suite",
-    desc: "Editorial dark-mode retail storefront paired with private showroom appointment locks, instant mobile enquiry qualification, and direct calendar sync.",
-    variant: "atelier",
-    tags: ["APPOINTMENT LOCKS", "MOBILE FIRST", "CALENDAR SYNC"],
-    href: "/preview/demo",
-    cta: "Open Interactive Preview",
-  },
-]
+type FilterKey = "all" | PortfolioCategory
 
 const PRODUCTION_SYSTEMS = [
   {
@@ -111,12 +47,17 @@ const PRODUCTION_SYSTEMS = [
   },
 ]
 
-export function WorkShowcase() {
-  const [filter, setFilter] = useState<FilterKey>("all")
+interface WorkShowcaseProps {
+  projects?: PortfolioProject[]
+}
 
-  const filtered = filter === "all"
-    ? EXAMPLE_BUILDS
-    : EXAMPLE_BUILDS.filter((item) => item.category === filter)
+export function WorkShowcase({ projects = DEFAULT_REAL_PORTFOLIO_PROJECTS }: WorkShowcaseProps) {
+  const [filter, setFilter] = useState<FilterKey>("all")
+  const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null)
+
+  const list = projects.length > 0 ? projects : DEFAULT_REAL_PORTFOLIO_PROJECTS
+  const filtered =
+    filter === "all" ? list : list.filter((item) => item.category === filter)
 
   return (
     <div className="relative z-10">
@@ -133,12 +74,12 @@ export function WorkShowcase() {
             WORK AND <span className="text-[#d4af37]">SYSTEMS.</span>
           </h1>
           <p className="font-sans text-sm sm:text-base text-zinc-300 max-w-2xl leading-relaxed">
-            Illustrative example builds, interactive previews, and internal automation systems engineered for UK businesses. Client details stay confidential; every architecture below reflects production patterns we design and ship.
+            Live UK storefronts, interactive 3D commerce studios, subscription platforms, and bespoke business operating systems engineered by Mercian Wealth. Click any project to inspect it in full detail or open the live site directly.
           </p>
         </div>
       </section>
 
-      {/* SEC 02: 01 · EXAMPLE BUILDS */}
+      {/* SEC 02: 01 · REAL LIVE BUILDS */}
       <section
         data-hud-section
         className="relative py-16 sm:py-24 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto border-t border-white/[0.06]"
@@ -146,10 +87,10 @@ export function WorkShowcase() {
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
           <div>
             <span className="font-mono text-xs font-semibold tracking-widest text-[#d4af37] uppercase block mb-2">
-              + 01 · EXAMPLE BUILDS
+              + 01 · LIVE BUILDS &amp; PLATFORMS
             </span>
             <h2 className="font-serif text-2xl sm:text-4xl font-bold uppercase text-white">
-              WEBSITES, PLATFORMS &amp; <span className="text-[#d4af37]">PORTALS.</span>
+              WEBSITES, 3D STUDIOS &amp; <span className="text-[#d4af37]">CUSTOM SOFTWARE.</span>
             </h2>
           </div>
 
@@ -157,10 +98,11 @@ export function WorkShowcase() {
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
             {(
               [
-                { key: "all", label: "All Builds" },
+                { key: "all", label: "All Work" },
                 { key: "software", label: "Custom Software" },
-                { key: "commerce", label: "3D & Storefronts" },
-                { key: "portals", label: "Booking & Portals" },
+                { key: "commerce", label: "3D & E-Commerce" },
+                { key: "storefront", label: "Luxury Storefronts" },
+                { key: "streaming", label: "Streaming & Subs" },
               ] as { key: FilterKey; label: string }[]
             ).map((btn) => (
               <button
@@ -180,30 +122,58 @@ export function WorkShowcase() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-6">
-          {filtered.map((item) => (
+          {filtered.map((item, idx) => (
             <div
               key={item.id}
-              className="group bg-[#0a0614]/90 border border-white/10 hover:border-[#d4af37]/50 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-2xl"
+              onClick={() => setSelectedProject(item)}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault()
+                  setSelectedProject(item)
+                }
+              }}
+              className="group bg-[#0a0614]/90 border border-white/10 hover:border-[#d4af37]/55 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-2xl cursor-pointer"
             >
               <div>
-                <div className="relative">
-                  <WorkPreviewFrame variant={item.variant} />
-                  <div className="flex items-center justify-between px-5 sm:px-6 pt-4">
-                    <span className="font-mono text-[10px] text-zinc-400 uppercase tracking-widest">
-                      {item.index} · {item.categoryLabel}
+                <div className="relative aspect-[16/10] w-full bg-[#030206] overflow-hidden border-b border-white/[0.08]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.cover_image}
+                    alt={item.project_name}
+                    className="w-full h-full object-cover object-top opacity-90 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0614] via-transparent to-black/25" />
+
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
+                    <span className="px-2.5 py-1 bg-[#030206]/85 border border-white/15 font-mono text-[9px] text-zinc-200 uppercase tracking-wider">
+                      [ {String(idx + 1).padStart(2, "0")} ] · {item.category_label}
                     </span>
-                    <span className="px-2 py-0.5 bg-[#030206] border border-[#d4af37]/35 font-mono text-[9px] text-[#d4af37] uppercase tracking-wider">
-                      {item.status}
+                    <span className="px-2.5 py-1 bg-[#0a0614]/90 border border-[#d4af37]/40 font-mono text-[9px] text-[#d4af37] uppercase tracking-wider">
+                      {item.embed_mode === "live_iframe" ? "INTERACTIVE 3D" : item.badge_type}
                     </span>
+                  </div>
+
+                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#030206]/90 border border-[#d4af37]/45 font-mono text-[9px] tracking-[0.16em] text-[#d4af37] uppercase group-hover:bg-[#d4af37] group-hover:text-black transition-colors">
+                    <Maximize2 size={11} />
+                    <span>Inspect Project</span>
                   </div>
                 </div>
 
-                <div className="px-5 sm:px-6 pt-3 pb-5">
-                  <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase group-hover:text-[#d4af37] transition-colors mb-2">
-                    {item.title}
-                  </h3>
+                <div className="px-5 sm:px-6 pt-5 pb-5">
+                  <div className="flex items-baseline justify-between gap-2 mb-2">
+                    <h3 className="font-serif text-lg sm:text-xl font-bold text-white uppercase group-hover:text-[#d4af37] transition-colors">
+                      {item.project_name}
+                    </h3>
+                    {item.metric && (
+                      <span className="font-mono text-[9px] text-[#b794f6] uppercase tracking-wider shrink-0">
+                        {item.metric}
+                      </span>
+                    )}
+                  </div>
                   <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed mb-4">
-                    {item.desc}
+                    {item.description}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {item.tags.map((t) => (
@@ -218,14 +188,23 @@ export function WorkShowcase() {
                 </div>
               </div>
 
-              <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-white/[0.06]">
-                <Link
-                  href={item.href}
-                  className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#d4af37] hover:text-white transition-colors"
-                >
-                  <span>{item.cta}</span>
-                  <ExternalLink size={12} />
-                </Link>
+              <div className="px-5 sm:px-6 pb-5 pt-3 border-t border-white/[0.06] flex items-center justify-between gap-3">
+                <span className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-[#d4af37] group-hover:text-white transition-colors">
+                  <span>Open Interactive Showcase</span>
+                  <ArrowRight size={12} />
+                </span>
+                {item.website_link && (
+                  <a
+                    href={item.website_link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-zinc-400 hover:text-[#d4af37] transition-colors"
+                  >
+                    <span>Live URL</span>
+                    <ExternalLink size={11} />
+                  </a>
+                )}
               </div>
             </div>
           ))}
@@ -313,14 +292,19 @@ export function WorkShowcase() {
               <ArrowRight size={14} />
             </Link>
             <Link
-              href="/services"
+              href="/services#scopes"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-4 bg-[#0a0614] hover:bg-[#130a24] text-zinc-200 border border-white/15 font-mono text-xs uppercase tracking-wider"
             >
-              <span>Run the Numbers</span>
+              <span>View Scopes &amp; Ranges</span>
             </Link>
           </div>
         </div>
       </section>
+
+      <ProjectShowcaseModal
+        project={selectedProject}
+        onClose={() => setSelectedProject(null)}
+      />
     </div>
   )
 }

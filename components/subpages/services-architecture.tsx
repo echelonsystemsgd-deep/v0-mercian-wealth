@@ -4,6 +4,12 @@ import { useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowRight, ChevronDown, Check, ShieldCheck, Layers, Cpu, Zap } from "lucide-react"
+import {
+  DEFAULT_FAQS_CONTENT,
+  DEFAULT_SCOPES_AND_ESTIMATOR,
+  type FaqItem,
+  type ScopesAndEstimatorConfig,
+} from "@/lib/cms-defaults"
 
 type StackKey = "manual" | "saas" | "agency" | "legacy"
 
@@ -80,15 +86,35 @@ const FAQS = [
   },
 ]
 
-export function ServicesArchitecture() {
-  const [stack, setStack] = useState<StackKey>("saas")
-  const [monthlyLeads, setMonthlyLeads] = useState<number>(45)
-  const [avgClientValue, setAvgClientValue] = useState<number>(2500)
-  const [replyHours, setReplyHours] = useState<number>(18)
+interface ServicesArchitectureProps {
+  scopesConfig?: ScopesAndEstimatorConfig
+  faqs?: FaqItem[]
+}
+
+export function ServicesArchitecture({
+  scopesConfig = DEFAULT_SCOPES_AND_ESTIMATOR,
+  faqs = DEFAULT_FAQS_CONTENT.services,
+}: ServicesArchitectureProps) {
+  const presetsList =
+    scopesConfig.estimatorPresets?.length > 0
+      ? scopesConfig.estimatorPresets
+      : DEFAULT_SCOPES_AND_ESTIMATOR.estimatorPresets
+
+  const [stack, setStack] = useState<StackKey>(presetsList[1]?.key || "saas")
+  const [monthlyLeads, setMonthlyLeads] = useState<number>(
+    scopesConfig.estimatorDefaults?.monthlyLeads ?? 45
+  )
+  const [avgClientValue, setAvgClientValue] = useState<number>(
+    scopesConfig.estimatorDefaults?.avgClientValue ?? 2500
+  )
+  const [replyHours, setReplyHours] = useState<number>(
+    scopesConfig.estimatorDefaults?.replyHours ?? 18
+  )
   const [activeIndustry, setActiveIndustry] = useState<string>("accountancy")
   const [openFaq, setOpenFaq] = useState<number | null>(0)
 
-  const preset = STACK_PRESETS[stack]
+  const preset =
+    presetsList.find((p) => p.key === stack) || STACK_PRESETS[stack] || presetsList[0]
   const delayPenalty = Math.min(0.45, (replyHours / 48) * 0.35)
   const leakedDealsPerMonth = Math.max(1, Math.round(monthlyLeads * 0.25 * (preset.leakageFactor + delayPenalty) * 0.45))
   const annualRevenueLeak = leakedDealsPerMonth * avgClientValue * 12
@@ -96,6 +122,7 @@ export function ServicesArchitecture() {
   const weeklyHoursReclaimed = Math.round(4 + monthlyLeads * 0.14 + (replyHours > 12 ? 3 : 1))
 
   const industry = INDUSTRIES.find((i) => i.id === activeIndustry) || INDUSTRIES[0]
+  const faqList = faqs && faqs.length > 0 ? faqs : FAQS
 
   return (
     <div className="relative z-10">
@@ -207,18 +234,18 @@ export function ServicesArchitecture() {
                 Current Operating Setup
               </p>
               <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(STACK_PRESETS) as StackKey[]).map((key) => (
+                {presetsList.map((p) => (
                   <button
-                    key={key}
+                    key={p.key}
                     type="button"
-                    onClick={() => setStack(key)}
+                    onClick={() => setStack(p.key)}
                     className={`px-3 py-2.5 text-left font-mono text-[10px] sm:text-xs uppercase tracking-wider border transition-all cursor-pointer ${
-                      stack === key
+                      stack === p.key
                         ? "bg-[#d4af37] text-black border-[#d4af37] font-bold"
                         : "bg-[#030206] text-zinc-300 border-white/10 hover:border-[#d4af37]/50"
                     }`}
                   >
-                    {STACK_PRESETS[key].label}
+                    {p.label}
                   </button>
                 ))}
               </div>
@@ -320,6 +347,123 @@ export function ServicesArchitecture() {
             </Link>
           </div>
         </div>
+      </section>
+
+      {/* SEC 03B: FULL CAPABILITIES & INDICATIVE ENGAGEMENT SCOPES (LIVE CMS FROM /admin/pricing) */}
+      <section
+        id="scopes"
+        data-hud-section
+        className="relative py-16 sm:py-24 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto border-t border-white/[0.06]"
+      >
+        <div className="mb-10 max-w-3xl">
+          <span className="font-mono text-xs font-semibold tracking-widest text-[#d4af37] uppercase block mb-3">
+            {scopesConfig.sectionEyebrow}
+          </span>
+          <h2 className="font-serif text-2xl sm:text-4xl font-bold uppercase text-white leading-tight mb-3">
+            {scopesConfig.sectionHeadlineStart}{" "}
+            <span className="text-[#d4af37]">{scopesConfig.sectionHeadlineAccent}</span>
+          </h2>
+          <p className="font-sans text-xs sm:text-sm text-zinc-300 leading-relaxed">
+            {scopesConfig.sectionIntro}
+          </p>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {scopesConfig.bands.map((band) => (
+            <div
+              key={band.id}
+              className={`relative p-6 sm:p-7 bg-[#0a0614]/92 border flex flex-col justify-between gap-6 transition-all ${
+                band.featured
+                  ? "border-[#d4af37]/60 shadow-[0_24px_60px_rgba(212,175,55,0.08)]"
+                  : "border-white/10 hover:border-[#d4af37]/40"
+              }`}
+            >
+              {band.featured && (
+                <div className="absolute top-0 left-0 right-0 h-[2px] bg-gradient-to-r from-[#d4af37] via-[#fff8eb] to-[#d4af37]" />
+              )}
+
+              <div className="space-y-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] font-bold tracking-[0.2em] text-[#d4af37] uppercase">
+                    {band.index}
+                  </span>
+                  {band.featured && (
+                    <span className="px-2 py-0.5 bg-[#d4af37]/15 border border-[#d4af37]/45 font-mono text-[9px] text-[#d4af37] uppercase tracking-wider">
+                      MOST COMMON
+                    </span>
+                  )}
+                </div>
+
+                <div className="pb-4 border-b border-white/10">
+                  <h3 className="font-serif text-xl font-bold text-white uppercase leading-snug mb-2">
+                    {band.name}
+                  </h3>
+                  <p className="font-serif text-2xl sm:text-3xl font-bold text-[#d4af37]">
+                    {scopesConfig.showIndicativeRanges ? band.priceRange : band.customLabel}
+                  </p>
+                  <p className="font-mono text-[10px] text-zinc-400 uppercase tracking-wider mt-1">
+                    {band.timeline}
+                  </p>
+                </div>
+
+                <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed">
+                  {band.summary}
+                </p>
+
+                <div className="p-3 bg-[#030206]/90 border border-white/[0.08]">
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-[#b794f6] block mb-1">
+                    IDEAL FOR
+                  </span>
+                  <p className="text-xs text-zinc-300 leading-relaxed">{band.idealFor}</p>
+                </div>
+
+                <div className="space-y-2.5 pt-1">
+                  <span className="font-mono text-[9px] uppercase tracking-widest text-zinc-500 block">
+                    WHAT WE CAN BUILD IN THIS SCOPE
+                  </span>
+                  <ul className="space-y-2">
+                    {band.capabilities.map((cap) => (
+                      <li key={cap} className="flex items-start gap-2.5 text-xs text-zinc-200 leading-relaxed">
+                        <Check size={13} className="text-[#d4af37] shrink-0 mt-0.5" />
+                        <span>{cap}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+
+              <div className="space-y-3 pt-4 border-t border-white/10">
+                {band.exampleProjects.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {band.exampleProjects.map((ex) => (
+                      <span
+                        key={ex}
+                        className="px-2 py-0.5 bg-[#030206] border border-white/10 font-mono text-[9px] text-zinc-400 uppercase"
+                      >
+                        {ex}
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <Link
+                  href={`/book?scope=${encodeURIComponent(band.id)}`}
+                  className={`w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 font-mono font-bold text-xs uppercase tracking-wider transition-all chamfered ${
+                    band.featured
+                      ? "bg-[#d4af37] hover:bg-[#e5c158] text-black"
+                      : "bg-[#030206] hover:bg-[#130a24] text-white border border-[#d4af37]/40"
+                  }`}
+                >
+                  <span>{band.ctaText}</span>
+                  <ArrowRight size={13} />
+                </Link>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <p className="mt-6 font-mono text-[11px] text-zinc-400 leading-relaxed">
+          ◆ {scopesConfig.phasedQuoteNote}
+        </p>
       </section>
 
       {/* SEC 04: 03 — WHAT CAN BE REPLACED */}
@@ -516,7 +660,7 @@ export function ServicesArchitecture() {
         </div>
 
         <div className="space-y-3">
-          {FAQS.map((item, idx) => {
+          {faqList.map((item, idx) => {
             const isOpen = openFaq === idx
             return (
               <div key={item.q} className="bg-[#0a0614]/90 border border-white/10">

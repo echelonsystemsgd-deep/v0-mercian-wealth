@@ -1,385 +1,260 @@
-'use client'
+"use client"
 
-import { useState, useEffect, useCallback } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { useState, useEffect, useCallback } from "react"
+import { createClient } from "@/lib/supabase/client"
 import {
-  Plus, Edit2, Archive, ArchiveRestore, Star, Loader2, ImageIcon, ExternalLink, X, Save, CheckCircle2, Sparkles, RefreshCw, Trash2
-} from 'lucide-react'
-
-type PortfolioItem = {
-  id: string
-  project_name: string
-  client_name: string | null
-  description: string | null
-  industry: string | null
-  website_link: string | null
-  cover_image: string
-  metric: string | null
-  under_construction: boolean
-  badge_type?: string | null
-  is_featured: boolean
-  is_archived: boolean
-  created_at: string
-}
-
-const DEFAULT_FRONTEND_PROJECTS = [
-  {
-    project_name: "Wealthwise Accountants | Accounting & Tax Services",
-    client_name: "Wealthwise Accountants · Live Sandbox",
-    description: "Clear accounting, tax advisory, and payroll intake platform for UK limited companies and sole traders.",
-    industry: "Accounting & Tax Practice Platform · Live Sandbox",
-    website_link: "https://wealth-wise-platform-sigma.vercel.app/",
-    cover_image: "/wealthwise-preview-real.png",
-    metric: "Client Portal & Intake Architecture",
-    under_construction: false,
-    badge_type: "Live Interactive Sandbox",
-    is_featured: true,
-  },
-  {
-    project_name: "Second Shine Jewellers · Luxury Estate & Horology Platform",
-    client_name: "Second Shine Southampton · Live Sandbox",
-    description: "Curated pre-owned fine gold, estate jewellery, and certified horology showcase with virtual loupe inspection and valuation bookings.",
-    industry: "Luxury E-Commerce & Horology · Live Sandbox",
-    website_link: "https://second-shine-jewellers-five.vercel.app/",
-    cover_image: "/second-shine-preview-real.png",
-    metric: "Sub-Second Load Time · Virtual Loupe & Mobile Concierge",
-    under_construction: false,
-    badge_type: "Live Interactive Sandbox",
-    is_featured: true,
-  },
-  {
-    project_name: "Vanguard Construction — House Extensions & Loft Conversions",
-    client_name: "Vanguard Construction Surrey · Live Sandbox",
-    description: "Architectural house extensions, dormer loft conversions, and turnkey structural renovations built with fixed-price programme certainty.",
-    industry: "Architectural Extensions & Renovations · Live Sandbox",
-    website_link: "https://premium-local-construction-business-plum.vercel.app/",
-    cover_image: "/vanguard-construction-preview-real.jpg",
-    metric: "Instant Sub-Second Project Quote Engine",
-    under_construction: false,
-    badge_type: "Live Interactive Sandbox",
-    is_featured: true,
-  },
-  {
-    project_name: "AURĒLIA — Cellular Longevity & Precision Nootropics",
-    client_name: "AURĒLIA Longevity · Live Sandbox",
-    description: "Clinically structured longevity and nootropic formulations engineered for cellular healthspan and cognitive vitality with automated subscriptions.",
-    industry: "Luxury Healthspan & Nootropic Commerce · Live Sandbox",
-    website_link: "https://premium-supplement-commerce.vercel.app/",
-    cover_image: "/aurelia-supplement-preview-real.jpg",
-    metric: "Duodenal Delivery & Automated Subscriptions",
-    under_construction: false,
-    badge_type: "Live Interactive Sandbox",
-    is_featured: true,
-  },
-  {
-    project_name: "ChitramTV UK — Premium Live Streaming Client Platform",
-    client_name: "ChitramTV UK · Live Sandbox",
-    description: "Ultra-HD 4K streaming client platform for live broadcast channels, movies, and multi-device subscription management.",
-    industry: "Media & Streaming Infrastructure · Live Sandbox",
-    website_link: "https://uk-streaming-client-prototype.vercel.app/",
-    cover_image: "/uk-streaming-preview-real.png",
-    metric: "Ultra-HD 4K Streaming & Multi-Room Client Platform",
-    under_construction: false,
-    badge_type: "Live Interactive Sandbox",
-    is_featured: false,
-  },
-]
+  Plus,
+  Edit2,
+  Archive,
+  ArchiveRestore,
+  Star,
+  Loader2,
+  ImageIcon,
+  ExternalLink,
+  X,
+  Save,
+  CheckCircle2,
+  Sparkles,
+  Trash2,
+  Monitor,
+  Globe,
+  AlertCircle,
+} from "lucide-react"
+import {
+  CATEGORY_LABELS,
+  DEFAULT_REAL_PORTFOLIO_PROJECTS,
+  type EmbedMode,
+  type PortfolioCategory,
+  type PortfolioProject,
+} from "@/lib/cms-defaults"
 
 const EMPTY_FORM = {
-  project_name: '',
-  client_name: '',
-  description: '',
-  industry: '',
-  website_link: '',
-  metric: '',
-  under_construction: false,
-  badge_type: 'Interactive Sandbox',
+  project_name: "",
+  client_name: "",
+  category: "software" as PortfolioCategory,
+  badge_type: "LIVE BUILD",
+  description: "",
+  highlightsText: "",
+  tagsText: "",
+  metric: "",
+  website_link: "",
+  cover_image: "",
+  mobile_image: "",
+  embed_mode: "interactive_showcase" as EmbedMode,
+  sort_order: 1,
+  is_featured: true,
 }
 
-export default function PortfolioPage() {
+export default function AdminPortfolioPage() {
   const supabase = createClient()
-  const [items, setItems] = useState<PortfolioItem[]>([])
+  const [items, setItems] = useState<PortfolioProject[]>([])
   const [loading, setLoading] = useState(true)
   const [showArchived, setShowArchived] = useState(false)
-  const [modal, setModal] = useState<'create' | 'edit' | null>(null)
-  const [editing, setEditing] = useState<PortfolioItem | null>(null)
+  const [modal, setModal] = useState<"create" | "edit" | null>(null)
+  const [editing, setEditing] = useState<PortfolioProject | null>(null)
   const [form, setForm] = useState({ ...EMPTY_FORM })
-  const [coverFile, setCoverFile] = useState<File | null>(null)
+  const [desktopFile, setDesktopFile] = useState<File | null>(null)
+  const [mobileFile, setMobileFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
   const [seeding, setSeeding] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ msg: string; error?: boolean } | null>(null)
 
-  const showToast = (msg: string) => { setToast(msg); setTimeout(() => setToast(null), 3000) }
+  const showToast = (msg: string, error = false) => {
+    setToast({ msg, error })
+    setTimeout(() => setToast(null), 3500)
+  }
 
-  const fetch = useCallback(async () => {
+  const loadItems = useCallback(async () => {
     setLoading(true)
     try {
-      const { data } = await supabase
-        .from('portfolio_items')
-        .select('*')
-        .eq('is_archived', showArchived)
-        .order('is_featured', { ascending: false })
-        .order('created_at', { ascending: false })
-
-      if (data && data.length > 0) {
-        setItems(data)
-      } else if (!showArchived) {
-        // Automatically populate with current live frontend showcase projects
-        const fallbackItems: PortfolioItem[] = DEFAULT_FRONTEND_PROJECTS.map((p, idx) => ({
-          id: `default-${idx}`,
-          project_name: p.project_name,
-          client_name: p.client_name,
-          description: p.description,
-          industry: p.industry,
-          website_link: p.website_link,
-          cover_image: p.cover_image,
-          metric: p.metric,
-          under_construction: p.under_construction,
-          badge_type: p.badge_type,
-          is_featured: p.is_featured,
-          is_archived: false,
-          created_at: new Date().toISOString(),
-        }))
-        setItems(fallbackItems)
-      } else {
-        setItems([])
-      }
-    } catch {
-      if (!showArchived) {
-        setItems(DEFAULT_FRONTEND_PROJECTS.map((p, idx) => ({
-          id: `default-${idx}`,
-          project_name: p.project_name,
-          client_name: p.client_name,
-          description: p.description,
-          industry: p.industry,
-          website_link: p.website_link,
-          cover_image: p.cover_image,
-          metric: p.metric,
-          under_construction: p.under_construction,
-          badge_type: p.badge_type,
-          is_featured: p.is_featured,
-          is_archived: false,
-          created_at: new Date().toISOString(),
-        })))
-      }
+      const res = await fetch(`/api/admin/portfolio?archived=${showArchived}`, {
+        cache: "no-store",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Failed to load portfolio")
+      setItems(json.items || [])
+    } catch (err: any) {
+      showToast(err.message || "Failed to load portfolio", true)
+    } finally {
+      setLoading(false)
     }
-    setLoading(false)
-  }, [showArchived, supabase])
+  }, [showArchived])
 
-  useEffect(() => { fetch() }, [fetch])
+  useEffect(() => {
+    loadItems()
+  }, [loadItems])
 
-  const handleSeedDefaults = async () => {
+  const handleSeedRealBuilds = async (archiveLegacy = true) => {
     setSeeding(true)
     try {
-      // Check existing to prevent duplicate insertions
-      const { data: existing } = await supabase.from('portfolio_items').select('project_name')
-      const existingNames = new Set((existing || []).map((e: any) => e.project_name))
-
-      let insertedCount = 0
-      for (const p of DEFAULT_FRONTEND_PROJECTS) {
-        if (!existingNames.has(p.project_name)) {
-          const { error } = await supabase.from('portfolio_items').insert({
-            project_name: p.project_name,
-            client_name: p.client_name,
-            description: p.description,
-            industry: p.industry,
-            website_link: p.website_link,
-            cover_image: p.cover_image,
-            metric: p.metric,
-            under_construction: p.under_construction,
-            badge_type: p.badge_type,
-            is_featured: p.is_featured,
-            is_archived: false,
-          })
-          if (error) throw error
-          insertedCount++
-        }
-      }
-      showToast(insertedCount > 0 ? `${insertedCount} showcase project(s) imported into database.` : 'All showcase projects already exist in database.')
-      fetch()
+      const res = await fetch("/api/admin/portfolio", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "seed_real_builds", archive_legacy: archiveLegacy }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Seed failed")
+      showToast(
+        `Synced 4 real builds (${json.created} created, ${json.updated} updated). Live site updated.`
+      )
+      await loadItems()
     } catch (err: any) {
-      showToast(`Import failed: ${err.message}`)
+      showToast(err.message || "Failed to sync real builds", true)
     } finally {
       setSeeding(false)
     }
   }
 
-  const openCreate = () => { setForm({ ...EMPTY_FORM }); setCoverFile(null); setEditing(null); setModal('create') }
-  const openEdit = (item: PortfolioItem) => {
+  const openCreate = () => {
+    setEditing(null)
+    setForm({ ...EMPTY_FORM, sort_order: items.length + 1 })
+    setDesktopFile(null)
+    setMobileFile(null)
+    setModal("create")
+  }
+
+  const openEdit = (item: PortfolioProject) => {
     setEditing(item)
     setForm({
       project_name: item.project_name,
-      client_name: item.client_name ?? '',
-      description: item.description ?? '',
-      industry: item.industry ?? '',
-      website_link: item.website_link ?? '',
-      metric: item.metric ?? '',
-      under_construction: !!item.under_construction,
-      badge_type: item.badge_type ?? 'Live Interactive Sandbox',
+      client_name: item.client_name ?? "",
+      category: item.category,
+      badge_type: item.badge_type || "LIVE BUILD",
+      description: item.description || "",
+      highlightsText: (item.highlights || []).join("\n"),
+      tagsText: (item.tags || []).join(", "),
+      metric: item.metric || "",
+      website_link: item.website_link || "",
+      cover_image: item.cover_image || "",
+      mobile_image: item.mobile_image || "",
+      embed_mode: item.embed_mode || "interactive_showcase",
+      sort_order: item.sort_order || 1,
+      is_featured: item.is_featured,
     })
-    setCoverFile(null)
-    setModal('edit')
+    setDesktopFile(null)
+    setMobileFile(null)
+    setModal("edit")
+  }
+
+  const uploadToPortfolioBucket = async (file: File, prefix: string): Promise<string | null> => {
+    const path = `portfolio/${prefix}-${Date.now()}-${file.name.replace(/\s+/g, "-")}`
+    const { error } = await supabase.storage.from("portfolio").upload(path, file, { upsert: true })
+    if (error) {
+      showToast(`Image upload warning: ${error.message}`, true)
+      return null
+    }
+    const {
+      data: { publicUrl },
+    } = supabase.storage.from("portfolio").getPublicUrl(path)
+    return publicUrl
   }
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setSaving(true)
-
     try {
-      let cover_image = editing?.cover_image ?? ''
+      let cover_image = form.cover_image.trim() || "/work/uk-accountancy-os-desktop.jpg"
+      let mobile_image = form.mobile_image.trim() || cover_image
 
-      if (coverFile) {
-        const path = `portfolio/${Date.now()}-${coverFile.name}`
-        const { error: uploadError } = await supabase.storage.from('portfolio').upload(path, coverFile, { upsert: true })
-        if (!uploadError) {
-          const { data: { publicUrl } } = supabase.storage.from('portfolio').getPublicUrl(path)
-          cover_image = publicUrl
-        }
+      if (desktopFile) {
+        const uploaded = await uploadToPortfolioBucket(desktopFile, "desktop")
+        if (uploaded) cover_image = uploaded
       }
-
-      if (!cover_image && !editing) {
-        cover_image = '/placeholder.jpg'
+      if (mobileFile) {
+        const uploaded = await uploadToPortfolioBucket(mobileFile, "mobile")
+        if (uploaded) mobile_image = uploaded
       }
 
       const payload = {
+        id: editing?.id,
         project_name: form.project_name,
-        client_name: form.client_name || null,
-        description: form.description || null,
-        industry: form.industry || null,
-        website_link: form.website_link || null,
-        metric: form.metric || null,
-        under_construction: form.under_construction,
+        client_name: form.client_name,
+        category: form.category,
+        category_label: CATEGORY_LABELS[form.category],
         badge_type: form.badge_type,
-        cover_image: cover_image || '/placeholder.jpg',
+        description: form.description,
+        highlights: form.highlightsText,
+        tags: form.tagsText,
+        metric: form.metric,
+        website_link: form.website_link,
+        cover_image,
+        mobile_image,
+        embed_mode: form.embed_mode,
+        sort_order: Number(form.sort_order) || 1,
+        is_featured: form.is_featured,
       }
 
-      if (editing && !editing.id.startsWith('default-')) {
-        const { error } = await supabase.from('portfolio_items').update(payload).eq('id', editing.id)
-        if (error) throw error
-      } else {
-        const { error } = await supabase.from('portfolio_items').insert(payload)
-        if (error) throw error
-      }
+      const res = await fetch("/api/admin/portfolio", {
+        method: editing ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Save failed")
 
       setModal(null)
-      showToast(editing ? 'Portfolio item updated.' : 'Portfolio item added.')
-      fetch()
+      showToast(editing ? "Project updated — live site refreshed." : "Project published — live site refreshed.")
+      await loadItems()
     } catch (err: any) {
-      showToast(`Save failed: ${err.message}`)
+      showToast(err.message || "Failed to save project", true)
     } finally {
       setSaving(false)
     }
   }
 
-  const toggleFeatured = async (item: PortfolioItem) => {
-    const nextFeatured = !item.is_featured
-    // Optimistic UI update
-    setItems((prev) =>
-      prev.map((i) => (i.id === item.id ? { ...i, is_featured: nextFeatured } : i))
-    )
-
+  const toggleFlag = async (item: PortfolioProject, field: "is_featured" | "is_archived") => {
+    const nextVal = !item[field]
     try {
-      if (item.id.startsWith('default-')) {
-        const { error } = await supabase.from('portfolio_items').insert({
-          project_name: item.project_name,
-          client_name: item.client_name,
-          description: item.description,
-          industry: item.industry,
-          website_link: item.website_link,
-          cover_image: item.cover_image,
-          metric: item.metric,
-          under_construction: item.under_construction,
-          badge_type: item.badge_type || 'Live Interactive Sandbox',
-          is_featured: nextFeatured,
-          is_archived: false,
-        })
-        if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('portfolio_items')
-          .update({ is_featured: nextFeatured })
-          .eq('id', item.id)
-        if (error) throw error
-      }
-      showToast(nextFeatured ? 'Project marked as featured.' : 'Project unfeatured.')
-      fetch()
-    } catch (err: any) {
-      // Revert optimistic update
-      setItems((prev) =>
-        prev.map((i) => (i.id === item.id ? { ...i, is_featured: item.is_featured } : i))
+      const res = await fetch("/api/admin/portfolio", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: item.id, partial: true, [field]: nextVal }),
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Update failed")
+      showToast(
+        field === "is_featured"
+          ? nextVal
+            ? "Featured on Homepage SEC 06."
+            : "Removed from Homepage SEC 06."
+          : nextVal
+            ? "Project archived."
+            : "Project restored."
       )
-      showToast(`Failed to update status: ${err.message}`)
+      await loadItems()
+    } catch (err: any) {
+      showToast(err.message || "Update failed", true)
     }
   }
 
-  const toggleArchive = async (item: PortfolioItem) => {
-    const nextArchived = !item.is_archived
-    // Optimistic UI update
-    setItems((prev) => prev.filter((i) => i.id !== item.id))
-
+  const handleDelete = async (item: PortfolioProject) => {
+    if (!window.confirm(`Permanently delete "${item.project_name}"?`)) return
     try {
-      if (item.id.startsWith('default-')) {
-        const { error } = await supabase.from('portfolio_items').insert({
-          project_name: item.project_name,
-          client_name: item.client_name,
-          description: item.description,
-          industry: item.industry,
-          website_link: item.website_link,
-          cover_image: item.cover_image,
-          metric: item.metric,
-          under_construction: item.under_construction,
-          badge_type: item.badge_type || 'Live Interactive Sandbox',
-          is_featured: item.is_featured,
-          is_archived: nextArchived,
-        })
-        if (error) throw error
-      } else {
-        const { error } = await supabase
-          .from('portfolio_items')
-          .update({ is_archived: nextArchived })
-          .eq('id', item.id)
-        if (error) throw error
-      }
-      showToast(nextArchived ? 'Project archived.' : 'Project restored.')
-      fetch()
+      const res = await fetch(`/api/admin/portfolio?id=${encodeURIComponent(item.id)}`, {
+        method: "DELETE",
+      })
+      const json = await res.json()
+      if (!res.ok) throw new Error(json.error || "Delete failed")
+      if (editing?.id === item.id) setModal(null)
+      showToast("Project deleted — live site refreshed.")
+      await loadItems()
     } catch (err: any) {
-      showToast(`Failed to update archive: ${err.message}`)
-      fetch()
-    }
-  }
-
-  const handleDelete = async (item: PortfolioItem) => {
-    if (typeof window !== 'undefined' && !window.confirm(`Are you sure you want to permanently delete "${item.project_name}"? This action cannot be undone.`)) {
-      return
-    }
-
-    // Optimistic UI update
-    setItems((prev) => prev.filter((i) => i.id !== item.id))
-
-    if (item.id.startsWith('default-')) {
-      showToast('Project removed.')
-      return
-    }
-
-    try {
-      const { error } = await supabase.from('portfolio_items').delete().eq('id', item.id)
-      if (error) throw error
-      showToast('Project deleted successfully.')
-      if (modal === 'edit' && editing?.id === item.id) {
-        setModal(null)
-      }
-      fetch()
-    } catch (err: any) {
-      showToast(`Failed to delete: ${err.message}`)
-      fetch()
+      showToast(err.message || "Delete failed", true)
     }
   }
 
   return (
-    <div className="space-y-6 sm:space-y-10 relative">
+    <div className="space-y-6 sm:space-y-8 relative">
       {toast && (
-        <div className="fixed top-4 left-4 z-50 px-4 py-3 rounded-xl bg-green-500/15 border border-green-500/30 text-sm font-medium text-green-400 shadow-xl flex items-center gap-2 animate-fade-in">
-          <CheckCircle2 size={14} className="text-green-400" /> {toast}
+        <div
+          className={`fixed top-4 right-4 z-50 px-4 py-3 rounded-xl border text-sm font-medium shadow-xl flex items-center gap-2 ${
+            toast.error
+              ? "bg-red-950/90 border-red-500/40 text-red-200"
+              : "bg-emerald-950/90 border-emerald-500/40 text-emerald-200"
+          }`}
+        >
+          {toast.error ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}
+          <span>{toast.msg}</span>
         </div>
       )}
 
@@ -387,209 +262,410 @@ export default function PortfolioPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-bold tracking-[0.2em] text-gold/80 uppercase">
-            <ImageIcon size={12} /> CMS Showcase Content
+            <ImageIcon size={12} /> Live Showcase &amp; Modals CMS
           </div>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground mt-1">Portfolio & Case Studies</h1>
-          <p className="text-sm text-muted-foreground">Manage your public case studies, sandbox badges, and target metrics.</p>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-foreground mt-1">
+            Portfolio &amp; Live Builds
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Controls your Homepage (SEC 06) 2×2 showcase, `/portfolio` cards, and interactive project modals in real time.
+          </p>
         </div>
 
         <div className="flex items-center gap-2 flex-wrap self-end sm:self-center">
+          <a
+            href="/portfolio"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-white/10 bg-white/5 text-zinc-300 hover:text-white text-xs font-semibold transition-all"
+          >
+            <ExternalLink size={13} /> View Live Page
+          </a>
           <button
-            onClick={handleSeedDefaults}
+            onClick={() => handleSeedRealBuilds(true)}
             disabled={seeding}
-            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-gold/20 bg-gold/5 text-gold text-xs font-bold hover:bg-gold/10 transition-all cursor-pointer disabled:opacity-50"
-            title="Import the 4 live frontend projects into database"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-gold/25 bg-gold/10 text-gold text-xs font-bold hover:bg-gold/15 transition-all cursor-pointer disabled:opacity-50"
           >
             {seeding ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-            Sync Frontend Projects
+            Sync 4 Real Builds
           </button>
           <button
             onClick={() => setShowArchived((v) => !v)}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
               showArchived
-                ? 'bg-amber-500/15 border-amber-500/30 text-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.15)]'
-                : 'bg-card border-gold/15 text-muted-foreground hover:text-foreground hover:border-gold/25'
+                ? "bg-amber-500/15 border-amber-500/30 text-amber-400"
+                : "bg-card border-gold/15 text-muted-foreground hover:text-foreground"
             }`}
           >
-            <Archive size={14} /> {showArchived ? 'Archived' : 'Show Archived'}
+            <Archive size={13} /> {showArchived ? "Viewing Archived" : "Archived"}
           </button>
           <button
             onClick={openCreate}
             className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold hover:shadow-[0_0_24px_rgba(212,175,55,0.4)] transition-all cursor-pointer"
           >
-            <Plus size={14} /> Add Project
+            <Plus size={14} /> Add Build
           </button>
         </div>
       </div>
 
+      {/* Sync Info Banner */}
+      <div className="p-4 rounded-xl bg-[#0B0B0D] border border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="text-xs text-zinc-300 leading-relaxed">
+          <strong className="text-gold">Modal Smart Framing:</strong>{" "}
+          Use <code className="text-white">Live Embedded Iframe</code> for builds that allow cross-origin framing (e.g. <strong>VEYRA 3D Jewellery</strong>), and{" "}
+          <code className="text-white">Interactive Showcase</code> for builds with <code className="text-zinc-400">X-Frame-Options: DENY/SAMEORIGIN</code> (e.g. <strong>UK Accountancy OS, Niraj Jewellers, ChitramTV UK</strong>) so visitors never see a broken grey iframe.
+        </div>
+      </div>
+
       {loading ? (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {[...Array(6)].map((_, i) => <div key={i} className="h-56 rounded-2xl bg-card/50 animate-pulse" />)}
+        <div className="grid sm:grid-cols-2 gap-5">
+          {[...Array(4)].map((_, i) => (
+            <div key={i} className="h-64 rounded-2xl bg-card/50 animate-pulse" />
+          ))}
         </div>
       ) : items.length === 0 ? (
-        <div className="glass rounded-2xl border border-gold/10 p-8 sm:p-12 flex flex-col items-center justify-center text-center space-y-4">
-          <ImageIcon size={44} className="text-gold/30 mb-1" />
-          <div className="space-y-1">
-            <p className="font-serif text-xl font-bold text-foreground">No Database Projects Found</p>
-            <p className="text-xs text-muted-foreground max-w-md">
-              The public site is currently rendering built-in showcase builds (Architectural Construction, Cellular Nutrition, Clinic Consultation Triage). Click below to import them into your database for direct editing.
+        <div className="glass rounded-2xl border border-gold/15 p-10 flex flex-col items-center justify-center text-center space-y-4">
+          <ImageIcon size={42} className="text-gold/30" />
+          <div className="space-y-1 max-w-lg">
+            <p className="font-serif text-xl font-bold text-foreground">
+              {showArchived ? "No Archived Projects" : "Seed Your 4 Real Mercian Wealth Builds"}
+            </p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              {showArchived
+                ? "Archived projects will appear here so you can restore or permanently delete them."
+                : `The public site currently displays your 4 live builds (${DEFAULT_REAL_PORTFOLIO_PROJECTS.map((p) => p.project_name).join(", ")}). Click below to import them into Supabase for full admin editing.`}
             </p>
           </div>
-          <button
-            onClick={handleSeedDefaults}
-            disabled={seeding}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold hover:shadow-[0_0_20px_rgba(212,175,55,0.3)] transition-all cursor-pointer"
-          >
-            {seeding ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
-            Import Frontend Showcase Projects
-          </button>
+          {!showArchived && (
+            <button
+              onClick={() => handleSeedRealBuilds(true)}
+              disabled={seeding}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold to-gold-light text-background text-xs font-bold cursor-pointer"
+            >
+              {seeding ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+              Import 4 Real Builds Into Database
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        <div className="grid sm:grid-cols-2 gap-5">
           {items.map((item) => (
-            <div 
-              key={item.id} 
+            <div
+              key={item.id}
               onClick={() => openEdit(item)}
-              className="glass rounded-2xl border border-gold/10 overflow-hidden group hover:border-gold/25 transition-all cursor-pointer hover:bg-gold/[0.01]"
+              className="glass rounded-2xl border border-gold/10 overflow-hidden group hover:border-gold/30 transition-all cursor-pointer flex flex-col justify-between"
             >
-              <div className="relative h-44 bg-secondary/50">
-                {item.cover_image && item.cover_image !== '/placeholder.jpg' ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={item.cover_image} alt={item.project_name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-[#07153B]">
-                    <div className="text-center p-4">
-                      <ImageIcon size={28} className="text-gold/40 mx-auto mb-1.5" />
-                      <span className="text-xs font-bold text-gold/80 block">{item.project_name}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{item.badge_type || 'Interactive Build'}</span>
+              <div>
+                <div className="relative h-48 bg-[#030206]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={item.cover_image}
+                    alt={item.project_name}
+                    className="w-full h-full object-cover object-top"
+                  />
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex gap-1.5">
+                      <span className="px-2 py-0.5 rounded bg-black/80 text-white font-mono text-[10px] font-bold">
+                        #{item.sort_order}
+                      </span>
+                      {item.is_featured && (
+                        <span className="px-2 py-0.5 rounded bg-gold text-black text-[10px] font-bold flex items-center gap-1">
+                          <Star size={9} className="fill-current" /> Homepage SEC 06
+                        </span>
+                      )}
                     </div>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
+                        item.embed_mode === "live_iframe"
+                          ? "bg-emerald-500/90 text-black"
+                          : "bg-zinc-900/90 text-gold border border-gold/30"
+                      }`}
+                    >
+                      {item.embed_mode === "live_iframe" ? "Live Iframe" : "Showcase + Launch"}
+                    </span>
                   </div>
-                )}
-                <div className="absolute top-3 left-3 flex gap-1.5 flex-wrap">
-                  {item.is_featured && (
-                    <div className="px-2 py-0.5 rounded-full bg-gold/90 text-background text-xxs font-bold flex items-center gap-1">
-                      <Star size={9} className="fill-current" /> Featured
+                </div>
+
+                <div className="p-4 space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-foreground">{item.project_name}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {item.category_label} {item.metric ? `· ${item.metric}` : ""}
+                      </p>
                     </div>
-                  )}
-                  {item.under_construction ? (
-                    <div className="px-2 py-0.5 rounded-full bg-amber-500/90 text-background text-xxs font-bold">
-                      Concept
-                    </div>
-                  ) : (
-                    <div className="px-2 py-0.5 rounded-full bg-emerald-500/90 text-background text-xxs font-bold">
-                      Live
-                    </div>
-                  )}
+                    {item.website_link && (
+                      <a
+                        href={item.website_link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => e.stopPropagation()}
+                        className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-gold hover:bg-gold/10"
+                        title="Open live website"
+                      >
+                        <ExternalLink size={12} />
+                      </a>
+                    )}
+                  </div>
+                  <p className="text-xs text-zinc-400 line-clamp-2">{item.description}</p>
                 </div>
               </div>
-              <div className="p-4 space-y-3">
-                <div>
-                  <p className="font-semibold text-foreground line-clamp-1">{item.project_name}</p>
-                  <p className="text-xs text-muted-foreground">{item.industry ?? 'General Build'} {item.metric ? `· ${item.metric}` : ''}</p>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap" onClick={(e) => e.stopPropagation()}>
-                  <button onClick={() => openEdit(item)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground hover:border-gold/25 transition-all cursor-pointer">
-                    <Edit2 size={11} /> Edit
-                  </button>
-                  <button onClick={() => toggleFeatured(item)} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs transition-all cursor-pointer ${item.is_featured ? 'bg-gold/10 border-gold/30 text-gold' : 'bg-white/5 border-gold/15 text-muted-foreground hover:text-foreground'}`}>
-                    <Star size={11} className={item.is_featured ? 'fill-gold' : ''} /> {item.is_featured ? 'Unfeature' : 'Feature'}
-                  </button>
-                  <button onClick={() => toggleArchive(item)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground transition-all cursor-pointer">
-                    {item.is_archived ? <ArchiveRestore size={11} /> : <Archive size={11} />}
-                    {item.is_archived ? 'Restore' : 'Archive'}
-                  </button>
-                  <button onClick={() => handleDelete(item)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 hover:text-red-300 transition-all cursor-pointer" title="Permanently delete project">
-                    <Trash2 size={11} /> Delete
-                  </button>
-                  {item.website_link && (
-                    <a href={item.website_link} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-gold hover:bg-gold/10 transition-all">
-                      <ExternalLink size={11} /> View
-                    </a>
-                  )}
-                </div>
+
+              <div
+                className="px-4 pb-4 pt-3 border-t border-white/5 flex items-center gap-2 flex-wrap"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <button
+                  onClick={() => openEdit(item)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  <Edit2 size={11} /> Edit
+                </button>
+                <button
+                  onClick={() => toggleFlag(item, "is_featured")}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs cursor-pointer ${
+                    item.is_featured
+                      ? "bg-gold/10 border-gold/30 text-gold"
+                      : "bg-white/5 border-gold/15 text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  <Star size={11} className={item.is_featured ? "fill-gold" : ""} />
+                  {item.is_featured ? "Featured" : "Feature"}
+                </button>
+                <button
+                  onClick={() => toggleFlag(item, "is_archived")}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-gold/15 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  {item.is_archived ? <ArchiveRestore size={11} /> : <Archive size={11} />}
+                  {item.is_archived ? "Restore" : "Archive"}
+                </button>
+                <button
+                  onClick={() => handleDelete(item)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 cursor-pointer ml-auto"
+                >
+                  <Trash2 size={11} /> Delete
+                </button>
               </div>
             </div>
           ))}
         </div>
       )}
 
-      {/* Modal */}
+      {/* Create / Edit Modal */}
       {modal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-fade-in">
-          <div className="w-full max-w-lg glass border border-gold/15 rounded-2xl shadow-2xl p-6 space-y-5 animate-scale-up max-h-[85vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="w-full max-w-2xl glass border border-gold/20 rounded-2xl shadow-2xl p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-gold/10 pb-3">
-              <h2 className="font-serif text-lg font-bold text-foreground">{modal === 'edit' ? 'Edit Portfolio Item' : 'Add Portfolio Item'}</h2>
-              <button onClick={() => setModal(null)} className="text-muted-foreground hover:text-foreground text-sm cursor-pointer"><X size={16} /></button>
+              <h2 className="font-serif text-lg font-bold text-foreground">
+                {modal === "edit" ? `Edit: ${editing?.project_name}` : "Add Portfolio Build"}
+              </h2>
+              <button
+                onClick={() => setModal(null)}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X size={16} />
+              </button>
             </div>
-            <form onSubmit={handleSave} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Project Title *</label>
-                <input required value={form.project_name} onChange={(e) => setForm((p) => ({ ...p, project_name: e.target.value }))}
-                  placeholder="e.g. Stamp Valuation App"
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
-              </div>
 
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">Category / Tag</label>
-                  <input value={form.industry} onChange={(e) => setForm((p) => ({ ...p, industry: e.target.value }))}
-                    placeholder="e.g. AI Web App · Prototype"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
+            <form onSubmit={handleSave} className="space-y-4">
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2 space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Project Name *</label>
+                  <input
+                    required
+                    value={form.project_name}
+                    onChange={(e) => setForm((p) => ({ ...p, project_name: e.target.value }))}
+                    placeholder="e.g. UK Accountancy OS"
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none"
+                  />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-muted-foreground">Badge Style</label>
-                  <select value={form.badge_type} onChange={(e) => setForm((p) => ({ ...p, badge_type: e.target.value }))}
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all">
-                    <option value="Interactive Sandbox">Interactive Sandbox</option>
-                    <option value="Live Client Deployment">Live Client Deployment</option>
-                    <option value="Concept Prototype">Concept Prototype</option>
+                  <label className="text-xs font-medium text-muted-foreground">Sort Order</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    value={form.sort_order}
+                    onChange={(e) => setForm((p) => ({ ...p, sort_order: Number(e.target.value) || 1 }))}
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-3 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Category</label>
+                  <select
+                    value={form.category}
+                    onChange={(e) => setForm((p) => ({ ...p, category: e.target.value as PortfolioCategory }))}
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3 py-2.5 text-sm text-foreground outline-none"
+                  >
+                    <option value="software">Custom Software</option>
+                    <option value="commerce">3D &amp; E-Commerce</option>
+                    <option value="storefront">Luxury Storefront</option>
+                    <option value="streaming">Streaming &amp; Subscriptions</option>
                   </select>
                 </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Modal Embed Mode</label>
+                  <select
+                    value={form.embed_mode}
+                    onChange={(e) => setForm((p) => ({ ...p, embed_mode: e.target.value as EmbedMode }))}
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3 py-2.5 text-sm text-foreground outline-none"
+                  >
+                    <option value="interactive_showcase">Interactive Showcase + Live Link</option>
+                    <option value="live_iframe">Live Embedded Iframe</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Badge Label</label>
+                  <input
+                    value={form.badge_type}
+                    onChange={(e) => setForm((p) => ({ ...p, badge_type: e.target.value }))}
+                    placeholder="LIVE CLIENT SITE"
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3 py-2.5 text-sm text-foreground outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                    <Globe size={12} /> Live Website URL *
+                  </label>
+                  <input
+                    required
+                    value={form.website_link}
+                    onChange={(e) => setForm((p) => ({ ...p, website_link: e.target.value }))}
+                    placeholder="https://..."
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none font-mono"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">Scope / Metric Tag</label>
+                  <input
+                    value={form.metric}
+                    onChange={(e) => setForm((p) => ({ ...p, metric: e.target.value }))}
+                    placeholder="e.g. Scope 02 · Flagship Storefront"
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none"
+                  />
+                </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Key Metric / KPI</label>
-                <input value={form.metric} onChange={(e) => setForm((p) => ({ ...p, metric: e.target.value }))}
-                  placeholder="e.g. Target Latency: < 1s or Pipeline Architecture"
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all" />
+                <label className="text-xs font-medium text-muted-foreground">Project Summary *</label>
+                <textarea
+                  required
+                  rows={3}
+                  value={form.description}
+                  onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
+                  className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none resize-none"
+                />
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Live App URL / Interactive Demo Link</label>
-                <input value={form.website_link} onChange={(e) => setForm((p) => ({ ...p, website_link: e.target.value }))}
-                  placeholder="https://... or /local (leave blank for built-in sandbox showcase)"
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640] rounded-xl px-4 py-2.5 text-sm text-foreground outline-none transition-all font-mono" />
+              <div className="grid sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    What Was Engineered (1 per line)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={form.highlightsText}
+                    onChange={(e) => setForm((p) => ({ ...p, highlightsText: e.target.value }))}
+                    placeholder={"Real-time 3D WebGL viewer\nInstant PBR metal switching"}
+                    className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-xs text-foreground outline-none resize-none"
+                  />
+                </div>
+                <div className="space-y-3">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-medium text-muted-foreground">
+                      Tags (comma separated)
+                    </label>
+                    <input
+                      value={form.tagsText}
+                      onChange={(e) => setForm((p) => ({ ...p, tagsText: e.target.value }))}
+                      placeholder="NEXT.JS, THREE.JS, STRIPE"
+                      className="w-full bg-[#141417] border border-white/10 focus:border-[#DAA640] rounded-xl px-3.5 py-2.5 text-xs text-foreground outline-none font-mono"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2.5 p-3 rounded-xl bg-white/5 border border-white/10 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.is_featured}
+                      onChange={(e) => setForm((p) => ({ ...p, is_featured: e.target.checked }))}
+                      className="w-4 h-4 accent-[#DAA640]"
+                    />
+                    <span className="text-xs text-zinc-200">
+                      Feature in Homepage SEC 06 (2×2 Grid)
+                    </span>
+                  </label>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2 pt-1 p-3 rounded-xl bg-white/5 border border-white/10">
-                <input type="checkbox" id="under_construction" checked={form.under_construction} onChange={(e) => setForm((p) => ({ ...p, under_construction: e.target.checked }))}
-                  className="w-4 h-4 text-[#DAA640] border-white/20 rounded focus:ring-[#DAA640]/20 cursor-pointer" />
-                <label htmlFor="under_construction" className="text-xs text-foreground cursor-pointer">
-                  <strong>Blueprint / Concept Mode:</strong> Checked = "Architecture Case Study" (lead request modal). Unchecked = "Live Interactive Sandbox" (live testing mode).
-                </label>
+              <div className="grid sm:grid-cols-2 gap-3 pt-2 border-t border-white/10">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
+                    <Monitor size={12} /> Desktop Cover Image URL or Upload
+                  </label>
+                  <input
+                    value={form.cover_image}
+                    onChange={(e) => setForm((p) => ({ ...p, cover_image: e.target.value }))}
+                    placeholder="/work/uk-accountancy-os-desktop.jpg"
+                    className="w-full bg-[#141417] border border-white/10 rounded-xl px-3 py-2 text-xs text-foreground outline-none font-mono"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setDesktopFile(e.target.files?.[0] ?? null)}
+                    className="w-full text-xs text-muted-foreground file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-white/10 file:bg-white/5 file:text-xs file:text-foreground"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium text-muted-foreground">
+                    Mobile Preview Image URL or Upload
+                  </label>
+                  <input
+                    value={form.mobile_image}
+                    onChange={(e) => setForm((p) => ({ ...p, mobile_image: e.target.value }))}
+                    placeholder="/work/uk-accountancy-os-mobile.jpg"
+                    className="w-full bg-[#141417] border border-white/10 rounded-xl px-3 py-2 text-xs text-foreground outline-none font-mono"
+                  />
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setMobileFile(e.target.files?.[0] ?? null)}
+                    className="w-full text-xs text-muted-foreground file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-white/10 file:bg-white/5 file:text-xs file:text-foreground"
+                  />
+                </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-medium text-muted-foreground">Cover Image {editing && '(leave blank to keep current)'}</label>
-                <input type="file" accept="image/*" onChange={(e) => setCoverFile(e.target.files?.[0] ?? null)}
-                  className="w-full text-sm text-muted-foreground file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border file:border-white/10 file:bg-white/5 file:text-xs file:font-medium file:text-foreground hover:file:bg-white/10 transition-all cursor-pointer" />
-              </div>
-
-              <div className="flex items-center justify-between gap-3 pt-2">
+              <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
                 {editing ? (
                   <button
                     type="button"
                     onClick={() => handleDelete(editing)}
-                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 transition-all cursor-pointer"
+                    className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-xs text-red-400 hover:bg-red-500/20 cursor-pointer"
                   >
-                    <Trash2 size={13} /> Delete Project
+                    <Trash2 size={13} /> Delete
                   </button>
-                ) : <div />}
+                ) : (
+                  <div />
+                )}
                 <div className="flex items-center gap-2">
-                  <button type="button" onClick={() => setModal(null)} className="px-4 py-2 rounded-xl border border-white/10 text-sm text-muted-foreground hover:text-foreground transition-all cursor-pointer">Cancel</button>
-                  <button type="submit" disabled={saving} className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[#DAA640] text-black text-sm font-semibold disabled:opacity-60 hover:bg-[#DAA640]/90 transition-all cursor-pointer">
+                  <button
+                    type="button"
+                    onClick={() => setModal(null)}
+                    className="px-4 py-2 rounded-xl border border-white/10 text-sm text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="flex items-center gap-2 px-5 py-2 rounded-xl bg-[#DAA640] text-black text-sm font-semibold disabled:opacity-60 hover:bg-[#DAA640]/90 cursor-pointer"
+                  >
                     {saving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                    {editing ? 'Update Project' : 'Add to Portfolio'}
+                    {editing ? "Save & Publish" : "Create & Publish"}
                   </button>
                 </div>
               </div>

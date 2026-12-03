@@ -3,7 +3,10 @@ import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { WorkShowcase } from "@/components/subpages/work-showcase"
+import { getHomepageContent, getPortfolioProjects } from "@/lib/cms"
 import { SITE_COPY } from "@/lib/site-copy"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.portfolio.title,
@@ -36,12 +39,18 @@ export const metadata: Metadata = {
   },
 }
 
-export default function PortfolioPage() {
+export default async function PortfolioPage() {
+  const [projects, cms] = await Promise.all([
+    getPortfolioProjects(),
+    getHomepageContent(),
+  ])
+
   const portfolioSchema = {
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     name: "Mercian Wealth Work & Production Systems",
-    description: "Live interactive sandboxes, digital storefronts, and operational automation systems for UK firms.",
+    description:
+      "Live UK storefronts, 3D commerce studios, subscription platforms, and bespoke business software engineered by Mercian Wealth.",
     url: "https://mercianwealth.com/portfolio",
     provider: {
       "@id": "https://mercianwealth.com/#organization",
@@ -64,8 +73,8 @@ export default function PortfolioPage() {
       />
       <ViewportHUD totalSections={4} />
       <Navbar />
-      <WorkShowcase />
-      <Footer />
+      <WorkShowcase projects={projects} />
+      <Footer content={cms.footer} />
     </main>
   )
 }

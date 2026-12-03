@@ -3,8 +3,13 @@
 import { motion } from "framer-motion"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { DEFAULT_HOMEPAGE_CONTENT, type HomepageContent } from "@/lib/cms-defaults"
 
-export function Hero() {
+interface HeroProps {
+  content?: HomepageContent["hero"]
+}
+
+export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
   return (
     <section
       id="home"
@@ -23,7 +28,7 @@ export function Hero() {
           className="mb-3.5 sm:mb-4"
         >
           <span className="cerbo-diamond font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase">
-            WEBSITES · AUTOMATION · CUSTOM SOFTWARE
+            {content.eyebrow}
           </span>
         </motion.div>
 
@@ -35,13 +40,13 @@ export function Hero() {
           className="font-serif text-[26px] sm:text-4xl md:text-[38px] lg:text-[38px] xl:text-[43px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-4 sm:mb-5 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.92)]"
         >
           <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in gold-title-glow lg:whitespace-nowrap">BESPOKE SOFTWARE.</span>
+            <span className="cerbo-line__in gold-title-glow lg:whitespace-nowrap">{content.line1}</span>
           </span>
           <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in lg:whitespace-nowrap">BUILT TO MOVE YOUR</span>
+            <span className="cerbo-line__in lg:whitespace-nowrap">{content.line2}</span>
           </span>
           <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in text-[#eeede8]/90 lg:whitespace-nowrap">BUSINESS FORWARD.</span>
+            <span className="cerbo-line__in text-[#eeede8]/90 lg:whitespace-nowrap">{content.line3}</span>
           </span>
         </motion.h1>
 
@@ -52,7 +57,7 @@ export function Hero() {
           transition={{ duration: 0.75, delay: 0.18 }}
           className="font-sans text-xs sm:text-[15px] md:text-base text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
         >
-          We design and build custom websites, workflow automations, and internal software tailored to how your business actually operates.
+          {content.subtitle}
         </motion.p>
 
         {/* Sharp Architectural CTAs */}
@@ -63,17 +68,17 @@ export function Hero() {
           className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto"
         >
           <Link
-            href="/book"
+            href={content.primaryCtaHref || "/book"}
             className="inline-flex items-center justify-center gap-2.5 px-6 sm:px-7 py-3.5 bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-[11px] uppercase tracking-[0.12em] transition-all chamfered shadow-lg shadow-[#d4af37]/20"
           >
-            <span>Book a Call ◆</span>
+            <span>{content.primaryCtaText}</span>
           </Link>
 
           <Link
-            href="/services"
+            href={content.secondaryCtaHref || "/services"}
             className="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 bg-[#0a0614]/45 hover:bg-[#130a24]/80 text-[#eeede8] border border-[#d4af37]/45 font-mono text-[11px] uppercase tracking-[0.12em] transition-all backdrop-blur-md chamfered"
           >
-            <span>Explore Software</span>
+            <span>{content.secondaryCtaText}</span>
             <ArrowRight size={13} className="text-[#d4af37]" />
           </Link>
         </motion.div>

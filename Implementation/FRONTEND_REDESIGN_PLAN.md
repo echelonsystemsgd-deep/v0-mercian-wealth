@@ -1,79 +1,90 @@
-# MERCIAN WEALTH — FRONTEND REDESIGN, EDITORIAL COMPOSITION & PROOF INTEGRITY PLAN (v2.0)
+# MERCIAN WEALTH — FRONTEND REDESIGN, EDITORIAL COMPOSITION, REAL PORTFOLIO MODALS & LIVE CMS PLAN (v2.1)
 
-**Document Version:** 2.0.0 (Master Source of Truth)  
+**Document Version:** 2.1.0 (Master Source of Truth — supersedes v2.0)  
 **Target Domain:** `mercianwealth.com`  
 **Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Soft Amethyst (`#b794f6`), Rich Violet (`#7c3aed`), Champagne Gold (`#d4af37`)  
 **Official Emblem:** `/NewLogo.png` only  
-**Pricing Rule:** Zero public pricing numbers anywhere on the site (`/pricing` redirects cleanly to `/book`).
+**Commercial Scope Policy:** Cerbo-inspired discovery-led phased quoting paired with transparent **Full Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`)** on `/services#scopes` (`/pricing` redirects cleanly to `/services#scopes`). Indicative £ ranges are toggleable ON/OFF from `/admin/pricing`.
 
 ---
 
-## 1. De-Vibecoding Audit: What Must Be Removed Immediately
-
-### 1.1 Strip Global Template Clutter (`app/layout.tsx`)
-Remove every legacy widget currently floating on top of the site and colliding with the HUD:
-- Remove `<StickyCTAButton />`
-- Remove `<ScrollToTop />`
-- Remove `<Watermark position="center" opacity={0.15} />`
-- Remove `<TabRetention />` (gimmicky tab-title hijacking)
-- Remove global floating green `<WhatsAppButton />` from public cinematic pages (keep direct phone/email/WhatsApp links tastefully inside `/contact` and `/book` only).
-
-### 1.2 Enforce Strict Proof Integrity & Zero Named Businesses
-Per `docs/IMPLEMENTATION_PLAN.md` Section 2, **NO fictional or named businesses may appear anywhere on the site**, and every preview image must match its card 100%:
-- **Purge immediately:** *Vance & Partners*, *Thornton Building*, *Aurelia Clinic*, *Vanguard*, *Raw Accounting*, *Goringe*, *Mayfair Atelier*, and mismatched screenshots (e.g. Vanguard header inside a Thornton card; nootropic supplement bottles inside an Aesthetics Clinic card).
-- **Replace with Honest, Matching Archetypes & Clearly Labelled Example Builds:**
-  1. **UK Accountancy & Tax Practice Platform** — *Illustrative Example Build* (real clean preview of the Mercian Accountancy OS interface).
-  2. **Commercial Construction Quote & Booking Engine** — *Illustrative Example Build* (real clean preview of `/preview/demo` with matching generic architectural branding).
-  3. **Bespoke Luxury Retail & Private Viewing Storefront** — *Illustrative Example Build* (real clean preview of `/preview/jewellery`).
-  - Only confirmed real metrics (e.g., *Artisanal Bakery & Confectionery, London* — `499 hrs saved`, `+£32,400/yr`) may ever be cited as verified production outcomes, strictly anonymised.
-- **Google Business Profile (`https://share.google/nrwvFRnDwIeWKR5mi`):** Zero fabricated Google reviews. Keep the verified link in `app/layout.tsx` JSON-LD (`sameAs` + `hasMap`), Footer, and `/contact` (*Read or Leave a Review*). Add `AggregateRating` schema **only** after real public reviews appear on Google.
-
-### 1.3 Calm, Restrained Human Copy (Eliminate AI Buzzwords)
-Replace overly wordy AI clichés across all pages with concise, grounded studio prose:
-- Replace *"Sovereign Portal Gateway"* → **"Client Portal"**
-- Replace *"Direct Engineering Dispatch"* → **"Tell Us About Your Project"**
-- Replace *"Operational Dividend"* → **"Measured Impact"**
-- Replace *"7-Stage Leak Simulator"* → **"Interactive Cost & Time Estimator"**
-- Keep every display headline 4–7 words and every supporting paragraph 1–2 crisp sentences.
+## 1. Completed v2.0 Baseline (Shipped in `1910869`)
+- Stripped all legacy template clutter (`StickyCTAButton`, `ScrollToTop`, `Watermark`, `TabRetention`, global floating green `WhatsAppButton`) from `app/layout.tsx`.
+- Purged all fictional business names (*Vance & Partners*, *Thornton Building*, *Aurelia Clinic*, *Vanguard*, *Raw Accounting*, *Goringe*, *Mayfair Atelier*) and mismatched stock screenshots.
+- Replaced AI buzzwords (*Sovereign Portal Gateway*, *Direct Engineering Dispatch*, *Operational Dividend*) with calm, restrained UK studio copy.
+- Verified Desktop (`1440×900`, `60 FPS`) and Mobile (`390×844`, `40 FPS`, zero overflow) framing with zero Hero H1-on-MW-Crest collision.
+- Preserved verified Google Business Profile link (`https://share.google/nrwvFRnDwIeWKR5mi`) with zero fabricated reviews.
 
 ---
 
-## 2. Navigation, HUD & Landing Page Composition
+## 2. v2.1 Upgrade: Real 4-Build Showcase & Interactive `ProjectShowcaseModal`
 
-### 2.1 Minimal Single-Row Header (`components/navbar.tsx`)
-- **Left:** Official `/NewLogo.png` + `MERCIAN WEALTH`
-- **Center (4 direct links — zero dropdowns):** `Software` (`/services`), `Work` (`/portfolio`), `About` (`/about`), `Contact` (`/contact`)
-- **Right:** `UK`, `Login` (`/login` — or `Account` dropdown when authenticated), chamfered `LET'S TALK ◆` (`/book`)
+### 2.1 The 4 Real Mercian Wealth Live Builds (Seeded & Managed via Supabase `portfolio_items`)
+Both **Homepage SEC 06** (crisp `2×2` architectural grid over the facing Stage 6 Double Orbital Portal) and **`/portfolio` (`/work`)** pull live from Supabase `portfolio_items` (hydrated on SSR with instant typed fallbacks):
 
-### 2.2 Viewport HUD (`components/hud/viewport-hud.tsx`)
-- Desktop (`md+`): 4 crisp `26×26px` Champagne Gold CSS corner L-brackets inset `14px`, 4 crisp `11×11px` rule-of-thirds `+` CSS crosshairs at `(33.3%, 22%)`, `(66.6%, 22%)`, `(33.3%, 78%)`, `(66.6%, 78%)`, bottom-left `● SEC XX / YY · XXX %`, bottom-right `UK HH:MM:SS · XX FPS`, right-edge centered `22vh` Champagne Gold progress rail.
-- Mobile (`< md`): Single-line floating safe-area pill (`SEC XX/YY · XXX% · XX FPS`) with `whitespace-nowrap shrink-0` and `bottom-[max(14px,env(safe-area-inset-bottom))]`.
+| # | Project Title | Live Production URL | Category | Verified HTTP Framing Headers | Default `embed_mode` |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **01** | **UK Accountancy OS** | `https://uk-accountancy-os-prototype.vercel.app/` | Custom Software | `XFO: SAMEORIGIN`, `CSP: frame-ancestors 'self'` | `interactive_showcase` |
+| **02** | **VEYRA 3D Jewellery** | `https://veyra-premium-3-d-jewellery-e-comme.vercel.app/` | 3D & E-Commerce | Open (no `XFO`/`CSP` block) | `live_iframe` |
+| **03** | **Niraj Jewellers** | `https://www.niraj-jewellers.co.uk/` | Luxury Storefronts | `XFO: DENY`, `CSP: frame-ancestors 'none'` | `interactive_showcase` |
+| **04** | **ChitramTV UK** | `https://www.chitramtvstreaming.co.uk/` | Streaming & Subscriptions | `XFO: SAMEORIGIN` | `interactive_showcase` |
 
-### 2.3 Pure Editorial Landing Page Rhythm (`/`)
-- **Zero dark card boxes** on Hero, Approach, 01 Websites, 02 Automation, and 03 Intelligence — typography floats cleanly over the live 3D WebGL world.
-- **Zero Text-on-Sculpture Collisions:** Hero display H1 sits cleanly in the lower-left third (`max-w-[15ch]` / tight 3-line lock on both `1440×900` and `390×844`) while the volumetric MW Crest floats higher in open space above the liquid-obsidian mirror floor.
-- **Scroll-Choreographed Masked Line Reveals:** Headlines enter and exit cleanly via `.cerbo-line > .cerbo-line__in` overflow masks synchronized with Lenis smooth scroll (`html.lenis { height: auto; }`).
-- **Only 3 Contained Surfaces on `/`:**
-  1. Minimal blurred capability pills in Sections 03, 04, 05 (balanced `2×2` grid on mobile).
-  2. 3 perspective-tilted showcase cards in Section 06 (*Selected Work*) with matching honest previews over the facing Double Orbital Portal.
-  3. 4 frosted dark-glass phase cards (`PHASE 01–04`) with top Champagne Gold hairlines in Section 07 (*Method*) below the downward-pitched Architectural Grid.
+### 2.2 Real Preview Captures (Zero Generic Mockups)
+- Capture genuine high-resolution Desktop (`1440×900`) and Mobile (`390×844`) screenshots of all 4 live sites into `public/work/` (`uk-accountancy-os`, `veyra-3d`, `niraj-jewellers`, `chitramtv`).
+- Admin can replace any Desktop or Mobile cover image anytime via `/admin/portfolio` upload (Supabase Storage `portfolio` bucket).
 
----
-
-## 3. Subpage Architecture (Fast, Clean, Cohesive — Zero Heavy GPU Canvas)
-
-Editorial subpages use pure obsidian `#030206` with subtle Midnight Purple radial ambience (`canvas: 0`), persistent Navbar + dynamic Viewport HUD (`SEC 01/XX`) + Footer:
-- **`/services` (`SEC 01/09`–`09/09`):** Software & Systems overview, interactive Cost & Time Estimator, *Instead Of vs. Tailor-Made* comparison, 4 UK sector tabs, 3-step rollout, direct ownership, interactive FAQs, closing CTA.
-- **`/portfolio` (`SEC 01/04`–`04/04`):** Filterable *Illustrative Example Builds* + *Core Production Systems* (`SYSTEM 01–04`) with honest matching visuals and zero invented client names.
-- **`/about` (`SEC 01/06`–`06/06`):** *One Director, Zero Hand-Offs*, Two Disciplines, Time/Quality/Cost/Ownership commitments, 4-Phase Method, interactive FAQs.
-- **`/contact` (`SEC 01/01`):** 2-column correspondence & briefing form wired to `/api/forms/submit`, plus direct email, telephone, Berkshire/UK hub, and verified Google Business Profile link.
-- **`/privacy` (`SEC 01/01`):** Single-column UK GDPR notice.
-- **`/login` (`hud: 0`, `canvas: 1`):** Dedicated minimal portal over a lightweight gold/amethyst Three.js starfield canvas.
+### 2.3 Hybrid `ProjectShowcaseModal` Architecture (Zero Broken Grey Iframe Errors)
+Clicking any work card on `/` (SEC 06) or `/portfolio` opens a sharp dark-luxury modal (`#05030b`, `1px` champagne-gold hairline border, Lenis scroll lock while open, `Esc` & backdrop dismiss, mobile bottom-sheet ergonomics):
+- **Header Bar:** Project index (`[ 01 ]`), project title, category pill, **Desktop / Mobile viewport toggle**, **`Open Live Site ↗`** button, and close (`×`).
+- **Interactive Viewport Stage (Controlled by `embed_mode` per project in `/admin/portfolio`):**
+  - **`live_iframe` (Active immediately for VEYRA 3D Jewellery):** Embeds the real interactive live app directly inside the modal with Desktop (`100%`) / Mobile (`390px`) frame toggle, shimmer loader, and direct fullscreen launch button.
+  - **`interactive_showcase` (Active immediately for UK Accountancy OS, Niraj Jewellers, ChitramTV UK):** Prevents Chrome/Safari `"Refused to connect"` errors caused by `X-Frame-Options: DENY/SAMEORIGIN`. Renders an interactive Desktop / Mobile framed preview using the real live site captures with a prominent **`Launch Live Site ↗`** CTA so visitors open the full native app in one click.
+  - **Future-Proof Switch:** Whenever `frame-ancestors 'self' https://mercianwealth.com` is added to the other 3 repos, flipping `embed_mode` to `live_iframe` in `/admin/portfolio` activates live embedding immediately with zero code changes on `mercianwealth.com`.
+- **Project Brief Panel:** Full scope summary, deliverables/highlights list, tech/capability tags, **`Open Live Site ↗`**, and **`Build Something Similar →`** (`/book?project=<slug>`).
 
 ---
 
-## 4. Verification & Vercel Deployment Discipline
-Because Vercel deployment storage is limited, **NO `git commit` or `git push` may ever occur until:**
-1. Every functional flow (`/`, `/services`, `/portfolio`, `/about`, `/contact`, `/book`, `/login`, `/admin`, `/admin/clients`) is verified working locally.
-2. Desktop (`1440×900`) and Mobile (`390×844`) screenshots are visually inspected with zero text-on-sculpture collisions, zero mismatched images, zero horizontal overflow, and zero console errors.
-3. `npm run build` compiles with 0 errors and `node scripts/verify_metadata.mjs` passes `37/37`.
+## 3. v2.1 Upgrade: Full Capabilities & Indicative Engagement Scope Bands (`/services#scopes`)
+
+Combining Cerbo Solutions' discovery-led authority with transparent scope qualification (100% editable in `/admin/pricing`):
+- **Headline & Framing:** *"Scoped Around Your Business. Quoted in Clear Phases."* — explicitly explains that final quotes are tailored after discovery, alongside 3 indicative engagement bands showing **everything Mercian Wealth can build for a business**:
+  1. **Scope 01 · `£500 – £1,500` — Focused Launch & High-ROI Automation**
+     - Conversion landing page or sharp local business website, 45-second enquiry triage (web / email / WhatsApp), automated quote follow-up flow, Google Review capture workflow, or single-workflow CRM/calendar/invoicing automation.
+     - *Typical delivery: 1–2 weeks · 100% client-owned code.*
+  2. **Scope 02 · `£1,500 – £5,000` — Full Platform, Storefront or Interactive 3D Build**
+     - Multi-page flagship storefront (**Niraj Jewellers**), interactive 3D WebGL product studio (**VEYRA 3D Jewellery**), subscription & payment platform (**ChitramTV UK**), interactive project/cost estimators, client milestone portals, and multi-stage sales & operations automation.
+     - *Typical delivery: 2–5 weeks · Phased milestone delivery.*
+  3. **Scope 03 · `£5,000+` — Bespoke Business Operating System & AI Infrastructure**
+     - Full custom internal software / Practice OS (**UK Accountancy OS**), bespoke CRM/ERP + double-entry ledger & compliance workflows, private AI assistants connected to internal documents with human review, multi-team dashboards, and executive live KPI hubs replacing 6+ SaaS tools.
+     - *Typical delivery: 4–10+ weeks · Architecture roadmap & phased rollout.*
+- **Route Behaviour:** `/pricing` redirects cleanly to `/services#scopes` so prospects land straight on the full capabilities & engagement scope guide.
+- **Admin Visibility Toggle:** `/admin/pricing` exposes `show_indicative_ranges` (`true` by default) to switch cleanly between displaying `£500–£1,500 / £1,500–£5,000 / £5,000+` or pure Cerbo-style *"Custom Phased Quote"* labels.
+
+---
+
+## 4. v2.1 Upgrade: Full SSR CMS Wiring (Zero Hardcoded Disconnects)
+
+Every editable public block hydrates **server-side (SSR)** from `lib/cms.ts` (reading Supabase `website_content`, `portfolio_items`, and `testimonials` with safe typed fallbacks):
+- **Homepage (`app/page.tsx`):**
+  - `Hero` (`website_content.hero_v2`: eyebrow, 3 explicit H1 lines, subtitle, primary/secondary CTA labels & links)
+  - `SEC 02–05` (`website_content.pillars_v2`: Approach, Websites & Experiences, Automation, Intelligence & AI — titles, copy, 4 tags each)
+  - `SEC 06` (`portfolio_items`: featured real builds + modal showcase)
+  - `SEC 07` (`website_content.method_v2`: section header + 4 phases: Listen, Plan, Build, After Launch)
+  - Optional **Verified Client Reviews Band** (`testimonials` + `website_content.reviews_settings.show_on_homepage`): stays completely hidden when `0` published reviews exist (zero fabrication); renders cleanly the moment real client/Google reviews are published in `/admin/testimonials`.
+  - `SEC 08` (`website_content.closing_cta_v2`: headline, subtitle, CTA buttons)
+  - `Footer` (`website_content.footer_v2`: email, phone, UK region, Google Business Profile URL, copyright)
+- **Subpages:**
+  - `/portfolio` reads live from `portfolio_items`
+  - `/services` reads live Scope Bands + Cost & Time Estimator presets + FAQs from `website_content`
+  - `/about` reads live Method Phases + FAQs from `website_content`
+  - `/contact` reads live email, phone, region, and Google Business Profile link from `website_content.footer_v2`
+
+---
+
+## 5. Verification & Single-Push Vercel Deployment Discipline
+Because Vercel deployment storage is limited, **NO `git commit` or `git push` may occur until:**
+1. Real Desktop (`1440×900`) and Mobile (`390×844`) captures for all 4 live builds are verified.
+2. Clicking each of the 4 cards on `/` (SEC 06) and `/portfolio` opens `ProjectShowcaseModal` cleanly (VEYRA live iframe + 3 crisp interactive showcases + live external links + Desktop/Mobile switcher, zero broken grey iframes).
+3. All 4 Marketing Manager admin pages (`/admin/portfolio`, `/admin/content`, `/admin/pricing`, `/admin/testimonials`) save via server-side API routes, trigger instant `revalidatePath`, and reflect live on public pages.
+4. All 8 operational admin modules (**Dashboard, Message Desk, Notifications, Leads, Bookings, Quotes & Invoices, Projects, Client Directory**) remain **100% untouched** (`git diff` verified).
+5. `node scripts/verify_metadata.mjs` passes `37/37` and `npm run build` compiles with `0` errors.

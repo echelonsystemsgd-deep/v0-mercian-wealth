@@ -2,11 +2,16 @@
 ## Comprehensive Implementation Plan & Strategic Architecture
 
 > [!IMPORTANT]
-> **December 2026 Master Alignment Addendum (Supersedes Legacy Color & Public Pricing Notes Below):**
+> **December 2026 Master Alignment Addendum (v2.1 — Supersedes Legacy Color & Static Pricing Notes Below):**
 > - **Active Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Rich Violet (`#7c3aed`), Soft Amethyst (`#b794f6`), and Champagne Gold (`#d4af37`) with official `/NewLogo.png` only.
-> - **Public Pricing Policy:** **Zero public pricing numbers anywhere on the site** (`/pricing` redirects cleanly to `/book`). All quoting remains strictly private inside `/admin/quotes` and tokenized `/quote/[token]` links.
-> - **Proof Integrity Mandate (Section 2 below) Remains 100% Active:** Zero named businesses (real or fictional) anywhere on public pages; every portfolio/work card must use anonymised archetypes or clearly labelled illustrative example builds with matching visuals.
-> - **Companion Master Plans:** See `docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.0 3D Liquid-Obsidian World & Mouse Physics), `Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.0 Editorial Layout & Copy), and `Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (SSR Client Directory & Admin Stability Overhaul).
+> - **Commercial Scope & Pricing Policy (v2.1 — Cerbo Discovery-Led Phasing + Indicative Scope Bands):**
+>   - No rigid SaaS-style fixed retail price menus. Instead, `/services#scopes` displays **Full Business Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`)** clearly framed as discovery-led phased quotes, 100% editable and toggleable (`Show Indicative £ Ranges` ON/OFF) from `/admin/pricing`.
+>   - `/pricing` redirects cleanly to `/services#scopes`.
+>   - Private client quotes & invoicing remain inside untouched `/admin/quotes` and tokenized `/quote/[token]` links.
+> - **Real First-Party Portfolio & Proof Integrity Mandate (v2.1):**
+>   - Zero invented/fictional business names (*Vance & Partners*, *Thornton*, *Aurelia*, *Vanguard*, etc.) and zero fabricated metrics or Google reviews anywhere on the site.
+>   - Public showcase cards on Homepage SEC 06 and `/portfolio` display Mercian Wealth's **4 verified real live builds** (`UK Accountancy OS`, `VEYRA 3D Jewellery`, `Niraj Jewellers`, `ChitramTV UK`) backed by live Supabase `portfolio_items`, real Desktop/Mobile captures, and interactive `ProjectShowcaseModal` access.
+> - **Companion Master Plans:** See `docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.1 3D Liquid-Obsidian World), `Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.1 Real Portfolio Modals, Scope Bands & Live SSR CMS), and `Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (v2.1 Marketing Manager CMS Overhaul + Strict Untouched Operational Modules).
 
 **Target Domain**: mercianwealth.com  
 **Brand Architecture**: Official MW Crest (`/NewLogo.png`) · Obsidian (`#030206`) & Midnight Purple (`#0a0614`) · Champagne Gold (`#d4af37`) & Soft Amethyst (`#b794f6`)  

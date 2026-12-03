@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowRight, ChevronDown } from "lucide-react"
+import type { FaqItem, HomepageContent } from "@/lib/cms-defaults"
 
 const COMMITMENTS = [
   {
@@ -74,8 +75,15 @@ const FAQS = [
   },
 ]
 
-export function AboutPhilosophy() {
+interface AboutPhilosophyProps {
+  methodPhases?: HomepageContent["method"]["phases"]
+  faqs?: FaqItem[]
+}
+
+export function AboutPhilosophy({ methodPhases, faqs }: AboutPhilosophyProps = {}) {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  const phases = methodPhases && methodPhases.length > 0 ? methodPhases : METHOD_STAGES
+  const faqList = faqs && faqs.length > 0 ? faqs : FAQS
 
   return (
     <div className="relative z-10">
@@ -188,7 +196,7 @@ export function AboutPhilosophy() {
         </div>
 
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
-          {METHOD_STAGES.map((m) => (
+          {phases.map((m) => (
             <div key={m.phase} className="p-5 sm:p-6 bg-[#0a0614]/90 border border-white/10 space-y-3">
               <span className="font-mono text-[10px] font-bold text-[#d4af37] tracking-widest uppercase block">
                 {m.phase}
@@ -215,7 +223,7 @@ export function AboutPhilosophy() {
         </div>
 
         <div className="space-y-3">
-          {FAQS.map((item, idx) => {
+          {faqList.map((item, idx) => {
             const isOpen = openFaq === idx
             return (
               <div key={item.q} className="bg-[#0a0614]/90 border border-white/10">

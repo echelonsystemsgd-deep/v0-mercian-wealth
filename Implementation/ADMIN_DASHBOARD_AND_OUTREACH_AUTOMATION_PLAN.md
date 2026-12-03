@@ -1,21 +1,38 @@
 # Master Implementation Plan: Admin Dashboard Overhaul & Autonomous Sales Engine
 
 > [!IMPORTANT]
-> **December 2026 Admin Reliability & SSR Client Directory Overhaul Addendum (P0 Priority):**
-> - **Observed Live Failure:** `/admin/clients` (Client Directory) remained stuck indefinitely on `"Syncing directory profiles..."` in production even after hydrating the admin sidebar (`gslegacywealth@gmail.com`).
-> - **Root Causes:**
->   1. Relying on client-side `useEffect` fetch cycles for initial page data (vulnerable to serverless cold-start/timeout stalls, silent network aborts, or browser RLS locks).
->   2. Un-memoized browser Supabase clients previously causing `useEffect([supabase])` re-fetch loops across 25+ admin components (now patched via module-level singleton in `lib/supabase/client.ts`).
->   3. Incomplete admin email allowlists across middleware and server layouts (must consistently authorize `gslegacywealth@gmail.com`, `deepgurtej28@gmail.com`, and `*@mercianwealth.com` alongside `profile.role === 'admin'`).
-> - **Permanent Engineering Fix (To Implement Next):**
->   1. **Convert `app/(admin)/admin/clients/page.tsx` to a Next.js Server Component** (matching `app/(admin)/admin/page.tsx`) that queries `profiles`, `projects`, `strategy_sessions`, `leads`, `messages`, and `project_action_requests` directly on the server via `supabaseAdmin` during SSR and passes hydrated `initialData` props into `<ClientsDirectoryClient />` — **rendering real directory records immediately on first paint with zero `"Syncing directory profiles..."` spinner**.
->   2. Add an `AbortController` `8s` timeout + visible retry/error state on manual refresh actions so no spinner can ever hang indefinitely.
->   3. Audit every admin sidebar route (`/admin`, `/admin/leads`, `/admin/bookings`, `/admin/quotes`, `/admin/projects`, `/admin/clients`, `/admin/messages`, `/admin/settings`) end-to-end with authenticated local verification before any Vercel push.
+> **December 2026 Admin Reliability & SSR Client Directory Overhaul (P0 — COMPLETED in `1910869`):**
+> - Converted `app/(admin)/admin/clients/page.tsx` to a `force-dynamic` Next.js Server Component querying all 6 Supabase tables via `supabaseAdmin` and hydrating `components/admin/clients-directory-client.tsx` on first paint (eliminated the infinite `"Syncing directory profiles..."` spinner permanently).
+> - Standardized admin authorization (`profile.role === 'admin'` OR `gslegacywealth@gmail.com`, `deepgurtej28@gmail.com`, `*@mercianwealth.com`) and module-level browser Supabase singleton (`lib/supabase/client.ts`).
+>
+> **v2.1 Marketing Manager CMS Overhaul Addendum (ACTIVE NEXT EXECUTION PASS):**
+> - **STRICT UNTOUCHED GUARANTEE (ZERO EDITS PERMITTED):** The following 8 operational admin modules MUST NOT be modified in any way:
+>   1. **Dashboard** (`app/(admin)/admin/page.tsx`)
+>   2. **Message Desk** (`app/(admin)/admin/messages/`)
+>   3. **Notifications** (`app/(admin)/admin/notifications/`)
+>   4. **Leads** (`app/(admin)/admin/leads/`)
+>   5. **Bookings** (`app/(admin)/admin/bookings/`)
+>   6. **Quotes & Invoices** (`app/(admin)/admin/quotes/`)
+>   7. **Projects** (`app/(admin)/admin/projects/`)
+>   8. **Client Directory** (`app/(admin)/admin/clients/` & `components/admin/clients-directory-client.tsx`)
+> - **IN-SCOPE MARKETING MANAGER MODULES ONLY (4 Admin Pages + Dedicated Server CMS API Layer):**
+>   - **Server-Side CMS Data & Mutation Layer (`lib/cms.ts`, `/api/admin/cms`, `/api/admin/portfolio`, `/api/admin/testimonials`):** All admin reads/writes run server-side through `supabaseAdmin` behind the verified admin session check (preventing browser RLS stalls) and immediately trigger `revalidatePath` across `/`, `/portfolio`, `/services`, `/about`, and `/contact`.
+>   - **`/admin/portfolio` (`app/(admin)/admin/portfolio/page.tsx`):** Rebuilt around the **4 Real Mercian Wealth Live Builds** (`UK Accountancy OS`, `VEYRA 3D Jewellery`, `Niraj Jewellers`, `ChitramTV UK`) with one-click seed, `sort_order`, `category` (`software` / `commerce` / `storefront` / `streaming`), `embed_mode` (`live_iframe` vs `interactive_showcase`), Desktop + Mobile preview image uploads, tags, highlights, and `is_featured` toggle controlling Homepage SEC 06 live.
+>   - **`/admin/content` (`app/(admin)/admin/content/page.tsx`):** Rebuilt 1-to-1 around the live v2.0 landing page & subpages:
+>     - `01 · Hero` (eyebrow, 3 locked display H1 lines, subtitle, primary/secondary CTA labels & links)
+>     - `02 · Pillars (SEC 02–05)` (Approach, Websites & Experiences, Automation, Intelligence & AI — titles, descriptions, 4 tags each)
+>     - `03 · Method (SEC 07)` (4 phases: Listen, Plan, Build, After Launch)
+>     - `04 · Closing CTA & Global Footer (SEC 08)` (CTA copy, email, phone, region, verified Google Business Profile URL, copyright)
+>     - `05 · Live FAQs` (wired live to `/services` and `/about`)
+>   - **`/admin/pricing` (`app/(admin)/admin/pricing/page.tsx`):** Rebuilt into **Scope Bands & Estimator Control Centre**:
+>     - **Tab 1 — Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`):** Edit scope titles, indicative £ ranges, timelines, full business capability checklists, linked example builds, and a global `Show Indicative £ Ranges` ON/OFF toggle (wired live to `/services#scopes`; `/pricing` redirects to `/services#scopes`).
+>     - **Tab 2 — Live `/services` Cost & Time Estimator Controls:** Edit setup presets, leakage factors, monthly SaaS waste baselines, and default slider values wired live to `/services`.
+>   - **`/admin/testimonials` (`app/(admin)/admin/testimonials/page.tsx`):** Purged of all fictional defaults (*Sarah M., Marcus T., Artisanal Bakery*); supports verified client & Google Reviews (`source`, `rating`, `review_url`) plus a global `Show Reviews Section on Homepage` toggle (renders nothing when `0` published reviews exist — zero fabrication).
 
 **Date**: Updated December 2026  
-**Subject**: Admin Reliability, SSR Client Directory & Autonomous Strike List Engine  
+**Subject**: Admin Reliability, SSR Client Directory, Marketing Manager CMS Overhaul & Autonomous Strike List Engine  
 **Founder**: Gurtej Deep (Mercian Wealth)  
-**Status**: P0 SSR Directory Overhaul Queued for Next Execution Pass  
+**Status**: P0 SSR Directory Shipped (`1910869`); v2.1 Marketing Manager CMS Overhaul Queued Next  
 
 ---
 

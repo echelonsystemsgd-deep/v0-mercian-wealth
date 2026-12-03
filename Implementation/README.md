@@ -2,11 +2,11 @@
 **Mercian Wealth — Bespoke Software, Websites & Automation Systems**
 
 > [!IMPORTANT]
-> **Active 2026 Source-of-Truth Master Plans (Read These First — Supersede Older Archived Sub-Plans):**
-> 1. **`docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.0)** — Real 3D Liquid-Obsidian Reflective Floor, Procedural Midnight Purple & Navy Silk-Nebula Sky, Volumetric Extruded 3D MW Crest, Curl-Noise Morphing, Cinema-Lens DOF + Cerbo Spring-Velocity Mouse Physics.
-> 2. **`Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.0)** — De-Vibecoding Cleanup (stripping legacy global clutter from `app/layout.tsx`), Zero Named Businesses & Matching Showcase Previews, Human Restrained Copy, Subpage Architecture, and Mobile Ergonomics.
-> 3. **`docs/IMPLEMENTATION_PLAN.md`** — Proof Integrity & Anonymisation Doctrine, Zero Public Pricing Policy (`/pricing` → `/book`), and Private Admin Quote Suite.
-> 4. **`Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md`** — P0 SSR Client Directory Overhaul (eliminating the `"Syncing directory profiles..."` hang permanently) & Full Admin Route Audit.
+> **Active 2026 Source-of-Truth Master Plans (v2.1 — Read These First; Supersede Older Archived Sub-Plans):**
+> 1. **`docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.1)** — Real 3D Liquid-Obsidian Reflective Floor, Procedural Midnight Purple & Navy Silk-Nebula Sky, Volumetric Extruded 3D MW Crest, Curl-Noise Morphing, Cinema-Lens DOF + Cerbo Spring-Velocity Mouse Physics (Shipped in `1910869`).
+> 2. **`Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.1)** — Real 4-Build Showcase (`UK Accountancy OS`, `VEYRA 3D Jewellery`, `Niraj Jewellers`, `ChitramTV UK`) in Interactive `ProjectShowcaseModal`, Full Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`) on `/services#scopes`, and Live SSR CMS Wiring across `/` and subpages.
+> 3. **`docs/IMPLEMENTATION_PLAN.md` (v2.1)** — Proof Integrity Doctrine, Discovery-Led Phased Scope Bands Policy (`/pricing` → `/services#scopes`), and Untouched Private Admin Quote Suite.
+> 4. **`Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (v2.1)** — Shipped SSR Client Directory (`1910869`) + **Marketing Manager CMS Overhaul** (`/admin/portfolio`, `/admin/content`, `/admin/pricing`, `/admin/testimonials`) with strict **Untouched Guarantee** for Dashboard, Message Desk, Notifications, Leads, Bookings, Quotes & Invoices, Projects, and Client Directory.
 
 This directory also archives historical plans, brand transition logs, and system component specs for reference.
 
@@ -100,13 +100,14 @@ Implementation/
 
 ---
 
-## 🏛️ Canonical Brand Tokens
+## 🏛️ Canonical Brand Tokens (v2.1)
 
-* **Canvas Charcoal**: `#09090B` (Primary canvas background)
-* **Surface Charcoal**: `#111115` (Cards, dialogs & containers)
-* **Elevated Charcoal**: `#18181F` (Input fields, dropdowns & elevated surfaces)
-* **Tech Accent Gold**: `#DCAE53` (Primary CTA buttons, badges & active states)
-* **Border Line**: `border-slate-800` / `border-[#DCAE53]/30` (Hairline separation)
-* **Emblem Mark**: Geometric Hourglass/Bowtie MW Mark (`/public/Logo1.jpeg` & `/public/Logo2.jpeg`)
-* **Typography**: Geometric sans-serif (`Inter`, `Geist`) and monospace (`Geist Mono`). Zero serif fonts.
+* **Obsidian Black Canvas**: `#030206` (Primary background)
+* **Midnight Purple Surface**: `#0a0614` (Cards, modals & glass containers)
+* **Royal Navy Depth**: `#0a1020` (Procedural nebula sky & shadow depth)
+* **Champagne Gold**: `#d4af37` (Primary CTAs, 1px hairline borders, indices & active states)
+* **Soft Amethyst / Rich Violet**: `#b794f6` / `#7c3aed` (Secondary accents & atmospheric glow)
+* **Warm Ivory Flash**: `#fff8eb` (High-velocity WebGL mouse cavity flare)
+* **Official Emblem Mark**: `public/NewLogo.png` (Official MW Crest — zero legacy logos)
+* **Typography**: High-contrast editorial serif display (`Cormorant Garamond` / `Playfair`), clean sans-serif body (`Inter`), tracked monospace indices (`JetBrains Mono`), sharp `0px–2px` architectural corners.
 

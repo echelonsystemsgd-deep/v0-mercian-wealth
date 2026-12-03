@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { Mail, Phone, Clock, MapPin, ArrowRight, CheckCircle2, Loader2, Copy, Check, Star, ExternalLink } from "lucide-react"
+import { DEFAULT_HOMEPAGE_CONTENT, type HomepageContent } from "@/lib/cms-defaults"
 
 const SECTORS = [
   "Accountancy & Tax Practice",
@@ -23,7 +24,11 @@ const LEAK_STAGES = [
   "Full 7-Stage Business Diagnostic Audit",
 ]
 
-export function ContactDispatch() {
+export function ContactDispatch({
+  contactInfo = DEFAULT_HOMEPAGE_CONTENT.footer,
+}: {
+  contactInfo?: HomepageContent["footer"]
+}) {
   const [fullName, setFullName] = useState("")
   const [email, setEmail] = useState("")
   const [businessName, setBusinessName] = useState("")
@@ -36,7 +41,7 @@ export function ContactDispatch() {
   const [copied, setCopied] = useState(false)
 
   const handleCopyEmail = () => {
-    navigator.clipboard?.writeText("info@mercianwealth.com")
+    navigator.clipboard?.writeText(contactInfo.email)
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
@@ -109,10 +114,10 @@ export function ContactDispatch() {
                     Direct Email
                   </span>
                   <a
-                    href="mailto:info@mercianwealth.com"
+                    href={`mailto:${contactInfo.email}`}
                     className="font-mono text-xs sm:text-sm text-white hover:text-[#d4af37] transition-colors"
                   >
-                    info@mercianwealth.com
+                    {contactInfo.email}
                   </a>
                 </div>
               </div>
@@ -134,10 +139,10 @@ export function ContactDispatch() {
                   Direct Telephone
                 </span>
                 <a
-                  href="tel:+447851055929"
+                  href={`tel:${contactInfo.phone.replace(/\s+/g, "")}`}
                   className="font-mono text-xs sm:text-sm text-white hover:text-[#d4af37] transition-colors"
                 >
-                  +44 7851 055929
+                  {contactInfo.phone}
                 </a>
               </div>
             </div>
@@ -163,14 +168,14 @@ export function ContactDispatch() {
                   Registered Practice Hub
                 </span>
                 <p className="font-mono text-xs sm:text-sm text-zinc-200">
-                  Berkshire &amp; Across the United Kingdom
+                  {contactInfo.region}
                 </p>
               </div>
             </div>
 
             {/* Verified Google Business Profile */}
             <a
-              href="https://share.google/nrwvFRnDwIeWKR5mi"
+              href={contactInfo.googleProfileUrl || "https://share.google/nrwvFRnDwIeWKR5mi"}
               target="_blank"
               rel="noopener noreferrer"
               className="p-4 sm:p-5 bg-[#0a0614]/90 border border-[#d4af37]/25 hover:border-[#d4af37]/60 transition-colors flex items-center justify-between gap-4 group"

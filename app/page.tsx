@@ -1,33 +1,39 @@
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
-import { 
-  ApproachSection, 
-  StorefrontsSection, 
-  AutomationSection, 
-  TriageSection, 
-  WorkTeaserSection, 
-  ClosingCTASection 
+import {
+  ApproachSection,
+  StorefrontsSection,
+  AutomationSection,
+  TriageSection,
+  WorkTeaserSection,
+  VerifiedReviewsBand,
+  ClosingCTASection,
 } from "@/components/cerbo-style-homepage"
 import { OfferMechanism } from "@/components/offer-mechanism"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { WealthParticleCore } from "@/components/three/wealth-particle-core"
 import { SmoothScroll } from "@/components/smooth-scroll"
-
-import { SITE_COPY } from "@/lib/site-copy"
+import {
+  getHomepageContent,
+  getPortfolioProjects,
+  getPublishedTestimonials,
+} from "@/lib/cms"
 import type { Metadata } from "next"
 
 export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: "Bespoke Software, Websites & Automation — Mercian Wealth",
-  description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+  description:
+    "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
   alternates: {
     canonical: "https://mercianwealth.com",
   },
   openGraph: {
     title: "Bespoke Software, Websites & Automation — Mercian Wealth",
-    description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+    description:
+      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
     url: "https://mercianwealth.com",
     siteName: "Mercian Wealth",
     images: [
@@ -44,13 +50,20 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Bespoke Software, Websites & Automation — Mercian Wealth",
-    description: "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+    description:
+      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
     images: ["/og-image.jpg"],
     creator: "@mercianwealth",
   },
 }
 
-export default function Home() {
+export default async function Home() {
+  const [cms, featuredProjects, reviews] = await Promise.all([
+    getHomepageContent(),
+    getPortfolioProjects({ featuredOnly: true }),
+    getPublishedTestimonials(),
+  ])
+
   return (
     <main className="min-h-screen bg-[#030206] text-white overflow-x-clip font-sans selection:bg-[#b794f6] selection:text-black relative">
       <script
@@ -60,9 +73,10 @@ export default function Home() {
             "@context": "https://schema.org",
             "@type": "WebPage",
             "@id": "https://mercianwealth.com/#webpage",
-            "url": "https://mercianwealth.com",
-            "name": "Mercian Wealth | Bespoke Website Design & Development",
-            "description": "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
+            url: "https://mercianwealth.com",
+            name: "Mercian Wealth | Bespoke Website Design & Development",
+            description:
+              "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
           }),
         }}
       />
@@ -79,35 +93,42 @@ export default function Home() {
       {/* Persistent Minimalist Single-Row Navigation */}
       <Navbar />
 
-      {/* 8 Unified Conversion-Driven Sections Matching Cerbo Structure */}
+      {/* 8 Unified Conversion-Driven Sections Hydrated Live from CMS */}
       <div className="relative z-10">
         {/* SEC 01 · Hero */}
-        <Hero />
+        <Hero content={cms.hero} />
 
-        {/* SEC 02 · The Vision / Approach */}
-        <ApproachSection />
+        {/* SEC 02 · Approach */}
+        <ApproachSection content={cms.approach} />
 
-        {/* SEC 03 · 01 — Websites and Experiences (3D Wireframe Browser Window) */}
-        <StorefrontsSection />
+        {/* SEC 03 · 01 — Websites and Experiences */}
+        <StorefrontsSection content={cms.websites} />
 
-        {/* SEC 04 · 02 — Automation (Interlocking Kinetic Gears) */}
-        <AutomationSection />
+        {/* SEC 04 · 02 — Automation */}
+        <AutomationSection content={cms.automation} />
 
-        {/* SEC 05 · 03 — Intelligence & AI (Trio of 4-Pointed AI Stars) */}
-        <TriageSection />
+        {/* SEC 05 · 03 — Intelligence & AI */}
+        <TriageSection content={cms.intelligence} />
 
-        {/* SEC 06 · 04 — Selected Deployments (3-Column Showcase + Central Vortex) */}
-        <WorkTeaserSection />
+        {/* SEC 06 · 04 — Real 4-Build Showcase + Interactive Modal */}
+        <WorkTeaserSection content={cms.workTeaser} projects={featuredProjects} />
 
-        {/* SEC 07 · 05 — Method (4-Phase Horizon Grid + 3D Architectural Lattice) */}
-        <OfferMechanism />
+        {/* SEC 07 · 05 — Method */}
+        <OfferMechanism content={cms.method} />
 
-        {/* SEC 08 · 06 — Let's Talk (Closing Hero-Echo CTA + Centered MW Crest) */}
-        <ClosingCTASection />
+        {/* Optional Verified Client Reviews (Strictly Hidden When 0 Published or Disabled) */}
+        <VerifiedReviewsBand
+          meta={reviews.meta}
+          items={reviews.items}
+          googleProfileUrl={cms.footer.googleProfileUrl}
+        />
+
+        {/* SEC 08 · 06 — Let's Talk */}
+        <ClosingCTASection content={cms.closingCta} />
       </div>
 
       {/* Sophisticated Luxury Footer */}
-      <Footer />
+      <Footer content={cms.footer} />
     </main>
   )
 }

@@ -3,7 +3,14 @@ import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { ServicesArchitecture } from "@/components/subpages/services-architecture"
+import {
+  getFaqsContent,
+  getHomepageContent,
+  getScopesAndEstimator,
+} from "@/lib/cms"
 import { SITE_COPY } from "@/lib/site-copy"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.services.title,
@@ -36,7 +43,13 @@ export const metadata: Metadata = {
   },
 }
 
-export default function ServicesPage() {
+export default async function ServicesPage() {
+  const [scopesConfig, faqs, cms] = await Promise.all([
+    getScopesAndEstimator(),
+    getFaqsContent(),
+    getHomepageContent(),
+  ])
+
   const serviceSchema = {
     "@context": "https://schema.org",
     "@type": "Service",
@@ -60,7 +73,6 @@ export default function ServicesPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(serviceSchema) }}
       />
-      {/* Subtle Midnight Purple Ambient Depth (Zero Heavy GPU Canvas) */}
       <div
         className="fixed inset-0 pointer-events-none z-0"
         style={{
@@ -69,10 +81,10 @@ export default function ServicesPage() {
         }}
         aria-hidden="true"
       />
-      <ViewportHUD totalSections={9} />
+      <ViewportHUD totalSections={10} />
       <Navbar />
-      <ServicesArchitecture />
-      <Footer />
+      <ServicesArchitecture scopesConfig={scopesConfig} faqs={faqs.services} />
+      <Footer content={cms.footer} />
     </main>
   )
 }

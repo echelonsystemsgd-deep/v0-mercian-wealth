@@ -3,7 +3,10 @@ import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { ContactDispatch } from "@/components/subpages/contact-dispatch"
+import { getHomepageContent } from "@/lib/cms"
 import { SITE_COPY } from "@/lib/site-copy"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.contact.title,
@@ -29,7 +32,9 @@ export const metadata: Metadata = {
   },
 }
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const cms = await getHomepageContent()
+
   const contactSchema = {
     "@context": "https://schema.org",
     "@type": "ContactPage",
@@ -41,8 +46,8 @@ export default function ContactPage() {
       "@id": "https://mercianwealth.com/#organization",
       name: "Mercian Wealth",
       url: "https://mercianwealth.com",
-      telephone: "+447851055929",
-      email: "info@mercianwealth.com",
+      telephone: cms.footer.phone,
+      email: cms.footer.email,
       image: "https://mercianwealth.com/NewLogo.png",
     },
   }
@@ -63,8 +68,8 @@ export default function ContactPage() {
       />
       <ViewportHUD totalSections={1} />
       <Navbar />
-      <ContactDispatch />
-      <Footer />
+      <ContactDispatch contactInfo={cms.footer} />
+      <Footer content={cms.footer} />
     </main>
   )
 }
