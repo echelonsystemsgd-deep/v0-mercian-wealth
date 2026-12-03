@@ -21,7 +21,7 @@ import {
 } from "@/lib/cms"
 import type { Metadata } from "next"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: "Bespoke Software, Websites & Automation — Mercian Wealth",

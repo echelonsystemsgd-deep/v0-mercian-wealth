@@ -10,7 +10,7 @@ import {
 } from "@/lib/cms"
 import { SITE_COPY } from "@/lib/site-copy"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.services.title,

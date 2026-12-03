@@ -5,7 +5,7 @@ import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { AboutPhilosophy } from "@/components/subpages/about-philosophy"
 import { getFaqsContent, getHomepageContent } from "@/lib/cms"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: "How We Work & Architecture · Mercian Wealth",

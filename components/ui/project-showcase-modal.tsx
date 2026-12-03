@@ -39,6 +39,7 @@ export function ProjectShowcaseModal({ project, onClose }: ProjectShowcaseModalP
 
     const prevOverflow = document.body.style.overflow
     document.body.style.overflow = "hidden"
+    document.body.dataset.modalOpen = "true"
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose()
@@ -47,6 +48,7 @@ export function ProjectShowcaseModal({ project, onClose }: ProjectShowcaseModalP
 
     return () => {
       document.body.style.overflow = prevOverflow
+      delete document.body.dataset.modalOpen
       window.removeEventListener("keydown", onKeyDown)
     }
   }, [project, onClose])

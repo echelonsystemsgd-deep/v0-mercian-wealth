@@ -6,7 +6,7 @@ import { ContactDispatch } from "@/components/subpages/contact-dispatch"
 import { getHomepageContent } from "@/lib/cms"
 import { SITE_COPY } from "@/lib/site-copy"
 
-export const dynamic = "force-dynamic"
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: SITE_COPY.metadata.contact.title,
