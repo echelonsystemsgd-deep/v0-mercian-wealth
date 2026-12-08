@@ -17,8 +17,8 @@ import {
   MessageSquare,
   Trophy,
 } from 'lucide-react'
-import type { Lead } from '@/app/(admin)/admin/leads/page'
-import { getLeadPathway } from '@/app/(admin)/admin/leads/page'
+import type { Lead } from '@/app/(admin)/admin/leads/leads-ledger-client'
+import { getLeadPathway } from '@/app/(admin)/admin/leads/leads-ledger-client'
 import { classifyPhoneNumber, buildWhatsAppOpenerUrl, buildTelUrl } from '@/lib/phone-classifier'
 
 interface OutreachSprintRunnerProps {

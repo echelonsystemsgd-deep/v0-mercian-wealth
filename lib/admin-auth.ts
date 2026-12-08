@@ -22,7 +22,8 @@ export async function requireAdminSession() {
     return { error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) }
   }
 
-  const { data: profile } = await supabase
+  const db = supabaseAdmin || supabase
+  const { data: profile } = await db
     .from("profiles")
     .select("role, is_suspended")
     .eq("id", user.id)
@@ -35,6 +36,6 @@ export async function requireAdminSession() {
 
   return {
     user,
-    db: supabaseAdmin || supabase,
+    db,
   }
 }
