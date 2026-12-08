@@ -40,6 +40,16 @@ export default function AdminMessageDesk() {
   const [sendingMsg, setSendingMsg] = useState(false)
   const [adminUserId, setAdminUserId] = useState<string | null>(null)
   const chatContainerRef = useRef<HTMLDivElement>(null)
+  const adminUserIdRef = useRef<string | null>(null)
+  const selectedProjectIdRef = useRef<string | null>(null)
+
+  useEffect(() => {
+    adminUserIdRef.current = adminUserId
+  }, [adminUserId])
+
+  useEffect(() => {
+    selectedProjectIdRef.current = selectedProjectId
+  }, [selectedProjectId])
 
   // Request notification permissions on mount
   useEffect(() => {
@@ -102,18 +112,12 @@ export default function AdminMessageDesk() {
     window.addEventListener('focus', stopFlash)
   }
 
-  // Get admin user session ID on load
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) setAdminUserId(data.user.id)
-    })
-  }, [supabase])
-
-  // Load initial data
+  // Load admin user, projects, and messages in one parallel batch
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [projRes, msgRes] = await Promise.all([
+        const [userRes, projRes, msgRes] = await Promise.allSettled([
+          supabase.auth.getUser(),
           supabase
             .from('projects')
             .select('id, project_name, client_name, client_id, preview_url, status')
@@ -121,11 +125,18 @@ export default function AdminMessageDesk() {
           supabase
             .from('messages')
             .select('*')
-            .order('created_at', { ascending: true })
+            .order('created_at', { ascending: true }),
         ])
 
-        if (projRes.data) setProjects(projRes.data)
-        if (msgRes.data) setAllMessages(msgRes.data)
+        if (userRes.status === 'fulfilled' && userRes.value.data.user) {
+          setAdminUserId(userRes.value.data.user.id)
+        }
+        if (projRes.status === 'fulfilled' && projRes.value.data) {
+          setProjects(projRes.value.data)
+        }
+        if (msgRes.status === 'fulfilled' && msgRes.value.data) {
+          setAllMessages(msgRes.value.data)
+        }
       } catch (err) {
         console.error('Error fetching messaging data:', err)
         toast.error('Failed to sync workspace parameters.')
@@ -136,25 +147,25 @@ export default function AdminMessageDesk() {
     fetchData()
   }, [supabase])
 
-  // Real-time listener for incoming messages globally
+  // Real-time listener for incoming messages globally (single stable subscription)
   useEffect(() => {
     const channel = supabase
       .channel('admin_global_chat_channel')
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'messages' },
-        (payload) => {
+        (payload: any) => {
           const newMsg = payload.new as Message
-          const isFromOther = newMsg.sender_id !== adminUserId
+          const isFromOther = newMsg.sender_id !== adminUserIdRef.current
 
           if (isFromOther) {
-            if (newMsg.project_id === selectedProjectId) {
+            if (newMsg.project_id === selectedProjectIdRef.current) {
               // Automatically mark as read in DB since the chat is open
               supabase
                 .from('messages')
                 .update({ is_read: true })
                 .eq('id', newMsg.id)
-                .then(({ error }) => {
+                .then(({ error }: { error: any }) => {
                   if (error) console.error('Failed to mark real-time message read:', error)
                 })
               newMsg.is_read = true
@@ -187,7 +198,7 @@ export default function AdminMessageDesk() {
       .on(
         'postgres_changes',
         { event: 'DELETE', schema: 'public', table: 'messages' },
-        (payload) => {
+        (payload: any) => {
           const oldMsg = payload.old as Message
           setAllMessages((prev) => prev.filter((m) => m.id !== oldMsg.id))
         }
@@ -197,7 +208,7 @@ export default function AdminMessageDesk() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [supabase, adminUserId, selectedProjectId])
+  }, [supabase])
 
   // Scroll chat window to bottom
   useEffect(() => {

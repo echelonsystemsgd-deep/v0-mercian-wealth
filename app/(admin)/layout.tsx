@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { AdminSidebar } from '@/components/admin/sidebar'
 import { createClient } from '@/lib/supabase/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 import { NotificationCenter } from '@/components/admin/notification-center'
 import { UserProfileDropdown } from '@/components/dashboard/user-profile-dropdown'
 import { AdminCommandPalette } from '@/components/admin/command-palette'
@@ -19,9 +20,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (!user) redirect('/login?redirect=/admin')
 
-  const { data: profile } = await supabase
+  const db = supabaseAdmin || supabase
+  const { data: profile } = await db
     .from('profiles')
-    .select('role, is_suspended, full_name')
+    .select('role, is_suspended, full_name, avatar_url')
     .eq('id', user.id)
     .maybeSingle()
 
@@ -36,6 +38,16 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     redirect('/unauthorized')
   }
 
+  let resolvedAvatar: string | null = null
+  if (profile?.avatar_url) {
+    if (profile.avatar_url.startsWith('http') || profile.avatar_url.startsWith('data:')) {
+      resolvedAvatar = profile.avatar_url
+    } else {
+      const { data: signedData } = await db.storage.from('avatars').createSignedUrl(profile.avatar_url, 3600)
+      resolvedAvatar = signedData?.signedUrl ?? null
+    }
+  }
+
   const displayName = profile?.full_name || 'Director'
 
   return (
@@ -48,7 +60,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         {/* Zone 2: Navigation */}
-        <AdminSidebar initialProfile={{ full_name: displayName, email: user.email || '' }} />
+        <AdminSidebar
+          initialProfile={{
+            full_name: displayName,
+            email: user.email || '',
+            avatar_url: resolvedAvatar,
+          }}
+        />
 
         {/* Zone 3 & 4 Container */}
         <div className="flex-1 flex flex-col min-w-0 relative z-10 h-dvh">

@@ -143,20 +143,17 @@ export default function BookingsPage() {
 
   const [calendlySynced, setCalendlySynced] = useState(false)
 
-  // Fetch Database Data
+  // Fetch Database Data (parallelized — zero sequential waterfall)
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      // 1. Fetch categories
-      const { data: cats } = await supabase
+      const [catsRes, sessRes, ldsRes, clsRes] = await Promise.allSettled([
+        supabase
           .from('session_categories')
           .select('*')
           .eq('is_active', true)
-          .order('name', { ascending: true })
-      setDbCategories(cats ?? [])
-
-      // 2. Fetch sessions with joins
-      const { data: sess } = await supabase
+          .order('name', { ascending: true }),
+        supabase
           .from('strategy_sessions')
           .select(`
           id, lead_id, client_id, scheduled_at, status, notes, outcomes, category_id,
@@ -164,54 +161,49 @@ export default function BookingsPage() {
           profiles(id, full_name, email),
           session_categories(id, name, slug, duration_minutes, description, color_code, is_active, billing_type)
         `)
-          .order('scheduled_at', { ascending: false })
-      setDbSessions((sess as any) ?? [])
-
-      // 3. Fetch leads for scheduling selectors
-      const { data: lds } = await supabase
+          .order('scheduled_at', { ascending: false }),
+        supabase
           .from('leads')
           .select('id, name, email, business_name')
-          .eq('is_archived', false)
-      setDbLeads(lds ?? [])
-
-      // 4. Fetch clients and users for scheduling selectors
-      const { data: cls } = await supabase
+          .eq('is_archived', false),
+        supabase
           .from('profiles')
           .select('id, full_name, email, role')
           .in('role', ['client', 'user'])
-          .eq('is_suspended', false)
-      setDbClients((cls as any) ?? [])
+          .eq('is_suspended', false),
+      ])
 
-      // 5. Fetch availability rules and automatically sync
-      try {
-        const res = await fetch('/api/availability')
-        const data = await res.json()
-        if (data.success) {
-          setDbAvailability(data.rules ?? [])
-          setCalendlySynced(data.synced ?? false)
-        } else {
-          const { data: avRules } = await supabase
-              .from('availability_rules')
-              .select('*')
-              .order('day_of_week', { ascending: true })
-              .order('start_time', { ascending: true })
-          setDbAvailability(avRules ?? [])
-          setCalendlySynced(false)
+      if (catsRes.status === 'fulfilled') setDbCategories(catsRes.value.data ?? [])
+      if (sessRes.status === 'fulfilled') setDbSessions((sessRes.value.data as any) ?? [])
+      if (ldsRes.status === 'fulfilled') setDbLeads(ldsRes.value.data ?? [])
+      if (clsRes.status === 'fulfilled') setDbClients((clsRes.value.data as any) ?? [])
+
+      // Release main loading spinner immediately after core DB queries complete
+      setLoading(false)
+
+      // Sync availability / external Calendly in the background without blocking UI
+      ;(async () => {
+        try {
+          const res = await fetch('/api/availability')
+          const data = await res.json()
+          if (data.success) {
+            setDbAvailability(data.rules ?? [])
+            setCalendlySynced(data.synced ?? false)
+            return
+          }
+        } catch (e) {
+          console.error('Failed to fetch availability API:', e)
         }
-      } catch (e) {
-        console.error('Failed to fetch availability API:', e)
         const { data: avRules } = await supabase
-            .from('availability_rules')
-            .select('*')
-            .order('day_of_week', { ascending: true })
-            .order('start_time', { ascending: true })
+          .from('availability_rules')
+          .select('*')
+          .order('day_of_week', { ascending: true })
+          .order('start_time', { ascending: true })
         setDbAvailability(avRules ?? [])
         setCalendlySynced(false)
-      }
-
+      })()
     } catch (err: any) {
       triggerToast(`Database fetch error: ${err.message}`)
-    } finally {
       setLoading(false)
     }
   }, [supabase])

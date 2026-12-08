@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -44,7 +44,7 @@ export function AdminCommandPalette() {
   const [searchResults, setSearchResults] = useState<SearchResult[]>([])
   const [searching, setSearching] = useState(false)
   const router = useRouter()
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
 
   // Global hotkey listener (Cmd+K or Ctrl+K)
   useEffect(() => {
@@ -90,7 +90,7 @@ export function AdminCommandPalette() {
         const results: SearchResult[] = []
 
         if (leadsRes.data) {
-          leadsRes.data.forEach((lead) => {
+          leadsRes.data.forEach((lead: any) => {
             results.push({
               id: `lead-${lead.id}`,
               title: lead.business_name || lead.name,
@@ -102,7 +102,7 @@ export function AdminCommandPalette() {
         }
 
         if (projectsRes.data) {
-          projectsRes.data.forEach((proj) => {
+          projectsRes.data.forEach((proj: any) => {
             results.push({
               id: `proj-${proj.id}`,
               title: proj.project_name,
@@ -114,7 +114,7 @@ export function AdminCommandPalette() {
         }
 
         if (clientsRes.data) {
-          clientsRes.data.forEach((client) => {
+          clientsRes.data.forEach((client: any) => {
             results.push({
               id: `client-${client.id}`,
               title: client.full_name || 'Client',
@@ -214,7 +214,7 @@ export function AdminCommandPalette() {
               <span>Start Daily Outreach Sprint</span>
             </CommandItem>
             <CommandItem
-              onSelect={() => handleSelect('/admin/leads?action=new')}
+              onSelect={() => handleSelect('/admin/leads?create=true')}
               className="px-3 py-2 rounded-xl hover:bg-[#141417] text-xs cursor-pointer flex items-center gap-2.5"
             >
               <Plus size={14} className="text-[#DAA640]" />

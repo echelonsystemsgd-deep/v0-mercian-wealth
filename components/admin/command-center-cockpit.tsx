@@ -40,6 +40,8 @@ interface CommandCenterCockpitProps {
   safePayments: any[]
   safeTodaySessions: any[]
   priorityOutreachLeads: any[]
+  recentLeadsPreview?: any[]
+  upcomingBookingsPreview?: any[]
   activeRetainersCount: number
   targetMRR: number
   funnelStages: any[]
@@ -119,7 +121,7 @@ export function CommandCenterCockpit(props: CommandCenterCockpitProps) {
         </div>
 
         <div className="text-[11px] font-mono text-zinc-400 hidden md:flex items-center gap-3">
-          <span>Realized Pipeline: <strong className="text-white font-mono">£{props.totalPipeline}</strong> (Sell Your Stamps UK)</span>
+          <span>Active Pipeline: <strong className="text-white font-mono">£{props.totalPipeline.toLocaleString('en-GB')}</strong></span>
           <span>•</span>
           <span>Target: <strong className="text-[#DAA640] font-mono">£{props.targetMRR.toLocaleString('en-GB')}/mo</strong></span>
         </div>
@@ -153,6 +155,8 @@ export function CommandCenterCockpit(props: CommandCenterCockpitProps) {
             sessionsCount={props.sessionsCount}
             projectsFinancials={props.kpiFinancials}
             recentPayments={props.safePayments}
+            recentLeadsPreview={props.recentLeadsPreview}
+            upcomingBookingsPreview={props.upcomingBookingsPreview}
             onOpenVisionModal={() => setIsVisionModalOpen(true)}
           />
 

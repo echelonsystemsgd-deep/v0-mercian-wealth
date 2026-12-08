@@ -110,17 +110,23 @@ export default function ProjectsPage() {
 
   const fetchProjects = useCallback(async () => {
     setLoading(true)
-    const [{ data: projectData }, { data: clientData }] = await Promise.all([
-      supabase.from('projects')
-        .select('*')
-        .eq('is_archived', showArchived)
-        .order('importance_rank', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase.from('profiles').select('id, full_name, email').eq('role', 'client'),
-    ])
-    setProjects(projectData ?? [])
-    setClients(clientData ?? [])
-    setLoading(false)
+    try {
+      const [projRes, clientRes] = await Promise.allSettled([
+        supabase
+          .from('projects')
+          .select('*')
+          .eq('is_archived', showArchived)
+          .order('importance_rank', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase.from('profiles').select('id, full_name, email').eq('role', 'client'),
+      ])
+      if (projRes.status === 'fulfilled') setProjects(projRes.value.data ?? [])
+      if (clientRes.status === 'fulfilled') setClients(clientRes.value.data ?? [])
+    } catch (err: any) {
+      toast.error(err?.message || 'Failed to load projects.')
+    } finally {
+      setLoading(false)
+    }
   }, [showArchived, supabase])
 
   useEffect(() => { fetchProjects() }, [fetchProjects])

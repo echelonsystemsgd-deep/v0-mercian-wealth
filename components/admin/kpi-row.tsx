@@ -54,6 +54,8 @@ interface AdminKpiRowProps {
   sessionsCount: number | null
   projectsFinancials: ProjectFinancial[] | null
   recentPayments: Payment[] | null
+  recentLeadsPreview?: any[]
+  upcomingBookingsPreview?: any[]
   onOpenVisionModal?: () => void
 }
 
@@ -68,6 +70,8 @@ export function AdminKpiRow({
   sessionsCount,
   projectsFinancials,
   recentPayments,
+  recentLeadsPreview,
+  upcomingBookingsPreview,
   onOpenVisionModal,
 }: AdminKpiRowProps) {
   const [expandedPanel, setExpandedPanel] = useState<'sales' | 'pipeline' | null>(null)
@@ -77,9 +81,32 @@ export function AdminKpiRow({
 
   const handleOpenPreviewModal = async (type: 'leads' | 'projects' | 'bookings' | 'mrr') => {
     setActiveModal(type)
+
+    // Use SSR-preloaded data for 0ms instant open whenever available
+    if (type === 'leads' && recentLeadsPreview) {
+      setModalData(recentLeadsPreview)
+      setModalLoading(false)
+      return
+    }
+    if (type === 'projects' && projectsFinancials) {
+      setModalData(projectsFinancials.slice(0, 5))
+      setModalLoading(false)
+      return
+    }
+    if (type === 'bookings' && upcomingBookingsPreview) {
+      setModalData(upcomingBookingsPreview)
+      setModalLoading(false)
+      return
+    }
+    if (type === 'mrr' && projectsFinancials) {
+      setModalData(projectsFinancials.filter((p) => p.contract_type === 'retainer'))
+      setModalLoading(false)
+      return
+    }
+
     setModalLoading(true)
     setModalData([])
-    
+
     try {
       const supabase = createClient()
       if (type === 'leads') {
@@ -88,7 +115,7 @@ export function AdminKpiRow({
           .select('id, name, business_name, email, created_at, status')
           .eq('is_archived', false)
           .order('created_at', { ascending: false })
-          .limit(3)
+          .limit(5)
         setModalData(data || [])
       } else if (type === 'projects') {
         const { data } = await supabase
@@ -96,7 +123,7 @@ export function AdminKpiRow({
           .select('id, project_name, client_name, status, contract_value')
           .eq('is_archived', false)
           .order('created_at', { ascending: false })
-          .limit(3)
+          .limit(5)
         setModalData(data || [])
       } else if (type === 'bookings') {
         const { data } = await supabase
@@ -104,8 +131,8 @@ export function AdminKpiRow({
           .select('id, scheduled_at, status, leads(name, business_name)')
           .eq('status', 'Scheduled')
           .order('scheduled_at', { ascending: true })
-          .limit(3)
-        
+          .limit(5)
+
         const formatted = (data || []).map((s: any) => ({
           id: s.id,
           scheduled_at: s.scheduled_at,
@@ -565,39 +592,56 @@ export function AdminKpiRow({
                   </div>
                 ) : (
                   <div className="space-y-2.5">
-                    {modalData.map((item) => (
-                      <div
-                        key={item.id}
-                        className="p-3.5 rounded-xl border border-white/10 bg-[#141417] flex flex-col gap-2"
-                      >
-                        <div className="flex items-center justify-between gap-3">
-                          <h4 className="text-xs font-semibold text-white truncate">
-                            {activeModal === 'leads' ? item.name : activeModal === 'projects' ? item.project_name : item.client_name}
-                          </h4>
-                          <span className="inline-flex items-center gap-1 text-[10px] text-zinc-300 font-mono">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#DAA640]" />
-                            {item.status}
-                          </span>
-                        </div>
-                        
-                        <div className="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
-                          <span className="truncate">
-                            {activeModal === 'leads'
-                              ? item.business_name || 'Direct Contact'
-                              : activeModal === 'projects'
-                              ? `Client: ${item.client_name}`
-                              : item.business_name}
-                          </span>
-                          <span className="shrink-0 ml-2">
-                            {activeModal === 'leads'
-                              ? new Date(item.created_at).toLocaleDateString('en-GB')
-                              : activeModal === 'projects'
-                              ? `£${(item.contract_value || 0).toLocaleString('en-GB')}`
-                              : new Date(item.scheduled_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
+                    {modalData.map((item) => {
+                      const itemHref =
+                        activeModal === 'leads'
+                          ? `/admin/leads/${item.id}`
+                          : activeModal === 'projects'
+                          ? `/admin/projects/${item.id}`
+                          : '/admin/bookings'
+                      return (
+                        <Link
+                          key={item.id}
+                          href={itemHref}
+                          onClick={() => setActiveModal(null)}
+                          className="p-3.5 rounded-xl border border-white/10 hover:border-[#DAA640]/40 bg-[#141417] hover:bg-[#19191E] transition-colors flex flex-col gap-2 group"
+                        >
+                          <div className="flex items-center justify-between gap-3">
+                            <h4 className="text-xs font-semibold text-white group-hover:text-[#DAA640] transition-colors truncate flex items-center gap-1.5">
+                              <span className="truncate">
+                                {activeModal === 'leads'
+                                  ? item.business_name || item.name
+                                  : activeModal === 'projects'
+                                  ? item.project_name
+                                  : item.client_name}
+                              </span>
+                              <ArrowUpRight size={11} className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-[#DAA640]" />
+                            </h4>
+                            <span className="inline-flex items-center gap-1 text-[10px] text-zinc-300 font-mono shrink-0">
+                              <span className="w-1.5 h-1.5 rounded-full bg-[#DAA640]" />
+                              {item.status}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between text-[11px] text-zinc-400 font-mono">
+                            <span className="truncate">
+                              {activeModal === 'leads'
+                                ? item.name || item.email || 'Direct Contact'
+                                : activeModal === 'projects'
+                                ? `Client: ${item.client_name}`
+                                : item.business_name}
+                            </span>
+                            <span className="shrink-0 ml-2">
+                              {activeModal === 'leads'
+                                ? new Date(item.created_at).toLocaleDateString('en-GB')
+                                : activeModal === 'projects'
+                                ? `£${(item.contract_value || 0).toLocaleString('en-GB')}`
+                                : new Date(item.scheduled_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                            </span>
+                          </div>
+                        </Link>
+                      )
+                    })}
                   </div>
                 )}
               </div>

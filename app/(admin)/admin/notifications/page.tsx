@@ -73,39 +73,35 @@ export default function NotificationsPage() {
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      // 1. Fetch notifications with defensive join
-      let notificationsData: any[] = []
-      const { data: primaryData, error: notifErr } = await supabase
-        .from('user_notifications')
-        .select(`
-          id, user_id, title, description, link, is_read, created_at,
-          profiles(full_name, email, role)
-        `)
-        .order('created_at', { ascending: false })
+      const [notifRes, profilesRes] = await Promise.allSettled([
+        supabase
+          .from('user_notifications')
+          .select(`
+            id, user_id, title, description, link, is_read, created_at,
+            profiles(full_name, email, role)
+          `)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('profiles')
+          .select('id, full_name, email, role')
+          .neq('role', 'admin')
+          .eq('is_suspended', false)
+          .order('role', { ascending: true }),
+      ])
 
-      if (notifErr) {
-        // Fallback without join to guarantee UI stability
+      if (notifRes.status === 'fulfilled' && !notifRes.value.error) {
+        setNotifications((notifRes.value.data as any) ?? [])
+      } else {
         const { data: fallbackData } = await supabase
           .from('user_notifications')
           .select('id, user_id, title, description, link, is_read, created_at')
           .order('created_at', { ascending: false })
-        notificationsData = fallbackData ?? []
-      } else {
-        notificationsData = primaryData ?? []
+        setNotifications((fallbackData as any) ?? [])
       }
 
-      setNotifications(notificationsData)
-
-      // 2. Fetch clients & users for dispatch selector
-      const { data: profilesData, error: profErr } = await supabase
-        .from('profiles')
-        .select('id, full_name, email, role')
-        .neq('role', 'admin')
-        .eq('is_suspended', false)
-        .order('role', { ascending: true })
-
-      if (profErr) throw profErr
-      setUsers((profilesData as any) ?? [])
+      if (profilesRes.status === 'fulfilled' && !profilesRes.value.error) {
+        setUsers((profilesRes.value.data as any) ?? [])
+      }
     } catch (err: any) {
       triggerToast(err.message || 'Error fetching records.', 'error')
     } finally {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
 import { motion } from 'framer-motion'
@@ -247,12 +247,24 @@ export function getLeadFollowUpCadence(lead: Lead): FollowUpCadenceState {
 
 type ActionQueue = 'todays_queue' | 'ready_to_whatsapp' | 'due_followup' | 'active_pipeline' | 'needs_review' | 'all'
 
+function isInboundLead(lead: Lead): boolean {
+  const src = (lead.source || '').toLowerCase()
+  return (
+    src === 'website' ||
+    src.includes('contact') ||
+    src.includes('book') ||
+    src.includes('inbound') ||
+    src === 'manual'
+  )
+}
+
 export default function LeadsPage() {
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const { setIsOpen: setInspectorOpen } = useInspector()
+  const hasMountedRef = useRef(false)
 
   const [leads, setLeads] = useState<Lead[]>([])
   const [loading, setLoading] = useState(true)
@@ -263,17 +275,17 @@ export default function LeadsPage() {
   const [activeTab, setActiveTab] = useState<'active' | 'archived' | 'spam'>('active')
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [toast, setToast] = useState<string | null>(null)
-  
-  // Streamlined Action Queue Filter: default to Today's Top 10 A/B Queue
-  const [queueFilter, setQueueFilter] = useState<ActionQueue>('todays_queue')
+
+  // Default to full active CRM view so zero leads are ever hidden unexpectedly
+  const [queueFilter, setQueueFilter] = useState<ActionQueue>('all')
   const [wonDeal, setWonDeal] = useState<{ businessName: string } | null>(null)
 
   // In-Session Retention State: keeps contacted leads visible in view until user refreshes
   const [contactedInSessionIds, setContactedInSessionIds] = useState<Set<string>>(new Set())
 
-  // Direct 1-Click Quick Filter: 'all' | 'new' | 'contacted' | 'pipeline' | 'landlines' | 'needs_review'
-  const [masterStream, setMasterStream] = useState<'all' | 'inbound' | 'strike_list' | 'follow_up' | 'scraper_inbox'>('strike_list')
-  const [quickFilter, setQuickFilter] = useState<'all' | 'new' | 'follow_up' | 'contacted' | 'pipeline' | 'landlines' | 'needs_review'>('all')
+  // Master Stream & Direct 1-Click Quick Filter
+  const [masterStream, setMasterStream] = useState<'all' | 'inbound' | 'strike_list' | 'follow_up' | 'scraper_inbox'>('all')
+  const [quickFilter, setQuickFilter] = useState<'all' | 'inbound' | 'new' | 'follow_up' | 'contacted' | 'pipeline' | 'landlines' | 'needs_review'>('all')
   // Dedicated Follow-Up Cadence Sub-Filter: 'all' | 'due_fu1' | 'due_fu2' | 'cooling_down'
   const [followUpSubFilter, setFollowUpSubFilter] = useState<'all' | 'due_fu1' | 'due_fu2' | 'cooling_down'>('all')
 
@@ -283,12 +295,17 @@ export default function LeadsPage() {
   // Sorting controls: 'created_at' (latest to last) | 'rating' | 'reviews' | 'name' | 'trade'
   const [sortBy, setSortBy] = useState<'created_at' | 'rating' | 'reviews' | 'name' | 'trade'>('created_at')
   const [sortDirection, setSortDirection] = useState<'desc' | 'asc'>('desc')
-  
+
   // Views: 'cards' (Deal Cards Grid), 'table' (Dense Table), 'kanban' (Pipeline Columns)
   const [viewMode, setViewMode] = useState<'cards' | 'table' | 'kanban'>('cards')
 
-  // Pipeline counts
-  const [statusCounts, setStatusCounts] = useState<Record<string, number>>({})
+  // Pipeline counts derived directly from loaded leads (0ms latency, zero extra DB queries)
+  const statusCounts = useMemo(() => {
+    return leads.reduce((acc: Record<string, number>, curr) => {
+      acc[curr.status] = (acc[curr.status] || 0) + 1
+      return acc
+    }, {})
+  }, [leads])
 
   // Dedicated Outreach Cockpit Modal State
   const [outreachLead, setOutreachLead] = useState<Lead | null>(null)
@@ -380,7 +397,6 @@ export default function LeadsPage() {
         .update({ scraped_metadata: updatedMeta })
         .eq('id', leadId)
       if (error) throw error
-      loadFiltersAndCounts()
     } catch (err: any) {
       triggerToast(`Update failed: ${err.message}`)
       fetchLeads()
@@ -409,23 +425,6 @@ export default function LeadsPage() {
     setIsCallingCockpitOpen(true)
     setOutreachLead(lead)
   }
-
-  // Load distinct filters and total counts
-  const loadFiltersAndCounts = useCallback(async () => {
-    const { data: allActiveLeads } = await supabase
-      .from('leads')
-      .select('status, service_interested, source')
-      .eq('is_archived', false)
-      .neq('status', 'Spam')
-
-    if (allActiveLeads) {
-      const counts = allActiveLeads.reduce((acc: Record<string, number>, curr) => {
-        acc[curr.status] = (acc[curr.status] || 0) + 1
-        return acc
-      }, {})
-      setStatusCounts(counts)
-    }
-  }, [supabase])
 
   // OPTIMISTIC Status Update (0ms UI latency) with In-Session Retention option
   const handleUpdateLeadStatus = async (id: string, status: string, retainInCurrentView = false) => {
@@ -478,8 +477,6 @@ export default function LeadsPage() {
           // ignore if table migration pending
         }
       }
-
-      loadFiltersAndCounts()
     } catch (err: any) {
       triggerToast(`Update failed: ${err.message}`)
       fetchLeads()
@@ -525,7 +522,6 @@ export default function LeadsPage() {
         .delete()
         .eq('id', id)
       if (error) throw error
-      loadFiltersAndCounts()
 
       // 2-Way Sync: notify Google Sheets webhook to delete the corresponding row
       if (leadToDelete && (leadToDelete.phone || leadToDelete.business_name)) {
@@ -585,46 +581,50 @@ export default function LeadsPage() {
 
   const fetchLeads = useCallback(async () => {
     setLoading(true)
-    let query = supabase
-      .from('leads')
-      .select('*')
+    try {
+      const params = new URLSearchParams()
+      params.set('tab', activeTab)
+      if (serviceFilter !== 'All') params.set('service', serviceFilter)
+      if (sourceFilter !== 'All') params.set('source', sourceFilter)
+      if (search.trim()) params.set('search', search.trim())
 
-    if (activeTab === 'active') {
-      query = query.eq('is_archived', false).neq('status', 'Spam')
-    } else if (activeTab === 'archived') {
-      query = query.eq('is_archived', true).neq('status', 'Spam')
-    } else if (activeTab === 'spam') {
-      query = query.eq('status', 'Spam')
+      const res = await fetch(`/api/admin/leads?${params.toString()}`, {
+        cache: 'no-store',
+      })
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}))
+        throw new Error(body.error || `Request failed (${res.status})`)
+      }
+      const payload = await res.json()
+      setLeads(payload.leads ?? [])
+    } catch (err: any) {
+      triggerToast(`Fetch error: ${err?.message || 'Unable to load leads'}`)
+    } finally {
+      setLoading(false)
     }
-
-    query = query.order('created_at', { ascending: false })
-
-    // Note: statusFilter is applied client-side in displayedLeads for instant 0ms switching without cache distortion
-    if (serviceFilter !== 'All') {
-      query = query.eq('service_interested', serviceFilter)
-    }
-    if (sourceFilter !== 'All') {
-      query = query.eq('source', sourceFilter)
-    }
-    if (search.trim()) {
-      query = query.or(`name.ilike.%${search}%,email.ilike.%${search}%,business_name.ilike.%${search}%,phone.ilike.%${search}%`)
-    }
-
-    const { data, error } = await query
-    if (error) {
-      triggerToast(`Fetch error: ${error.message}`)
-    } else {
-      setLeads(data ?? [])
-    }
-    await loadFiltersAndCounts()
-    setLoading(false)
-  }, [activeTab, statusFilter, serviceFilter, sourceFilter, search, supabase, loadFiltersAndCounts])
+  }, [activeTab, serviceFilter, sourceFilter, search])
 
   useEffect(() => {
     const statusParam = searchParams.get('status')
     if (statusParam) {
       setStatusFilter([statusParam])
       setQueueFilter('all')
+      setQuickFilter('all')
+      setMasterStream('all')
+    }
+    const queueParam = searchParams.get('queue')
+    if (
+      queueParam &&
+      ['todays_queue', 'ready_to_whatsapp', 'due_followup', 'active_pipeline', 'needs_review', 'all'].includes(queueParam)
+    ) {
+      setQueueFilter(queueParam as ActionQueue)
+      setQuickFilter('all')
+      setStatusFilter([])
+      setMasterStream('all')
+    }
+    if (searchParams.get('create') === 'true' || searchParams.get('action') === 'new') {
+      setLeadForm({ name: '', business_name: '', email: '', phone: '', website: '', service_interested: '', source: 'manual', status: 'New', notes: '' })
+      setShowNewModal(true)
     }
     if (searchParams.get('cockpit') === 'true') {
       setIsCallingCockpitOpen(true)
@@ -633,12 +633,17 @@ export default function LeadsPage() {
 
   useEffect(() => {
     setSelectedIds([])
-  }, [activeTab, search, statusFilter, serviceFilter, sourceFilter, queueFilter])
+  }, [activeTab, search, statusFilter, serviceFilter, sourceFilter, queueFilter, quickFilter, masterStream])
 
   useEffect(() => {
-    const timer = setTimeout(fetchLeads, 300)
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true
+      fetchLeads()
+      return
+    }
+    const timer = setTimeout(fetchLeads, search.trim() ? 220 : 0)
     return () => clearTimeout(timer)
-  }, [fetchLeads])
+  }, [fetchLeads, search])
 
   // Extract clean distinct sub-categories / niches from the loaded dataset
   const availableTrades = useMemo(() => {
@@ -653,6 +658,7 @@ export default function LeadsPage() {
 
   // Queue & Quick Filter Counts Computation
   const filterCounts = useMemo(() => {
+    let inbound = 0
     let freshNew = 0
     let contacted = 0
     let readyToWhatsApp = 0
@@ -667,9 +673,11 @@ export default function LeadsPage() {
     leads.forEach((l) => {
       const phoneInfo = classifyPhoneNumber(l.phone)
       const pathway = getLeadPathway(l)
-
       const cadence = getLeadFollowUpCadence(l)
 
+      if (isInboundLead(l)) {
+        inbound++
+      }
       if (l.status === 'New') {
         freshNew++
         if (phoneInfo.isWhatsAppViable) readyToWhatsApp++
@@ -699,6 +707,7 @@ export default function LeadsPage() {
 
     return {
       total: leads.length,
+      inbound,
       todaysQueue: todaysQueueCount,
       freshNew,
       contacted,
@@ -723,8 +732,10 @@ export default function LeadsPage() {
         list = list.filter((l) => statusFilter.includes(l.status))
       }
 
-      // 1. Direct Quick Filter (New Leads vs Contacted Leads vs Pipeline)
-      if (quickFilter === 'new') {
+      // 1. Direct Quick Filter (Inbound vs New Leads vs Contacted Leads vs Pipeline)
+      if (quickFilter === 'inbound') {
+        list = list.filter((l) => isInboundLead(l))
+      } else if (quickFilter === 'new') {
         list = list.filter((l) => l.status === 'New' || contactedInSessionIds.has(l.id))
       } else if (quickFilter === 'follow_up') {
         list = list.filter((l) => {
@@ -770,7 +781,7 @@ export default function LeadsPage() {
             .slice(0, 10)
         } else if (queueFilter === 'ready_to_whatsapp') {
           list = list.filter((l) => {
-            if (contactedInSessionIds.has(l.id)) return true // Keep visible in active session!
+            if (contactedInSessionIds.has(l.id)) return true
             const phoneInfo = classifyPhoneNumber(l.phone)
             return l.status === 'New' && phoneInfo.isWhatsAppViable
           })
@@ -784,7 +795,7 @@ export default function LeadsPage() {
             return cadence.isDueNow
           })
         } else if (queueFilter === 'active_pipeline') {
-          list = list.filter((l) => ['Call Booked', 'Proposal Sent'].includes(l.status))
+          list = list.filter((l) => ['Call Booked', 'Proposal Sent', 'Won'].includes(l.status))
         } else if (queueFilter === 'needs_review') {
           list = list.filter((l) => {
             const pathway = getLeadPathway(l)
@@ -811,7 +822,7 @@ export default function LeadsPage() {
       if (sortBy === 'created_at') {
         const dateA = new Date(a.created_at).getTime()
         const dateB = new Date(b.created_at).getTime()
-        comparison = dateB - dateA // default: latest (newest) first
+        comparison = dateB - dateA
       } else if (sortBy === 'rating') {
         const ratingA = Number(a.scraped_metadata?.rating || 0)
         const ratingB = Number(b.scraped_metadata?.rating || 0)
@@ -830,20 +841,19 @@ export default function LeadsPage() {
         comparison = tradeA.localeCompare(tradeB)
       }
 
-      // If sortDirection is 'asc', flip the result (Latest to Last -> Oldest first!)
       return sortDirection === 'asc' ? -comparison : comparison
     })
 
     return list
-  }, [leads, queueFilter, quickFilter, followUpSubFilter, tradeFilter, sortBy, sortDirection, activeTab, contactedInSessionIds])
+  }, [leads, statusFilter, queueFilter, quickFilter, followUpSubFilter, tradeFilter, sortBy, sortDirection, activeTab, contactedInSessionIds])
 
   const toggleStatus = (s: string) => {
     setStatusFilter((prev) => {
       const next = prev.includes(s) ? prev.filter((x) => x !== s) : [s]
-      if (next.length > 0) {
-        setQueueFilter('all')
-        setQuickFilter('all')
-      }
+      setQueueFilter('all')
+      setQuickFilter('all')
+      setMasterStream('all')
+      setTradeFilter('All')
       return next
     })
   }
@@ -1018,8 +1028,10 @@ export default function LeadsPage() {
         <button
           onClick={() => {
             setMasterStream('inbound')
-            setQuickFilter('pipeline')
+            setQuickFilter('inbound')
+            setQueueFilter('all')
             setStatusFilter([])
+            setTradeFilter('All')
           }}
           className={`p-3.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${
             masterStream === 'inbound'
@@ -1035,7 +1047,7 @@ export default function LeadsPage() {
             </div>
           </div>
           <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30">
-            {filterCounts.activePipeline}
+            {filterCounts.inbound}
           </span>
         </button>
 
@@ -1043,7 +1055,9 @@ export default function LeadsPage() {
           onClick={() => {
             setMasterStream('strike_list')
             setQuickFilter('new')
-            setStatusFilter(['New'])
+            setQueueFilter('all')
+            setStatusFilter([])
+            setTradeFilter('All')
           }}
           className={`p-3.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${
             masterStream === 'strike_list'
@@ -1066,9 +1080,11 @@ export default function LeadsPage() {
         <button
           onClick={() => {
             setMasterStream('follow_up')
-            setQuickFilter('follow_up')
+            setQuickFilter('contacted')
             setFollowUpSubFilter('all')
-            setStatusFilter(['Contacted'])
+            setQueueFilter('all')
+            setStatusFilter([])
+            setTradeFilter('All')
           }}
           className={`p-3.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${
             masterStream === 'follow_up'
@@ -1080,7 +1096,7 @@ export default function LeadsPage() {
             <span className="text-xl">🔄</span>
             <div>
               <div className="text-xs font-bold text-white">Follow-Up Cadence</div>
-              <div className="text-[10px] text-sky-400 font-mono">Day 1 / 3 / 5 / 7</div>
+              <div className="text-[10px] text-sky-400 font-mono">All Contacted</div>
             </div>
           </div>
           <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">
@@ -1090,12 +1106,16 @@ export default function LeadsPage() {
 
         <button
           onClick={() => {
-            setMasterStream('scraper_inbox')
+            setMasterStream('all')
             setQuickFilter('all')
+            setQueueFilter('all')
             setStatusFilter([])
+            setTradeFilter('All')
+            setServiceFilter('All')
+            setSourceFilter('All')
           }}
           className={`p-3.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${
-            masterStream === 'scraper_inbox'
+            masterStream === 'all' || masterStream === 'scraper_inbox'
               ? 'bg-[#141417] border border-white/30 shadow-md shadow-white/5'
               : 'hover:bg-white/5 border border-transparent text-zinc-400'
           }`}
@@ -1103,8 +1123,8 @@ export default function LeadsPage() {
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📥</span>
             <div>
-              <div className="text-xs font-bold text-white">Scraper Inbox</div>
-              <div className="text-[10px] text-zinc-400 font-mono">Raw Staging Pool</div>
+              <div className="text-xs font-bold text-white">All Leads Pool</div>
+              <div className="text-[10px] text-zinc-400 font-mono">Full Active CRM</div>
             </div>
           </div>
           <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-white/10 text-zinc-300 border border-white/10">
@@ -1255,22 +1275,22 @@ export default function LeadsPage() {
         <div className="space-y-2.5">
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1 touch-pan-x">
             <button
-              onClick={() => { setQuickFilter('all'); setStatusFilter([]); }}
+              onClick={() => { setMasterStream('all'); setQuickFilter('all'); setQueueFilter('all'); setStatusFilter([]); setTradeFilter('All'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
-                quickFilter === 'all' && statusFilter.length === 0
+                quickFilter === 'all' && statusFilter.length === 0 && queueFilter === 'all'
                   ? 'bg-white text-black font-bold shadow-md'
                   : 'bg-[#141417] text-zinc-400 hover:text-white border border-white/10 hover:border-white/20'
               }`}
             >
               <Inbox size={13} />
               <span>All Leads</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'all' ? 'bg-black/15 text-black' : 'bg-white/5 text-zinc-400'}`}>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'all' && statusFilter.length === 0 && queueFilter === 'all' ? 'bg-black/15 text-black' : 'bg-white/5 text-zinc-400'}`}>
                 {filterCounts.total}
               </span>
             </button>
 
             <button
-              onClick={() => { setQuickFilter('new'); setStatusFilter([]); setQueueFilter('all'); }}
+              onClick={() => { setMasterStream('strike_list'); setQuickFilter('new'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'new'
                   ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/20'
@@ -1285,7 +1305,7 @@ export default function LeadsPage() {
             </button>
 
             <button
-              onClick={() => { setQuickFilter('follow_up'); setFollowUpSubFilter('due_fu1'); setStatusFilter([]); setQueueFilter('all'); }}
+              onClick={() => { setMasterStream('follow_up'); setQuickFilter('follow_up'); setFollowUpSubFilter('all'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'follow_up'
                   ? 'bg-amber-400 text-black font-bold shadow-md shadow-amber-400/20'
@@ -1300,7 +1320,7 @@ export default function LeadsPage() {
             </button>
 
             <button
-              onClick={() => { setQuickFilter('contacted'); setStatusFilter([]); setQueueFilter('all'); }}
+              onClick={() => { setMasterStream('follow_up'); setQuickFilter('contacted'); setFollowUpSubFilter('all'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'contacted'
                   ? 'bg-amber-500 text-black font-bold shadow-md shadow-amber-500/20'
@@ -1315,7 +1335,7 @@ export default function LeadsPage() {
             </button>
 
             <button
-              onClick={() => { setQuickFilter('pipeline'); setStatusFilter([]); setQueueFilter('all'); }}
+              onClick={() => { setMasterStream('all'); setQuickFilter('pipeline'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'pipeline'
                   ? 'bg-emerald-400 text-black font-bold shadow-md shadow-emerald-400/20'
@@ -1330,7 +1350,7 @@ export default function LeadsPage() {
             </button>
 
             <button
-              onClick={() => { setQuickFilter('landlines'); setStatusFilter([]); setQueueFilter('all'); }}
+              onClick={() => { setMasterStream('all'); setQuickFilter('landlines'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'landlines'
                   ? 'bg-sky-400 text-black font-bold shadow-md shadow-sky-400/20'
@@ -1367,7 +1387,7 @@ export default function LeadsPage() {
                   id: 'due_followup',
                   label: 'Due Follow-Up',
                   icon: Clock,
-                  count: filterCounts.dueFollowUpNow > 0 ? `${filterCounts.dueFollowUpNow} Due` : filterCounts.contacted,
+                  count: filterCounts.dueFollowUpNow,
                   highlight: filterCounts.dueFollowUpNow > 0,
                 },
                 {
@@ -1400,8 +1420,9 @@ export default function LeadsPage() {
                     onClick={() => {
                       setQueueFilter(q.id as ActionQueue)
                       if (q.id === 'due_followup') {
-                        setFollowUpSubFilter('due_fu1')
+                        setFollowUpSubFilter('all')
                       }
+                      setMasterStream('all')
                       setQuickFilter('all')
                       setStatusFilter([])
                     }}
@@ -1447,9 +1468,13 @@ export default function LeadsPage() {
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
-                    onClick={() => setFollowUpSubFilter('all')}
+                    onClick={() => {
+                      setQuickFilter('contacted')
+                      setFollowUpSubFilter('all')
+                      setQueueFilter('all')
+                    }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer ${
-                      followUpSubFilter === 'all'
+                      quickFilter === 'contacted' && followUpSubFilter === 'all'
                         ? 'bg-amber-400 text-black font-bold shadow-sm'
                         : 'bg-[#141417] text-zinc-400 hover:text-white border border-white/10'
                     }`}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo } from 'react'
 import { Bell, Inbox, Calendar, Check, Trash2, UserPlus, Sparkles, MessageSquare } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import Link from 'next/link'
@@ -18,7 +18,7 @@ type NotificationItem = {
 }
 
 export function NotificationCenter() {
-  const supabase = createClient()
+  const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
   const [notifications, setNotifications] = useState<NotificationItem[]>([])
   const [isOpen, setIsOpen] = useState(false)
@@ -57,7 +57,7 @@ export function NotificationCenter() {
         return
       }
 
-      const mapped: NotificationItem[] = (data ?? []).map((n) => {
+      const mapped: NotificationItem[] = (data ?? []).map((n: any) => {
         let type: 'lead' | 'booking' | 'message' = 'message'
         if (n.link?.includes('/leads/')) type = 'lead'
         else if (n.link?.includes('/bookings')) type = 'booking'
@@ -82,7 +82,7 @@ export function NotificationCenter() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'user_notifications' },
-        async (payload) => {
+        async (payload: any) => {
           const { data: { user } } = await supabase.auth.getUser()
           if (!user) return
 
@@ -190,9 +190,9 @@ export function NotificationCenter() {
 
       {/* Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-[#130D24] rounded-2xl border border-gold/20 overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.8)] z-50 text-sm animate-fade-in">
+        <div className="absolute right-0 mt-3 w-80 sm:w-96 bg-[#0B0B0D] rounded-2xl border border-[#DAA640]/25 overflow-hidden shadow-[0_8px_40px_rgba(0,0,0,0.85)] z-50 text-sm animate-fade-in">
           {/* Header */}
-          <div className="px-5 py-3.5 bg-[#1C1430] border-b border-gold/15 flex items-center justify-between">
+          <div className="px-5 py-3.5 bg-[#121216] border-b border-white/10 flex items-center justify-between">
             <span className="font-serif font-bold text-foreground flex items-center gap-2 text-sm">
               <Sparkles size={13} className="text-gold" /> Notification Centre
             </span>

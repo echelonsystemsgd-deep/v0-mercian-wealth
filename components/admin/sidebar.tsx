@@ -83,6 +83,7 @@ interface AdminSidebarProps {
   initialProfile?: {
     full_name: string
     email: string
+    avatar_url?: string | null
   }
 }
 
@@ -126,7 +127,9 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
     window.location.href = '/login'
   }
 
+  // Only fetch client-side if server layout did not hydrate initialProfile
   useEffect(() => {
+    if (initialProfile) return
     const loadProfile = async () => {
       const supabaseClient = createClient()
       const { data: { user } } = await supabaseClient.auth.getUser()
@@ -136,7 +139,7 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
           .select('full_name, avatar_url')
           .eq('id', user.id)
           .maybeSingle()
-        
+
         let resolvedAvatar = null
         if (data?.avatar_url) {
           if (data.avatar_url.startsWith('http') || data.avatar_url.startsWith('data:')) {
@@ -155,7 +158,7 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
       }
     }
     loadProfile()
-  }, [])
+  }, [initialProfile])
 
   // Close sidebar on navigation change on mobile
   const handleLinkClick = () => {

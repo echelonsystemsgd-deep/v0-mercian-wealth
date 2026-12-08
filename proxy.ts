@@ -67,10 +67,12 @@ export async function proxy(request: NextRequest) {
       loginUrl.searchParams.set('redirect', `${pathname}${search}`)
       return NextResponse.redirect(loginUrl)
     }
-    const profile = await getUserProfile()
-    const isAdmin = profile?.role === 'admin' || isAdminEmail
-    if (!isAdmin || profile?.is_suspended) {
-      return NextResponse.redirect(new URL('/unauthorized', request.url))
+    if (!isAdminEmail) {
+      const profile = await getUserProfile()
+      const isAdmin = profile?.role === 'admin'
+      if (!isAdmin || profile?.is_suspended) {
+        return NextResponse.redirect(new URL('/unauthorized', request.url))
+      }
     }
   }
 

@@ -82,39 +82,31 @@ export default function AdminQuotesPage() {
   const [editingCatalogItem, setEditingCatalogItem] = useState<CatalogItem | null>(null)
   const [editPrice, setEditPrice] = useState('')
 
-  // Fetch initial data
+  // Fetch initial data in parallel (4 sequential waterfalls → 1 round-trip)
   const fetchData = useCallback(async () => {
     setLoading(true)
     try {
-      // 1. Quotes
-      const resQuotes = await fetch('/api/admin/quotes')
-      if (resQuotes.ok) {
-        const data = await resQuotes.json()
-        setQuotes(data.quotes || [])
+      const [quotesRes, invoicesRes, catalogRes, profilesRes] = await Promise.allSettled([
+        fetch('/api/admin/quotes', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/admin/invoices', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+        fetch('/api/admin/catalog', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)),
+        supabase
+          .from('profiles')
+          .select('id, full_name, company_name, email, phone_number')
+          .order('full_name', { ascending: true }),
+      ])
+
+      if (quotesRes.status === 'fulfilled' && quotesRes.value) {
+        setQuotes(quotesRes.value.quotes || [])
       }
-
-      // 2. Invoices
-      const resInvoices = await fetch('/api/admin/invoices')
-      if (resInvoices.ok) {
-        const data = await resInvoices.json()
-        setInvoices(data.invoices || [])
+      if (invoicesRes.status === 'fulfilled' && invoicesRes.value) {
+        setInvoices(invoicesRes.value.invoices || [])
       }
-
-      // 3. Catalog
-      const resCatalog = await fetch('/api/admin/catalog')
-      if (resCatalog.ok) {
-        const data = await resCatalog.json()
-        setCatalog(data.items || [])
+      if (catalogRes.status === 'fulfilled' && catalogRes.value) {
+        setCatalog(catalogRes.value.items || [])
       }
-
-      // 4. Clients from profiles table
-      const { data: clientProfiles } = await supabase
-        .from('profiles')
-        .select('id, full_name, company_name, email, phone_number')
-        .order('full_name', { ascending: true })
-
-      if (clientProfiles) {
-        setClients(clientProfiles)
+      if (profilesRes.status === 'fulfilled' && profilesRes.value.data) {
+        setClients(profilesRes.value.data)
       }
     } catch (err: any) {
       toast.error('Failed to load pricing suite data: ' + err.message)

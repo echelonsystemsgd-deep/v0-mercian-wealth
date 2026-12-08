@@ -93,9 +93,9 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="bg-[#0a0614] rounded-2xl border border-white/10 p-8 space-y-6 shadow-2xl">
+    <div className="bg-[#0B0B0D] rounded-2xl border border-white/10 p-8 space-y-6 shadow-2xl">
       {/* Portal Tab Switcher */}
-      <div className="grid grid-cols-2 gap-1.5 bg-[#130a24] p-1 rounded-xl border border-white/10 font-mono text-xs uppercase tracking-wider">
+      <div className="grid grid-cols-2 gap-1.5 bg-[#141417] p-1 rounded-xl border border-white/10 font-mono text-xs uppercase tracking-wider">
         <button
           type="button"
           onClick={() => {
@@ -151,7 +151,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={loginType === 'client' ? 'you@example.com' : 'admin@mercianwealth.com'}
-            className="w-full bg-[#130a24] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
+            className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
           />
         </div>
 
@@ -169,7 +169,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full bg-[#130a24] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
+              className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
             />
             <button
               type="button"

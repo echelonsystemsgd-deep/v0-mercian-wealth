@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
 import { CommandCenterCockpit } from '@/components/admin/command-center-cockpit'
 import { calculateWealthMilestone } from '@/lib/wealth-milestones'
 
@@ -9,41 +10,110 @@ export default async function AdminDashboardPage() {
   const supabase = await createClient()
   const { data: { user: adminUser } } = await supabase.auth.getUser()
   const adminId = adminUser?.id
+  const db = supabaseAdmin || supabase
 
-  // ── DB Queries (all server-side, dynamic real-time) ──────────────────────────
+  const now = new Date()
+  const fortyEightHoursAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString()
+  const oneHourFromNow = new Date(now.getTime() + 60 * 60 * 1000).toISOString()
+  const todayStart = new Date(now)
+  todayStart.setHours(0, 0, 0, 0)
+  const todayEnd = new Date(now)
+  todayEnd.setHours(23, 59, 59, 999)
 
-  // Active leads count (aligned identically with /admin/leads)
-  const { count: leadsCount } = await supabase
-    .from('leads')
-    .select('*', { count: 'exact', head: true })
-    .eq('is_archived', false)
-    .neq('status', 'Spam')
+  // ── Parallel DB Batch (replaces 13 sequential queries with 1 round-trip) ────
+  const [
+    funnelLeadsRes,
+    sessionsRes,
+    projectsRes,
+    recentLogsRes,
+    recentPaymentsRes,
+    clientMessagesRes,
+    actionRequestsRes,
+    todaySessionsRes,
+    rawFreshLeadsRes,
+    recentLeadsPreviewRes,
+  ] = await Promise.allSettled([
+    db
+      .from('leads')
+      .select('status, created_at')
+      .eq('is_archived', false)
+      .neq('status', 'Spam'),
+    db
+      .from('strategy_sessions')
+      .select('id, scheduled_at, status, leads(name, business_name)')
+      .eq('status', 'Scheduled')
+      .order('scheduled_at', { ascending: true }),
+    db
+      .from('projects')
+      .select('id, project_name, client_name, client_id, status, updated_at, amount_paid, contract_value, contract_type, retainer_amount, one_time_fee, rev_share_percentage')
+      .eq('is_archived', false)
+      .order('updated_at', { ascending: false }),
+    db
+      .from('activity_logs')
+      .select('id, action_type, target_table, created_at, profiles(full_name, role)')
+      .order('created_at', { ascending: false })
+      .limit(20),
+    db
+      .from('payments')
+      .select('id, amount, notes, status, created_at, projects(project_name)')
+      .order('created_at', { ascending: false })
+      .limit(10),
+    adminId
+      ? db.from('messages').select('id, project_id, sender_id, created_at').neq('sender_id', adminId).eq('is_read', false)
+      : db.from('messages').select('id, project_id, sender_id, created_at').eq('is_read', false),
+    db
+      .from('project_action_requests')
+      .select('id, project_id, title, description, status, client_response, submitted_at, created_at')
+      .in('status', ['pending', 'submitted']),
+    db
+      .from('strategy_sessions')
+      .select('id, scheduled_at, leads(name)')
+      .eq('status', 'Scheduled')
+      .gte('scheduled_at', todayStart.toISOString())
+      .lte('scheduled_at', todayEnd.toISOString())
+      .order('scheduled_at', { ascending: true }),
+    db
+      .from('leads')
+      .select('id, name, business_name, phone, website, local_business_niche, status, scraped_metadata')
+      .eq('status', 'New')
+      .eq('is_archived', false)
+      .order('created_at', { ascending: false })
+      .limit(30),
+    db
+      .from('leads')
+      .select('id, name, business_name, email, created_at, status')
+      .eq('is_archived', false)
+      .neq('status', 'Spam')
+      .order('created_at', { ascending: false })
+      .limit(5),
+  ])
 
-  const { count: sessionsCount } = await supabase
-    .from('strategy_sessions')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'Scheduled')
+  const funnelLeads = funnelLeadsRes.status === 'fulfilled' ? (funnelLeadsRes.value.data || []) : []
+  const allScheduledSessions = sessionsRes.status === 'fulfilled' ? (sessionsRes.value.data || []) : []
+  const projectsFinancials = projectsRes.status === 'fulfilled' ? (projectsRes.value.data || []) : []
+  const recentLogs = recentLogsRes.status === 'fulfilled' ? (recentLogsRes.value.data || []) : []
+  const recentPayments = recentPaymentsRes.status === 'fulfilled' ? (recentPaymentsRes.value.data || []) : []
+  const clientMessages = clientMessagesRes.status === 'fulfilled' ? (clientMessagesRes.value.data || []) : []
+  const activeActionRequests = actionRequestsRes.status === 'fulfilled' ? (actionRequestsRes.value.data || []) : []
+  const todaySessions = todaySessionsRes.status === 'fulfilled' ? (todaySessionsRes.value.data || []) : []
+  const rawFreshLeads = rawFreshLeadsRes.status === 'fulfilled' ? (rawFreshLeadsRes.value.data || []) : []
+  const recentLeadsPreview = recentLeadsPreviewRes.status === 'fulfilled' ? (recentLeadsPreviewRes.value.data || []) : []
 
-  // Lead stages for conversion funnel
-  const { data: funnelLeads } = await supabase
-    .from('leads')
-    .select('status')
-    .eq('is_archived', false)
-    .neq('status', 'Spam')
+  // Derived lead & session counts (eliminates 3 extra DB count round-trips)
+  const leadsCount = funnelLeads.length
+  const sessionsCount = allScheduledSessions.length
+  const freshLeadsCount = funnelLeads.filter((l) => l.status === 'New').length
+  const contactedCount = funnelLeads.filter((l) => l.status === 'Contacted').length
+  const bookedCount = sessionsCount
+  const proposalCount = funnelLeads.filter((l) => l.status === 'Proposal Sent').length
+  const coldLeadsCount = funnelLeads.filter(
+    (l) => l.status === 'New' && l.created_at && l.created_at < fortyEightHoursAgo
+  ).length
+  const imminentSessionCount = allScheduledSessions.filter(
+    (s) => s.scheduled_at && s.scheduled_at >= now.toISOString() && s.scheduled_at <= oneHourFromNow
+  ).length
 
-  const freshLeadsCount = funnelLeads?.filter((l) => l.status === 'New').length || (leadsCount ?? 0)
-  const contactedCount = funnelLeads?.filter((l) => l.status === 'Contacted').length || 0
-  const bookedCount = sessionsCount ?? 0
-  const proposalCount = funnelLeads?.filter((l) => l.status === 'Proposal Sent').length || 0
-
-  // Projects: one query covers financials + active projects list
-  const { data: projectsFinancials } = await supabase
-    .from('projects')
-    .select('id, project_name, client_name, client_id, status, updated_at, amount_paid, contract_value, contract_type, retainer_amount, one_time_fee, rev_share_percentage')
-    .eq('is_archived', false)
-    .order('updated_at', { ascending: false })
-
-  const wonCount = funnelLeads?.filter((l) => l.status === 'Won').length || (projectsFinancials?.length ?? 0)
+  const wonCount = funnelLeads.filter((l) => l.status === 'Won').length || projectsFinancials.length
   const totalOutreachPipeline = Math.max(freshLeadsCount + contactedCount + bookedCount + proposalCount + wonCount, 1)
 
   const funnelStages = [
@@ -54,39 +124,31 @@ export default async function AdminDashboardPage() {
     { label: 'Won Client Deals', shortLabel: 'Won', count: wonCount, color: '#10B981' },
   ]
 
-  // Financials derived from a single projects query (true transactional data)
-  const totalSales = projectsFinancials?.reduce((sum, p) => sum + (Number(p.amount_paid) || 0), 0) || 0
-  const totalPipeline = projectsFinancials?.reduce((sum, p) => {
+  // Financials derived from the single projects query
+  const totalSales = projectsFinancials.reduce((sum, p) => sum + (Number(p.amount_paid) || 0), 0)
+  const totalPipeline = projectsFinancials.reduce((sum, p) => {
     const projectedValue = p.contract_value && Number(p.contract_value) > 0
       ? Number(p.contract_value)
       : (Number(p.one_time_fee) || 0)
     return sum + (projectedValue - (Number(p.amount_paid) || 0))
-  }, 0) || 0
-  const totalContractValue = projectsFinancials?.reduce((sum, p) => sum + ((p.contract_value && Number(p.contract_value) > 0) ? Number(p.contract_value) : (Number(p.one_time_fee) || 0)), 0) || 0
-  const projectedMRR = projectsFinancials?.reduce((sum, p) => sum + (p.contract_type === 'retainer' ? (Number(p.retainer_amount) || 0) : 0), 0) || 0
-  // Project count derived — no separate query needed
-  const projectsCount = projectsFinancials?.length ?? 0
+  }, 0)
+  const totalContractValue = projectsFinancials.reduce(
+    (sum, p) => sum + ((p.contract_value && Number(p.contract_value) > 0) ? Number(p.contract_value) : (Number(p.one_time_fee) || 0)),
+    0
+  )
+  const projectedMRR = projectsFinancials.reduce(
+    (sum, p) => sum + (p.contract_type === 'retainer' ? (Number(p.retainer_amount) || 0) : 0),
+    0
+  )
+  const projectsCount = projectsFinancials.length
 
-  // Activity + payments
-  const { data: recentLogs } = await supabase
-    .from('activity_logs')
-    .select('id, action_type, target_table, created_at, profiles(full_name, role)')
-    .order('created_at', { ascending: false })
-    .limit(20)
-
-  const { data: recentPayments } = await supabase
-    .from('payments')
-    .select('id, amount, notes, status, created_at, projects(project_name)')
-    .order('created_at', { ascending: false })
-    .limit(10)
-
-  // Client avatars (batch fetch by client_id)
-  const clientIds = (projectsFinancials || [])
+  // Client avatars (batch fetch by client_id only if needed)
+  const clientIds = projectsFinancials
     .map((p) => p.client_id)
     .filter((id): id is string => !!id)
 
   const { data: clientProfiles } = clientIds.length > 0
-    ? await supabase.from('profiles').select('id, avatar_url').in('id', clientIds)
+    ? await db.from('profiles').select('id, avatar_url').in('id', clientIds)
     : { data: [] }
 
   const clientAvatarMap: Record<string, string | null> = {}
@@ -94,58 +156,7 @@ export default async function AdminDashboardPage() {
     clientAvatarMap[cp.id] = cp.avatar_url || null
   }
 
-  // Client messages (exclude admin's own and already read ones)
-  const { data: clientMessages } = adminId
-    ? await supabase.from('messages').select('id, project_id, sender_id, created_at').neq('sender_id', adminId).eq('is_read', false)
-    : await supabase.from('messages').select('id, project_id, sender_id, created_at').eq('is_read', false)
-
-  // Active action requests (pending + submitted)
-  const { data: activeActionRequests } = await supabase
-    .from('project_action_requests')
-    .select('id, project_id, title, description, status, client_response, submitted_at, created_at')
-    .in('status', ['pending', 'submitted'])
-
-  // Cold leads (New status, 48h+ old)
-  const fortyEightHoursAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
-  const { count: coldLeadsCount } = await supabase
-    .from('leads')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'New')
-    .eq('is_archived', false)
-    .lt('created_at', fortyEightHoursAgo)
-
-  // Today's sessions
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
-  const todayEnd = new Date()
-  todayEnd.setHours(23, 59, 59, 999)
-
-  const { data: todaySessions } = await supabase
-    .from('strategy_sessions')
-    .select('id, scheduled_at, leads(name)')
-    .eq('status', 'Scheduled')
-    .gte('scheduled_at', todayStart.toISOString())
-    .lte('scheduled_at', todayEnd.toISOString())
-    .order('scheduled_at', { ascending: true })
-
-  // Imminent sessions (next 60 min) — for alert banner only
-  const { count: imminentSessionCount } = await supabase
-    .from('strategy_sessions')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'Scheduled')
-    .gte('scheduled_at', new Date().toISOString())
-    .lte('scheduled_at', new Date(Date.now() + 60 * 60 * 1000).toISOString())
-
-  // Priority fresh leads for Today's Outreach Sprint (Prioritize verified mobile leads)
-  const { data: rawFreshLeads } = await supabase
-    .from('leads')
-    .select('id, name, business_name, phone, website, local_business_niche, status, scraped_metadata')
-    .eq('status', 'New')
-    .eq('is_archived', false)
-    .order('created_at', { ascending: false })
-    .limit(30)
-
-  const priorityOutreachLeads = (rawFreshLeads || [])
+  const priorityOutreachLeads = rawFreshLeads
     .sort((a, b) => {
       const aClean = (a.phone || '').replace(/[^0-9]/g, '')
       const bClean = (b.phone || '').replace(/[^0-9]/g, '')
@@ -156,12 +167,23 @@ export default async function AdminDashboardPage() {
     })
     .slice(0, 4)
 
+  const upcomingBookingsPreview = allScheduledSessions.slice(0, 5).map((s: any) => {
+    const leadInfo = Array.isArray(s.leads) ? s.leads[0] : s.leads
+    return {
+      id: s.id,
+      scheduled_at: s.scheduled_at,
+      status: s.status,
+      client_name: leadInfo?.name || 'Partner',
+      business_name: leadInfo?.business_name || 'Direct Mandate',
+    }
+  })
+
   // ── Derived Data (single pass over messages) ──────────────────────────────
 
   const unreadByProject: Record<string, number> = {}
   const lastMessageByProject: Record<string, string> = {}
 
-  for (const msg of clientMessages || []) {
+  for (const msg of clientMessages) {
     unreadByProject[msg.project_id] = (unreadByProject[msg.project_id] || 0) + 1
     if (!lastMessageByProject[msg.project_id] || msg.created_at < lastMessageByProject[msg.project_id]) {
       lastMessageByProject[msg.project_id] = msg.created_at
@@ -170,7 +192,7 @@ export default async function AdminDashboardPage() {
 
   // Group action requests by project
   const requestsByProject: Record<string, any[]> = {}
-  for (const req of activeActionRequests || []) {
+  for (const req of activeActionRequests) {
     if (!requestsByProject[req.project_id]) {
       requestsByProject[req.project_id] = []
     }
@@ -178,7 +200,7 @@ export default async function AdminDashboardPage() {
   }
 
   // Build client health cards from the single projects query
-  const clientHealthData = (projectsFinancials || []).map((project) => {
+  const clientHealthData = projectsFinancials.map((project) => {
     const unreadCount = unreadByProject[project.id] || 0
     const lastMsgDate = lastMessageByProject[project.id]
     const daysSinceLastMessage = lastMsgDate
@@ -202,46 +224,45 @@ export default async function AdminDashboardPage() {
   })
 
   // Totals for alert banner + attention panel
-  // We count only submitted actions (admin needs to review) for admin alerts
   const totalUnreadMessages = Object.values(unreadByProject).reduce((a, b) => a + b, 0)
-  const totalSubmittedActionRequests = (activeActionRequests || []).filter((req) => req.status === 'submitted').length
-  const hasAlerts = totalUnreadMessages > 0 || totalSubmittedActionRequests > 0 || (coldLeadsCount ?? 0) > 0 || (imminentSessionCount ?? 0) > 0
+  const totalSubmittedActionRequests = activeActionRequests.filter((req) => req.status === 'submitted').length
+  const hasAlerts = totalUnreadMessages > 0 || totalSubmittedActionRequests > 0 || coldLeadsCount > 0 || imminentSessionCount > 0
 
   // Normalise today sessions type (Supabase may return leads as array)
   type TodaySession = { id: string; scheduled_at: string; leads: { name: string } | null }
-  const safeTodaySessions: TodaySession[] = (todaySessions || []).map((s) => ({
+  const safeTodaySessions: TodaySession[] = todaySessions.map((s) => ({
     id: s.id,
     scheduled_at: s.scheduled_at,
     leads: Array.isArray(s.leads) ? (s.leads[0] || null) : (s.leads as { name: string } | null),
   }))
 
   // KPI row financials need the original shape (including contract details)
-  const kpiFinancials = (projectsFinancials || []).map(({ id, project_name, client_name, status, amount_paid, contract_value, contract_type, retainer_amount, one_time_fee, rev_share_percentage }) => ({
+  const kpiFinancials = projectsFinancials.map(({ id, project_name, client_name, status, amount_paid, contract_value, contract_type, retainer_amount, one_time_fee, rev_share_percentage }) => ({
     id, project_name, client_name, status, amount_paid, contract_value, contract_type, retainer_amount, one_time_fee, rev_share_percentage,
   }))
 
   // Normalise recent payments type (projects relation might return array)
-  const safePayments = (recentPayments || []).map((p) => ({
+  const safePayments = recentPayments.map((p) => ({
     id: p.id,
     amount: p.amount,
     notes: p.notes,
     status: p.status,
     created_at: p.created_at,
-    projects: Array.isArray(p.projects) 
-      ? (p.projects[0] || null) 
+    projects: Array.isArray(p.projects)
+      ? (p.projects[0] || null)
       : (p.projects as { project_name: string } | null),
   }))
 
-  const activeRetainersCount = projectsFinancials?.filter((p) => p.contract_type === 'retainer').length || 0
-  const milestone = calculateWealthMilestone(new Date(), totalSales, totalPipeline)
+  const activeRetainersCount = projectsFinancials.filter((p) => p.contract_type === 'retainer').length
+  const milestone = calculateWealthMilestone(now, totalSales, totalPipeline)
 
   return (
     <CommandCenterCockpit
       hasAlerts={hasAlerts}
       totalUnreadMessages={totalUnreadMessages}
       totalSubmittedActionRequests={totalSubmittedActionRequests}
-      coldLeadsCount={coldLeadsCount ?? 0}
-      imminentSessionCount={imminentSessionCount ?? 0}
+      coldLeadsCount={coldLeadsCount}
+      imminentSessionCount={imminentSessionCount}
       totalSales={totalSales}
       totalPipeline={totalPipeline}
       projectedMRR={projectedMRR}
@@ -252,12 +273,14 @@ export default async function AdminDashboardPage() {
       safePayments={safePayments}
       safeTodaySessions={safeTodaySessions}
       priorityOutreachLeads={priorityOutreachLeads}
+      recentLeadsPreview={recentLeadsPreview}
+      upcomingBookingsPreview={upcomingBookingsPreview}
       activeRetainersCount={activeRetainersCount}
       targetMRR={milestone.currentMonthlyTarget}
       funnelStages={funnelStages}
       clientHealthData={clientHealthData}
       totalContractValue={totalContractValue}
-      recentLogs={recentLogs || []}
+      recentLogs={recentLogs}
     />
   )
 }
