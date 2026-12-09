@@ -160,6 +160,12 @@ node skills/website-audit/scripts/check_accessibility.mjs http://localhost:3000
 
 ## Skill Version & Changelog
 
+### Version 3.0.0 (2026-12-09)
+* **Added Pillar 15 (Anti-Vibecoding, Authentic Domain Craft & Real-Device PWA/WebGL Integrity)** and Extended Taxonomy IDs `135–152`:
+  - Codified concrete detection rules for AI-template tells (`font-mono` misuse on luxury/retail, bracketed `[ 01 / ... ]` counters, decorative `<Sparkles />` eyebrows, em-dash clichés, fake `"Interactive 3D Showcase"` over 2D `<img>`, dead `"Preview Enquiry Form"` stubs, baked-in social photo watermarks contradicting catalog copy, blank WebGL canvases without studio-photo fallbacks, CSP blocking Google Fonts, client-side KPI/chat state desyncs, iOS Safari/PWA carousel zoom-out leaks, floating bottom-bar overlap, and duplicate action buttons in mobile reorder modes).
+  - Added **Real-World Portfolio & Client Benchmark Matrix** across 7 verified live audits: *Niraj Jewellers*, *ChitramTV UK*, *UK Accountancy OS*, *VEYRA 3D Jewellery Studio*, *Amaan Jewellers*, *Bhullar Coach*, and *Mercian Wealth*.
+  - Updated `references/flaw-detection-playbook.md`, `references/mobile-and-ux-ergonomics.md`, and `references/performance-and-cwv.md` with SSR hydration vs client waterfall patterns, WebGL zero-downgrade optimization, and real-iPhone PWA ergonomics.
+
 ### Version 2.0.0 (2026-10-24)
 * **Integrated ADDENDUM v2 (Pillars 9-14 & Master Taxonomy Extension)**:
   - Extended taxonomy items 30 to 134 across Performance, Technical, Mobile, Visual UI, Intake, Content, Trust, UX Flow, A11y, SEO/AEO, Measurement, Compliance, Security Hygiene, and Maintenance.
@@ -493,3 +499,42 @@ Per site: one-page report readable on a phone (verdict and grade, build fingerpr
 - **Check**: For practices listing multiple sectors (e.g. Photographers, Freelancers, Contractors, Limited Companies), can a visitor select their niche and get scoped in 60 seconds?
 - **Flag**:
   - Listing 10+ niche sectors in the footer, but routing all of them to the same generic contact box with zero intake qualification.
+
+---
+
+## O. Pillar 15: Anti-Vibecoding, Authentic Domain Craft & Real-Device Integrity (v3.0.0)
+
+> [!IMPORTANT]
+> **The Anti-Vibecoding Rule**: Modern buyers recognize AI-generated developer templates within 2 seconds. Never confuse "high-tech software studio aesthetic" (where restrained `font-mono` and custom WebGL fit) with "heritage retail / local business" (where monospace labels, bracketed `[ 01 ]` counters, and decorative `<Sparkles />` icons instantly destroy brand credibility).
+
+### Extended Taxonomy (IDs 135–152; Verified Across 7 Live Audits)
+- `135 AV-MONO-MISUSE`: Gratuitous `font-mono` on prices, weights, buttons, or ref codes in luxury/heritage retail or non-technical consumer brands [L3]
+- `136 AV-BRACKET-HUD-CLUTTER`: Bracketed counters (`[ 01 / ... ]`, `FRAME [ 01 / 72 ]`), fake `FPS`/clock HUD readouts, or SaaS jargon (`Vault`, `Inspect Piece`, `SERIES`) on consumer/luxury storefronts [L3]
+- `137 AV-FAKE-3D-SHOWCASE`: Labelling a static 2D `<img>` with CSS hover sheen as `"Interactive 3D Showcase"` (0 `<canvas>` elements), or shipping a `<canvas>` 3D viewer that renders blank with no studio-photo fallback [L4]
+- `138 AV-SPARKLES-EMDASH-CLICHE`: Decorative `<Sparkles />` / `<Zap />` icons stuffed into eyebrows/headings + em-dash (`—`) contrast clichés (`"Solid Gold. Zero Compromise."`) in marketing copy [L2]
+- `139 AV-MEDIA-WATERMARK-CONTRADICTION`: Raw social-media/phone photos with baked-in price/weight text (`0.6g/£110`) contradicting the card's live text (`1.0g / £155 guide`), or cross-contaminated product thumbnails (e.g., dumbbells on Whey Isolate; rings reused on Unboxing cards) [L4]
+- `140 AV-EMPTY-CATALOG-PLACEHOLDER`: Photo-less catalog cards rendering monogram boxes with empty `"Guide price"` footers instead of clean `"Price on Enquiry"` editorial presentation [L3]
+- `141 AV-GRID-ORPHAN-ASYMMETRY`: Odd category counts causing awkward `col-span-2` stretches or single dangling orphan filter pills on desktop (`1440px`) [L2]
+- `142 AV-PREVIEW-FORM-STUB`: Live/client-demo contact form labelled `"Preview Enquiry Form"` displaying `"no data was sent to a server"` instead of a real working intake/booking handler [L4]
+- `143 AV-MIXED-LOCALIZATION`: Mixing UK/US spelling or currency on the same page (`JEWELLERY` + `jewelry` + `$440 USD` alongside `British Standard 925`) [L3]
+- `144 TECH-CSP-FONT-BLOCK`: Strict CSP (`style-src 'self'`) blocking the site's own external `fonts.googleapis.com` stylesheet, forcing system-font fallback [L3]
+- `145 SEO-MULTI-H1-CAROUSEL`: Hero carousel rendering multiple simultaneous `<h1>` tags (one per slide) [L2]
+- `146 MOBILE-IOS-CAROUSEL-ZOOM-LEAK`: Uncontained carousel tracks leaking past `100vw` on real iOS Safari/PWA, zooming the entire page out with black sidebars (fix: `overflow-x: clip` on `html, body` + track wrapper) [L4]
+- `147 MOBILE-HEADER-TOOLBAR-CRUSH`: Multi-button top toolbars squeezing page `<h1>` titles into truncated stubs (`Clie...` / `C...`) at `390px` [L3]
+- `148 MOBILE-FLOATING-NAV-OCCLUSION`: Floating bottom pill nav bars overlapping bottom cards (`Pending signups`) or primary CTAs (`Send to client`) without `pb-[calc(104px+env(safe-area-inset-bottom))]` [L3]
+- `149 MOBILE-DUPLICATE-EXIT-CTA`: Two identical primary-colored `Done` buttons visible simultaneously in mobile edit/reorder modes, or stacked duplicate hero CTAs (`Book a call` shown twice back-to-back) [L3]
+- `150 MOBILE-TOAST-OCCLUSION`: Top-anchored toasts (`y ≈ 90px`) covering header actions (`Copy`), top cards, or persisting over open bottom sheets [L3]
+- `151 APP-STATE-KPI-DESYNC`: Dashboard KPI counts contradicting the visible list directly beneath them (e.g., `Active clients: 1` above 3 listed clients, or `Unread: 1` when all threads say `"No messages yet"`), or `/admin/leads` showing `0` from a failed client fetch while SSR `/admin` shows `179` [L5]
+- `152 APP-EMPTY-PLAN-SEND`: Admin workflow allowing empty deliverables (`0 kcal / 0 exercises`) to trigger a green `"Sent to client!"` success confirmation with zero validation guard [L4]
+
+### Portfolio & Real-World Benchmark Reference Matrix (7 Verified Builds)
+
+| Site / Build | Niche & Archetype | Winning Patterns to Replicate | Verified Defects / Lessons Learned |
+| :--- | :--- | :--- | :--- |
+| **Niraj Jewellers** (`niraj-jewellers.co.uk`) | UK Heritage Fine Jewellery | Warm ivory/antique-gold `0px` sharp geometry, real Hayes atelier photography, transparent repair pricing (`From £35`), sticky mobile `Call / WhatsApp / Directions` dock, `0` `font-mono`. | Consultation form inputs used `text-sm` (`14px`, iOS zoom risk); `33` inline/footer links `<44px`. |
+| **ChitramTV UK** (`chitramtvstreaming.co.uk`) | UK Streaming & Hardware Subscriptions | Domain-native interactive proof widgets (5.5-hour time gap / 14-day catch-up + multi-room toggle), clear GBP tariffs, `text-base sm:text-sm min-h-[48px]` inputs (`0` zoom risk). | CSP blocked `fonts.googleapis.com` (`Plus Jakarta Sans`); hero carousel rendered 3 `<h1>`s; `8px` carousel dot targets. |
+| **UK Accountancy OS** (`uk-accountancy-os-prototype.vercel.app`) | Custom B2B Practice OS | Deep UK statutory authority (Section 24 ITTOIA 2005, CTA 2010, FRS 102/105, MTD Box 1–9) + live Section 24 tax slider simulator. | Over-heavy `font-mono` (`45` nodes), decorative `FPS`/clock HUD overlapping `SEC 02` on mobile, `6px`-tall range slider touch targets. |
+| **VEYRA 3D Studio** (`veyra-premium-3-d-jewellery-e-comme.vercel.app`) | Interactive 3D Luxury Commerce | Crisp macro studio photography, 72-frame scrubbed hero canvas, tactile alloy selector (`Silver / Bronze / Brass`). | `360° 3D Studio` WebGL canvas rendered blank with no fallback; `65` `font-mono` / `[ 01 ]` nodes; overflowing mobile filter pills; `10px` dots; `12px` newsletter input; mixed UK/US currency (`JEWELLERY` + `$440 USD`). |
+| **Amaan Jewellers** (`amaan-jewellers-prototype-nine.vercel.app`) | Sheffield 22ct Gold Jeweller Prototype | Clean midnight navy (`#0B111E`) + champagne gold (`#DFC16B`) + sharp `0px` corners; `0` console errors. | `45+` `font-mono`, fake `"Interactive 3D Showcase"` (2D `<img>` + `<Sparkles />`), baked `"0.6g/£110"` photo contradicting `"1.0g / £155"` card, dead `"Preview Enquiry Form"`, `14px` inputs, orphan `ANKLETS (2)` row. |
+| **Bhullar Coach** (`marcus-reed-coach-og.vercel.app`) | Mobile-First Coaching Web App / PWA | Native mobile bottom sheets, `>=44px` trainer touch targets, replacing mobile HTML5 drag-and-drop with explicit Reorder mode, collapsible desktop rails. | Real-iPhone KPI desync (`2` → `1` above 3 clients), blank Chat thread whose header scrolled off-screen, empty `0 kcal / 0 ex` plan sent, `Clie...` crushed header, iOS carousel zoom-out leak, unrounded `18:29` booking times. |
+| **Mercian Wealth** (`mercianwealth.com`) | Bespoke Software & AI Engineering Studio | Zero-downgrade WebGL (DPR cap `1.35×/1.0×` + zero-burn tab/modal pause), on-demand ISR (`revalidate = 3600`), SSR `initialLeads` hydration (`0ms` load, immune to client fetch failures), parallel `Promise.allSettled` admin queries. | Never leave admin data pages as client-only mount fetches (`0` leads risk vs SSR `179`); always add `app/(admin)/loading.tsx` for instant route transition feedback. |

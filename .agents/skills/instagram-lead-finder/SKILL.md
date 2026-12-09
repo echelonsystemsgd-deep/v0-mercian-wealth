@@ -18,16 +18,26 @@ To scour Instagram and Google for London-based accounting and tax practices, qua
 
 ---
 
-## 2. Qualification Criteria for Accountants
+## 2. Qualification Criteria (Reply-Probability First)
 
-1. **London Location:** Greater London (City, Mayfair, Farringdon, Finchley, Harrow, Woodford, etc.).
-2. **Firm Structure:** Small-to-midsize practice (1–15 staff), partner-led.
-3. **Instagram Presence:** Active business profile sharing tax tips, director advice, or company updates within the last 45 days.
-4. **Website Opportunity Identified:**
-   * Static informational brochure without interactive client intake.
-   * Mobile navigation friction (heavy dropdowns, slow hero loading).
-   * No automated discovery call scheduling (relies on manual email/phone callback).
-5. **Specific Content Hook:** Pinpoints a recent post topic (e.g. R&D tax credits, MTD, corporate restructuring, contractor IR35).
+> [!IMPORTANT]
+> **The Reply-Probability Doctrine (`QUALIFIED PROSPECT ⇄ OUTBOUND → [AI] ATTENTION → LEADS`)**:
+> A qualified prospect is NOT just a business with money and an outdated website ("trapped in the multiverse" with 0% reply probability). A **Qualified Prospect** has a **high verified probability of actually replying**. Score Proof-of-Life BEFORE sending any message, and feed reply outcomes back into the filter weekly.
+
+### The 4 Proof-of-Life Signals (Score 0–4; Require >= 3 to Outreach)
+1. **Alive Right Now (Recency Signal):** Posted on Instagram/LinkedIn, replied to a comment, responded to a Google Review, or launched a Meta Ad within the last **7–14 days**. *(Filters out 80% of dead accounts.)*
+2. **Direct Decision-Maker Access (Zero Gatekeeper):** Founder, partner, or director runs their own Instagram DMs, LinkedIn, or WhatsApp Business directly — not a corporate receptionist wall.
+3. **Active Growth Energy (Wealth Signal):** Actively trying to win clients right now (running ads, posting reels/product drops, hiring, publishing tax tips or bridal collections).
+4. **Visible, Obvious Conversion Friction (Attention Hook):** Sending active attention into a slow mobile site, broken/missing intake flow, contradictory product/pricing media, or manual DM-only booking — giving AI a specific 1-line observation that earns a real reply without sounding spammy.
+
+### Vertical Playbooks (UK `$ WEALTH` Niche)
+- **Accountancy & Tax Practices (London / Berkshire / UK):** Partner-led (1–15 staff), active tax/MTD posts in last 14–45 days; hook on manual intake/onboarding, MTD deadline chasing, or slow mobile enquiry capture (benchmark build: *UK Accountancy OS*).
+- **Luxury Fine Jewellers & Bridal Showrooms (London / Midlands / Yorkshire):** Active 22ct gold / bridal reels or TikTok drops; hook on WhatsApp-only leaks, baked-in social photo watermarks, or missing private showroom viewing capture (benchmark builds: *Niraj Jewellers*, *VEYRA 3D*, *Amaan Jewellers*).
+- **UK Subscription, Clinic & Local Commercial Brands:** Active promos/offers with multi-device or appointment friction (benchmark build: *ChitramTV UK*).
+
+### Two-Lane Acquisition Engine
+- **Lane A (Mid-Tier £500–£5,000 Builds):** Reply-probability filtered AI outbound + tailored friction hooks feeding directly into portfolio inspection → `/book`.
+- **Lane B (High-Value £5,000+ Custom OS & Retainers):** Never cold-pitch high-value owners with generic DMs. Publish genuine value teardowns, mobile UX audits, and real build breakdowns inside founder/industry communities so high-value owners notice authority organically and reach out inbound.
 
 ---
 

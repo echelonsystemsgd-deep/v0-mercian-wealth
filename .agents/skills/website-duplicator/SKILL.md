@@ -106,3 +106,20 @@ node scripts/verify.js --url https://example.com
 - [`scripts/serve.js`](./scripts/serve.js): HTTP server with Range streaming and SPA routing.
 - [`scripts/verify.js`](./scripts/verify.js): Headless test runner testing for zero leaks and render integrity.
 - [`scripts/decode_geometry.js`](./scripts/decode_geometry.js): Draco mesh decoder. Finds the `DRACO` magic bytes and writes a clean `.drc` payload.
+
+---
+
+## 🔥 Production WebGL, 3D & Media Hardening Lessons (v2.0 — Real-World Audits)
+
+When mirroring, rebuilding, or shipping interactive 3D/WebGL experiences (benchmarked across *Mercian Wealth 3D Particle Core*, *VEYRA 3D Jewellery Studio*, *UK Accountancy OS*, and *ChitramTV UK*):
+
+1. **Zero-Downgrade WebGL Optimization:**
+   - Cap renderer DPR (`Math.min(window.devicePixelRatio, 1.35)` on desktop, `1.0` on mobile) and reduce idle shader octaves/point-pass overhead so 60 FPS feels crisp without burning laptop/mobile GPU batteries.
+   - Implement **zero-burn pausing**: suspend the `requestAnimationFrame` loop whenever `document.hidden === true`, when the canvas scrolls completely out of the viewport (`IntersectionObserver`), or while a full-screen showcase modal is open.
+2. **Never Gate Conversion Behind an Unverified WebGL `<canvas>`:**
+   - Headless/low-power GPUs or blocked contexts can mount a `<canvas>` that renders **100% blank with zero console/network errors** (verified during live audit of 360° 3D Studio tabs).
+   - Always default product views to crisp studio photography (`Atelier Photo`) or a scrubbed image sequence (e.g., 72-frame sequence), detect WebGL context loss / blank first frame, and provide an instant non-WebGL fallback.
+3. **Font & CSP Self-Hosting Rule:**
+   - Never rely on external `fonts.googleapis.com` links when strict `Content-Security-Policy` (`style-src 'self'`) headers are active (verified CSP font block on *ChitramTV UK*). Self-host `.woff2` fonts via `next/font` or local `/fonts/` assets so mirrored/rebuilt sites never fall back to system Arial.
+4. **Honest Showcase Framing:**
+   - Never label a 2D `<img>` with CSS hover sheen an `"Interactive 3D Showcase"` (verified anti-pattern on jewellery prototypes). Reserve 3D labels strictly for real WebGL/Three.js scenes or scrubbed multi-angle frame sequences.

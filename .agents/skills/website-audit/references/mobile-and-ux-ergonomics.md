@@ -81,3 +81,29 @@ document.querySelectorAll('*').forEach(el => {
 2. Unconstrained tables, preformatted code blocks, or wide flex containers without `flex-wrap: wrap`.
 3. Negative margins in grid systems (e.g. `-mx-4`) not counterbalanced by parent container padding.
 4. Images missing `max-width: 100%; height: auto`.
+
+---
+
+## 4. Real-Device iOS Safari, PWA & Native-App Ergonomics (v3.0.0)
+
+Verified from real iPhone (`390×844` Safari, WhatsApp in-app webview, and Home Screen PWA) audits across *Bhullar Coach*, *Niraj Jewellers*, *Amaan Jewellers*, *UK Accountancy OS*, and *VEYRA 3D*:
+
+1. **iOS Carousel Zoom-Out Leak (`overflow-x: clip`):**
+   - Horizontal carousels extending beyond `100vw` cause iOS Safari/PWA to zoom out the entire page with black sidebars during vertical scrolling.
+   - Fix: apply `overflow-x: clip` (preferred over `hidden` so `position: sticky` keeps working) on `html, body` and every carousel wrapper.
+2. **Floating Bottom Nav Safe-Area Clearance:**
+   - Every scrollable mobile screen with a floating pill nav or sticky bottom dock (`Call / WhatsApp / Directions`) MUST reserve bottom clearance:
+     ```css
+     padding-bottom: calc(104px + env(safe-area-inset-bottom));
+     ```
+   - Without it, bottom cards (`Pending signups`) and primary CTAs (`Send to client`) get visually clipped behind the dock.
+3. **Pinned Chat & Modal Headers (`100dvh` Flex Shell):**
+   - Full-screen mobile chat or editor views must use `h-[100dvh] flex flex-col overflow-hidden` with `shrink-0` header, `flex-1 overflow-y-auto` body, and `shrink-0` composer so iOS browser chrome and virtual keyboards never scroll the header off-screen.
+4. **Preventing Single-Row Header Crushing (`Clie...`):**
+   - Never pack a page `<h1>` and 3–4 action buttons into one flex row on `390px`. Put `<h1>` + primary `+` button on Row 1, and `Pending / Search / Filter` pills on Row 2.
+5. **Native Mobile Gesture Standards (Replacing Multi-Tap Drill-Downs):**
+   - **Drag-and-Drop vs Touch Scroll:** Never use desktop HTML5 drag-and-drop on mobile; use an explicit `Reorder` mode with a distinct `"Save order"` exit button (never render two identical `Done` buttons simultaneously).
+   - **Day/Meal/Tab Switching:** Support horizontal swipe + sticky pill tabs inside editors so users don't have to back out to switch items.
+   - **Bottom Sheets & Toasts:** Support drag-down-to-dismiss on sheets (unmounting closed sheets from the DOM/a11y tree), lock background `body` scroll behind open sheets/modals, and anchor toasts above the bottom bar (`bottom: 92px`) so they never cover top header buttons (`Copy`) or open sheets.
+6. **Range Sliders & Micro-Controls Touch Wrappers:**
+   - Raw `<input type="range">` (`6px` height), carousel dots (`8px`), and colour/alloy dots (`10px`) fail mobile ergonomics. Wrap every micro-control in an explicit `min-h-[44px] min-w-[44px]` hit target.

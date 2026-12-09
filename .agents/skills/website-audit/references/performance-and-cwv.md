@@ -120,3 +120,18 @@ To maintain 90+ Lighthouse scores consistently across 4G mobile devices:
    ```
 3. **Compression Protocol**:
    - Require **Brotli (`br`)** compression (provides 15–20% higher compression efficiency over legacy gzip).
+
+---
+
+## 7. Next.js SSR Hydration, Admin Waterfalls & WebGL GPU Budgets (v3.0.0)
+
+Production lessons verified on *Mercian Wealth*, *VEYRA 3D*, and *UK Accountancy OS*:
+
+1. **SSR Hydration Over Client Mount Fetches for Critical Consoles:**
+   - Never leave primary data pages (like `/admin/leads` or `/admin/clients`) as client-only components initialized to `[]` (`0`) waiting on a post-hydration `fetch('/api/...')`. Hydrate `initialData` directly inside an SSR Server Component (`supabaseAdmin || supabase`) so first paint immediately renders real data (`179` leads in `0ms`), then filter/search client-side in `0ms`.
+2. **Eliminate Sequential DB Waterfalls & Unmemoized Clients:**
+   - Replace sequential `await supabase.from(...)` chains with a single `Promise.allSettled([...])` round-trip, run non-critical third-party syncs (e.g., Calendly `/api/availability`) non-blockingly in the background, memoize browser clients (`useMemo`), and always ship an `app/(admin)/loading.tsx` skeleton for instant `<16ms` route-click feedback.
+3. **On-Demand ISR for CMS-Backed Marketing Pages:**
+   - Never use `force-dynamic` on public marketing pages that only change when an admin edits CMS copy. Use `export const revalidate = 3600` + `revalidatePath(...)` inside admin write routes for CDN-cached `<100ms` TTFB and drastically lower serverless cost.
+4. **Zero-Downgrade WebGL / Three.js Budgets:**
+   - Cap DPR at `1.35×` desktop / `1.0×` mobile, minimize fragment shader octaves, pause `requestAnimationFrame` automatically when `document.hidden`, out of viewport, or behind an open modal, and always provide a verified non-WebGL photography fallback if a 3D canvas renders blank.
