@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { Resend } from 'resend'
+import { notifyTelegramInboundLead } from '@/lib/telegram'
 
 // Initialize Resend
 const resendApiKey = process.env.RESEND_API_KEY
@@ -199,6 +200,14 @@ export async function POST(request: Request) {
         console.error('[API/PortfolioRequest] Error dispatching to n8n webhook:', err.message || err)
       }
     }
+
+    await notifyTelegramInboundLead({
+      source: 'portfolio_request',
+      name,
+      businessName: project_name,
+      email,
+      service: `Portfolio Request: ${project_name}`,
+    }).catch((err) => console.error('[API/PortfolioRequest] Telegram alert failed:', err))
 
     return NextResponse.json({ success: true, lead: insertedLead })
   } catch (err: any) {

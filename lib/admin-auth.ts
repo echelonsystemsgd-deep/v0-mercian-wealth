@@ -6,6 +6,7 @@ export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false
   const normalized = email.toLowerCase()
   return (
+    normalized === "mercianwealthgs@gmail.com" ||
     normalized === "deepgurtej28@gmail.com" ||
     normalized === "gslegacywealth@gmail.com" ||
     normalized.endsWith("@mercianwealth.com")

@@ -1,7 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import { Phone, MessageSquare, Mail, ChevronDown, ChevronUp, Calculator, Globe } from 'lucide-react'
+import { Phone, MessageSquare, Mail, ChevronDown, ChevronUp, Calculator, Globe, Copy, Check, ShieldCheck, AlertTriangle } from 'lucide-react'
+import { getLeadOutreachPack, buildMailtoHref } from '@/lib/outreach-sequences'
+import { classifyPhoneNumber } from '@/lib/phone-classifier'
 import { OutreachMessageCard } from './outreach-message-card'
 import { CallOutcomeSheet } from './call-outcome-sheet'
 import { ColdCallHud } from './cold-call-hud'
@@ -67,6 +69,21 @@ export function OutreachTab({ lead, engine, onOutcomeRecorded, onStatusUpdate, o
   const [expandedPipelineId, setExpandedPipelineId] = useState<string | null>(null)
   const [manualEmail, setManualEmail] = useState(lead.email || '')
   const [savingEmail, setSavingEmail] = useState(false)
+  const [seqChannel, setSeqChannel] = useState<'email' | 'whatsapp'>('email')
+  const [copiedSeqKey, setCopiedSeqKey] = useState<string | null>(null)
+
+  const outreachPack = getLeadOutreachPack(lead as any)
+  const phoneClassification = classifyPhoneNumber(lead.phone)
+
+  const handleCopySeq = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedSeqKey(key)
+      setTimeout(() => setCopiedSeqKey(null), 1800)
+    } catch {
+      // ignore clipboard denial
+    }
+  }
 
   const handleSaveEmail = async () => {
     if (!manualEmail.trim() || !onEmailSave) return
@@ -75,8 +92,8 @@ export function OutreachTab({ lead, engine, onOutcomeRecorded, onStatusUpdate, o
     setSavingEmail(false)
   }
 
-  const effectiveEmailSubject = engineEmailSubject || `Quick question regarding ${businessName}`
-  const effectiveEmailBody = emailXMessage || `Hi,\n\n${callOpener}\n\nAre most of your new client discovery calls currently scheduled manually over email, or do you have an automated scoper in place?\n\nBest regards,\nGurtej\nMercian Wealth`
+  const effectiveEmailSubject = outreachPack.emailSequence.day1_subject || engineEmailSubject || `Quick question regarding ${businessName}`
+  const effectiveEmailBody = outreachPack.emailSequence.day1_body || emailXMessage || `Hi,\n\n${callOpener}\n\nBest regards,\nGurtej`
 
   const accountantIntel = findAccountantIntelligence(lead.website, lead.business_name || lead.name)
   const supabase = createClient()
@@ -86,6 +103,131 @@ export function OutreachTab({ lead, engine, onOutcomeRecorded, onStatusUpdate, o
 
   return (
     <div className="space-y-6">
+      {/* Verified 1-Week Email & WhatsApp Sequence (Single Source of Truth) */}
+      <div className="p-4 sm:p-5 rounded-2xl bg-[#0B0B0D] border border-[#DAA640]/25 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-xs font-bold text-white uppercase tracking-wider">1-Week Verified Sequence</span>
+              <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-[#DAA640]/15 text-[#DAA640] border border-[#DAA640]/30">
+                Grade {outreachPack.grade}
+              </span>
+              {outreachPack.verificationStatus === 'disqualified_misclassified' ? (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">
+                  <AlertTriangle size={10} /> Flagged CSV Row
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  <ShieldCheck size={10} /> Verified Audit
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-zinc-400">
+              Issue: <span className="text-zinc-200">{outreachPack.observableProblem}</span>
+            </p>
+            <p className="text-xs text-amber-300/90">
+              Cost: {outreachPack.commercialCost}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1 bg-[#141417] p-1 rounded-xl border border-white/10 self-start">
+            <button
+              type="button"
+              onClick={() => setSeqChannel('email')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                seqChannel === 'email' ? 'bg-sky-400 text-black' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              Email (4)
+            </button>
+            <button
+              type="button"
+              onClick={() => setSeqChannel('whatsapp')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
+                seqChannel === 'whatsapp' ? 'bg-emerald-400 text-black' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              WhatsApp (4)
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {[
+            {
+              key: 'd1',
+              title: 'Day 1 · Initial Outreach',
+              subject: outreachPack.emailSequence.day1_subject,
+              body: seqChannel === 'email' ? outreachPack.emailSequence.day1_body : outreachPack.whatsappSequence.day1,
+            },
+            {
+              key: 'd3',
+              title: 'Day 3 · Follow-Up 1',
+              subject: outreachPack.emailSequence.day3_subject,
+              body: seqChannel === 'email' ? outreachPack.emailSequence.day3_body : outreachPack.whatsappSequence.day3,
+            },
+            {
+              key: 'd5',
+              title: 'Day 5 · Follow-Up 2',
+              subject: outreachPack.emailSequence.day5_subject,
+              body: seqChannel === 'email' ? outreachPack.emailSequence.day5_body : outreachPack.whatsappSequence.day5,
+            },
+            {
+              key: 'd7',
+              title: 'Day 7 · Binary Yes/No Close',
+              subject: outreachPack.emailSequence.day7_subject,
+              body: seqChannel === 'email' ? outreachPack.emailSequence.day7_body : outreachPack.whatsappSequence.day7,
+            },
+          ].map((step) => {
+            const copyKey = `${seqChannel}-${step.key}`
+            const copyText = seqChannel === 'email' ? `Subject: ${step.subject}\n\n${step.body}` : step.body
+            return (
+              <div key={step.key} className="p-3 rounded-xl bg-[#141417] border border-white/10 space-y-2 flex flex-col justify-between">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[10px] font-mono font-bold uppercase text-[#DAA640]">{step.title}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleCopySeq(copyKey, copyText)}
+                        className="px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-zinc-300 text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                      >
+                        {copiedSeqKey === copyKey ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
+                        {copiedSeqKey === copyKey ? 'Copied' : 'Copy'}
+                      </button>
+                      {seqChannel === 'email' && outreachPack.email && (
+                        <a
+                          href={buildMailtoHref(outreachPack.email, step.subject, step.body)}
+                          className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 text-[10px] font-semibold"
+                        >
+                          Open Mail
+                        </a>
+                      )}
+                      {seqChannel === 'whatsapp' && phoneClassification.isWhatsAppViable && phoneClassification.cleanDigits && (
+                        <a
+                          href={`https://wa.me/${phoneClassification.cleanDigits}?text=${encodeURIComponent(step.body)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="px-2 py-1 rounded bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 text-[10px] font-semibold"
+                        >
+                          Open WA
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                  {seqChannel === 'email' && (
+                    <p className="text-[11px] font-mono text-zinc-400 truncate">
+                      Subject: <span className="text-zinc-200">{step.subject}</span>
+                    </p>
+                  )}
+                  <p className="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed">{step.body}</p>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      </div>
+
       {/* Live Cold Call Teleprompter & Battlecard HUD */}
       <ColdCallHud
         lead={lead as any}

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ShieldAlert, ArrowLeft, Home, Lock, LogIn, LogOut, ArrowRight } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { performClientSignOut } from '@/lib/client-signout'
 import { BrandLogo } from '@/components/brand-logo'
 
 export default function UnauthorizedPage() {
@@ -40,10 +41,7 @@ export default function UnauthorizedPage() {
   }, [])
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.push('/')
-    router.refresh()
+    await performClientSignOut('/login?signedOut=1')
   }
 
   return (

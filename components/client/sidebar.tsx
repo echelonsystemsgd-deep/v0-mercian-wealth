@@ -23,6 +23,7 @@ import {
   ChevronDown,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { performClientSignOut } from '@/lib/client-signout'
 
 const clientSidebarGroups = [
   {
@@ -122,8 +123,7 @@ export function ClientSidebar() {
   }, [])
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut()
-    window.location.href = '/login'
+    await performClientSignOut()
   }
 
   const handleLinkClick = () => {

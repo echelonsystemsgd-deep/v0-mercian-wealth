@@ -1,21 +1,22 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useRef, useEffect } from 'react'
 import {
   X,
   FileSpreadsheet,
-  ExternalLink,
   CheckCircle2,
-  Copy,
-  Check,
   RefreshCw,
-  Sparkles,
   AlertTriangle,
   UploadCloud,
-  Layers,
-  ArrowRight,
-  Trash2
+  Trash2,
+  Mail,
+  Phone,
+  Globe,
+  Check,
+  FileText,
+  Smartphone,
 } from 'lucide-react'
+import { parseProspectCsv, type ParsedCsvLeadRow } from '@/lib/outreach-sequences'
 
 interface GoogleSheetSyncModalProps {
   isOpen: boolean
@@ -24,424 +25,484 @@ interface GoogleSheetSyncModalProps {
   currentCount: number
 }
 
-const GOOGLE_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1uOpaNT8t8q_CzTHuGhCkjygXEd3HaCbw4DCAoRF3CMo/edit'
-
 export function GoogleSheetSyncModal({
   isOpen,
   onClose,
   onSuccess,
-  currentCount
+  currentCount,
 }: GoogleSheetSyncModalProps) {
-  const [activeTab, setActiveTab] = useState<'sheet_menu' | 'direct_paste'>('sheet_menu')
+  const [activeTab, setActiveTab] = useState<'csv_upload' | 'paste_csv'>('csv_upload')
+  const [parsedRows, setParsedRows] = useState<ParsedCsvLeadRow[]>([])
+  const [fileName, setFileName] = useState<string>('')
   const [pastedData, setPastedData] = useState('')
+  const [replaceAll, setReplaceAll] = useState(false)
   const [isImporting, setIsImporting] = useState(false)
-  const [copiedScript, setCopiedScript] = useState(false)
-  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const [isClearing, setIsClearing] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
   const [liveDbCount, setLiveDbCount] = useState<number>(currentCount)
-  const [isRefreshing, setIsRefreshing] = useState(false)
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const fetchLiveCount = React.useCallback(async () => {
-    try {
-      const res = await fetch('/api/admin/leads/sync-sheets')
-      if (res.ok) {
-        const data = await res.json()
-        if (data.total_outreach_leads !== undefined) {
-          setLiveDbCount(data.total_outreach_leads)
-        }
-      }
-    } catch {}
-  }, [])
+  useEffect(() => {
+    setLiveDbCount(currentCount)
+  }, [currentCount])
 
-  React.useEffect(() => {
-    if (isOpen) {
-      fetchLiveCount()
+  useEffect(() => {
+    if (!isOpen) return
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
     }
-  }, [isOpen, fetchLiveCount])
-
-  const handleManualRefresh = async () => {
-    setIsRefreshing(true)
-    await fetchLiveCount()
-    onSuccess()
-    setTimeout(() => setIsRefreshing(false), 500)
-  }
-
-  const handleClearOutreachLeads = async () => {
-    if (!window.confirm('Are you sure you want to clear all outreach leads from the database? This resets the dashboard lead count to 0.')) return
-    setIsRefreshing(true)
-    setFeedback(null)
-    try {
-      const res = await fetch('/api/admin/leads/sync-sheets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'clear_outreach' })
-      })
-      if (!res.ok) {
-        const errData = await res.json()
-        throw new Error(errData.error || 'Failed to clear leads')
-      }
-      setLiveDbCount(0)
-      setFeedback({ type: 'success', message: 'All outreach leads cleared from database successfully!' })
-      onSuccess()
-    } catch (e: any) {
-      setFeedback({ type: 'error', message: e.message || 'Failed to clear leads' })
-    } finally {
-      setIsRefreshing(false)
+    window.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }
+  }, [isOpen, onClose])
 
   if (!isOpen) return null
 
-  // Fast TSV / CSV parser for direct copy-paste from Google Sheets
-  const handleDirectPasteImport = async () => {
-    if (!pastedData.trim()) {
-      setFeedback({ type: 'error', message: 'Please paste your Google Sheet data first.' })
+  const processCsvText = (text: string, sourceLabel: string) => {
+    setFeedback(null)
+    const rows = parseProspectCsv(text)
+    if (rows.length === 0) {
+      setFeedback({
+        type: 'error',
+        message: 'No valid prospect rows detected. Check that your CSV includes Company, Contact, Email, Phone, or Website columns.',
+      })
+      return
+    }
+    setFileName(sourceLabel)
+    setParsedRows(rows)
+  }
+
+  const handleFileSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return
+    try {
+      const texts: string[] = []
+      const names: string[] = []
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i]
+        names.push(f.name)
+        const content = await f.text()
+        if (i === 0) {
+          texts.push(content)
+        } else {
+          // Strip header row from additional files so multi-CSV drops merge cleanly
+          const lines = content.replace(/^\uFEFF/, '').split(/\r?\n/)
+          texts.push(lines.slice(1).join('\n'))
+        }
+      }
+      processCsvText(texts.join('\n'), names.join(' + '))
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Failed to read CSV file.' })
+    }
+  }
+
+  const toggleRowSelection = (index: number) => {
+    setParsedRows((prev) =>
+      prev.map((row, idx) => (idx === index ? { ...row, selected: !row.selected } : row))
+    )
+  }
+
+  const toggleAllRows = (checked: boolean) => {
+    setParsedRows((prev) => prev.map((row) => ({ ...row, selected: checked })))
+  }
+
+  const selectedCount = parsedRows.filter((r) => r.selected).length
+  const warningCount = parsedRows.filter((r) => r.warnings.length > 0).length
+  const mobileCount = parsedRows.filter((r) => r.isMobile).length
+
+  const handleConfirmImport = async () => {
+    const rowsToImport = parsedRows.filter((r) => r.selected)
+    if (rowsToImport.length === 0) {
+      setFeedback({ type: 'error', message: 'Select at least one prospect row to import.' })
       return
     }
 
     setIsImporting(true)
     setFeedback(null)
-
     try {
-      const lines = pastedData.split(/\r?\n/).filter(line => line.trim().length > 0)
-      if (lines.length === 0) throw new Error('No rows detected.')
-
-      // Detect separator: tab (TSV from Google Sheets copy) or comma
-      const firstLine = lines[0]
-      const sep = firstLine.includes('\t') ? '\t' : ','
-
-      const parseRow = (line: string) => {
-        if (sep === '\t') return line.split('\t').map(c => c.trim().replace(/^"(.*)"$/, '$1'))
-        // simple CSV splitter
-        const regex = /(?:,|\n|^)("(?:(?:"")*[^"]*)*"|[^",\n]*|(?:\n|$))/g
-        const matches: string[] = []
-        let match
-        while ((match = regex.exec(line)) !== null) {
-          if (match.index === regex.lastIndex) regex.lastIndex++
-          if (match[1] !== undefined) {
-            matches.push(match[1].replace(/^"(.*)"$/, '$1').replace(/""/g, '"').trim())
-          }
-        }
-        return matches.length > 0 ? matches : line.split(',')
-      }
-
-      const headers = parseRow(lines[0]).map(h => h.toLowerCase())
-      const isHeaderRow = headers.some(h => h.includes('business') || h.includes('phone') || h.includes('name'))
-      const dataRows = isHeaderRow ? lines.slice(1) : lines
-
-      // Helper to find column index
-      const findCol = (keywords: string[]) => {
-        for (let i = 0; i < headers.length; i++) {
-          for (const k of keywords) {
-            if (headers[i].includes(k)) return i
-          }
-        }
-        return -1
-      }
-
-      const colName = isHeaderRow ? findCol(['business name', 'company', 'business', 'name']) : 0
-      const colPhone = isHeaderRow ? findCol(['phone', 'tel', 'mobile']) : 1
-      const colReviews = isHeaderRow ? findCol(['reviews', 'review count']) : 4
-      const colRating = isHeaderRow ? findCol(['rating', 'score', 'stars']) : 5
-      const colWebsite = isHeaderRow ? findCol(['website', 'site', 'url']) : 6
-      const colAddress = isHeaderRow ? findCol(['address', 'location']) : 7
-      const colTrade = isHeaderRow ? findCol(['trade', 'category', 'niche']) : 8
-      const colWhatsApp = isHeaderRow ? findCol(['whatsapp link', 'wa link', 'whatsapp']) : 3
-
-      const seenClientPhones = new Set<string>()
-      const seenClientNames = new Set<string>()
-
-      const leads = dataRows.map(rowLine => {
-        const cols = parseRow(rowLine)
-        const businessName = (cols[colName >= 0 ? colName : 0] || '').trim()
-        const rawPhone = (cols[colPhone >= 0 ? colPhone : 1] || '').trim()
-        const rawWeb = (cols[colWebsite >= 0 ? colWebsite : 6] || '').trim()
-        const rawAddr = (cols[colAddress >= 0 ? colAddress : 7] || '').trim()
-        const rawReviews = (cols[colReviews >= 0 ? colReviews : 4] || '').trim()
-        const rawRating = (cols[colRating >= 0 ? colRating : 5] || '').trim()
-        const rawTradeVal = (cols[colTrade >= 0 ? colTrade : 8] || '').trim()
-        const rawTrade = (!rawTradeVal || rawTradeVal.length > 30 || rawTradeVal.toLowerCase().startsWith('hi ') || rawTradeVal.toLowerCase().includes('came across'))
-          ? 'Jeweller'
-          : rawTradeVal
-        const rawWhatsApp = (cols[colWhatsApp >= 0 ? colWhatsApp : 3] || '').trim()
-
-        // Extract rating & review count
-        let rating = 5.0
-        let reviewsCount = 0
-        const rMatch = rawRating.match(/([0-5]\.[0-9]|[0-5])/) || rawReviews.match(/([0-5]\.[0-9]|[0-5])/)
-        if (rMatch) rating = parseFloat(rMatch[1])
-        const revMatch = rawReviews.match(/(\d+)\s*reviews?/i) || rawReviews.match(/^(\d+)/)
-        if (revMatch) reviewsCount = parseInt(revMatch[1], 10)
-
-        // Sanitize address
-        const cleanAddress = rawAddr.replace(/·\s*\d+(\s*\(★[\d\.]+\))?/g, '').replace(/·\s*★[\d\.]+/g, '').trim()
-
-        return {
-          business_name: businessName,
-          phone: rawPhone,
-          website: rawWeb && rawWeb !== 'None' && rawWeb !== 'NO WEBSITE' ? rawWeb : null,
-          address: cleanAddress,
-          rating,
-          reviews_count: reviewsCount,
-          trade: rawTrade,
-          whatsapp_link: rawWhatsApp.startsWith('http') ? rawWhatsApp : null,
-          status: 'New'
-        }
-      }).filter(l => {
-        if (!l.business_name && !l.phone) return false
-        if (l.business_name.toLowerCase() === 'business name') return false
-
-        // Deduplicate locally in pasted batch
-        const phoneDigits = l.phone.replace(/[^0-9]/g, '')
-        const normName = l.business_name.toLowerCase()
-        if (phoneDigits.length >= 7 && seenClientPhones.has(phoneDigits)) return false
-        if (normName && seenClientNames.has(normName)) return false
-
-        if (phoneDigits.length >= 7) seenClientPhones.add(phoneDigits)
-        if (normName) seenClientNames.add(normName)
-        return true
-      })
-
-      if (leads.length === 0) throw new Error('No valid lead rows could be extracted.')
-
       const res = await fetch('/api/admin/leads/sync-sheets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'import_leads', leads })
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'import_csv',
+          replaceAll,
+          leads: rowsToImport,
+        }),
       })
 
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Sync request failed')
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || `Import failed (${res.status})`)
 
       setFeedback({
         type: 'success',
-        message: `Successfully processed ${leads.length} leads (${data.inserted_count} new inserted, ${data.updated_count} updated)!`
+        message: data.message || `Imported ${rowsToImport.length} prospects cleanly.`,
       })
+      setParsedRows([])
+      setFileName('')
       setPastedData('')
-      setTimeout(() => {
-        onSuccess()
-      }, 1200)
+      onSuccess()
     } catch (err: any) {
-      setFeedback({ type: 'error', message: err.message || 'Import failed.' })
+      setFeedback({ type: 'error', message: err?.message || 'Import failed.' })
     } finally {
       setIsImporting(false)
     }
   }
 
+  const handleClearAllLeads = async () => {
+    if (
+      !window.confirm(
+        'Reset ALL leads in your CRM to 0? This permanently clears the current leads table so you can start fresh.'
+      )
+    ) {
+      return
+    }
+    setIsClearing(true)
+    setFeedback(null)
+    try {
+      const res = await fetch('/api/admin/leads/sync-sheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'clear_all_leads' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(data.error || 'Failed to clear leads')
+      setLiveDbCount(0)
+      setFeedback({ type: 'success', message: 'All leads cleared cleanly. CRM reset to 0.' })
+      onSuccess()
+    } catch (err: any) {
+      setFeedback({ type: 'error', message: err?.message || 'Reset failed.' })
+    } finally {
+      setIsClearing(false)
+    }
+  }
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-2xl rounded-3xl bg-[#0B0F17] border border-gold/30 shadow-[0_0_60px_rgba(0,0,0,0.95)] overflow-hidden flex flex-col">
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Import Prospect CSV"
+    >
+      <div className="relative w-full max-w-4xl bg-[#0B0B0D] border border-white/10 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gold/15 bg-[#0e141f]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+        <div className="px-4 sm:px-6 py-4 border-b border-white/10 bg-[#141417] flex items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#DAA640]/15 border border-[#DAA640]/30 text-[#DAA640] flex items-center justify-center shrink-0">
               <FileSpreadsheet size={20} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-lg font-bold text-foreground">Google Sheets Lead Sync</h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold tracking-wider uppercase bg-gold/15 border border-gold/30 text-gold">
-                  Live Engine
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Sync your Google Sheet leads directly into your dashboard in 1 click
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-serif font-bold text-white truncate">
+                CSV Prospect Importer
+              </h2>
+              <p className="text-xs text-zinc-400 truncate">
+                Upload single or multiple daily prospect CSV drops (`Niche/Market, Country, Size, Business Type, Company, Contact, Email, Phone, Website`)
               </p>
             </div>
           </div>
+
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-white/5 transition-all"
+            className="min-h-[44px] min-w-[44px] rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+            aria-label="Close CSV importer"
           >
             <X size={18} />
           </button>
         </div>
 
-        {/* Live Status Bar */}
-        <div className="px-6 py-3 bg-[#080b11] border-b border-gold/10 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-3 text-muted-foreground">
-            <span>Database Status:</span>
-            <span className="font-bold text-foreground">{liveDbCount} Active Leads in DB</span>
-            {liveDbCount > 0 && (
-              <button
-                onClick={handleClearOutreachLeads}
-                disabled={isRefreshing}
-                className="text-[11px] text-rose-400/90 hover:text-rose-300 underline underline-offset-2 flex items-center gap-1 transition-colors cursor-pointer ml-1"
-                title="Wipe all scraper leads from the database"
-              >
-                <Trash2 size={11} /> Clear All DB Leads
-              </button>
-            )}
-          </div>
-          <a
-            href={GOOGLE_SHEET_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 font-semibold text-emerald-400 hover:text-emerald-300 underline underline-offset-2"
-          >
-            Open Google Sheet <ExternalLink size={12} />
-          </a>
-        </div>
-
-        {/* Method Toggle Tabs */}
-        <div className="flex border-b border-gold/15 bg-[#090d14]">
-          <button
-            onClick={() => setActiveTab('sheet_menu')}
-            className={`flex-1 py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 border-b-2 ${
-              activeTab === 'sheet_menu'
-                ? 'border-gold text-gold bg-gold/5'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <Sparkles size={14} /> Method 1: 1-Click via Google Sheet Menu (Recommended)
-          </button>
-          <button
-            onClick={() => setActiveTab('direct_paste')}
-            className={`flex-1 py-3 text-xs font-bold transition-all flex items-center justify-center gap-2 border-b-2 ${
-              activeTab === 'direct_paste'
-                ? 'border-gold text-gold bg-gold/5'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            }`}
-          >
-            <UploadCloud size={14} /> Method 2: Instant Copy-Paste (0-Setup)
-          </button>
-        </div>
-
-        {/* Content Body */}
-        <div className="p-6 space-y-5 overflow-y-auto max-h-[60vh]">
-          {/* Feedback Alert */}
-          {feedback && (
-            <div
-              className={`p-4 rounded-2xl text-xs font-semibold flex items-center gap-2.5 ${
-                feedback.type === 'success'
-                  ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-300'
-                  : 'bg-rose-500/15 border border-rose-500/30 text-rose-300'
+        {/* Status Bar & Mode Tabs */}
+        <div className="px-4 sm:px-6 py-3 border-b border-white/10 bg-[#0F0F12] flex flex-wrap items-center justify-between gap-3 shrink-0">
+          <div className="flex items-center gap-1.5 bg-black/40 p-1 rounded-xl border border-white/10">
+            <button
+              type="button"
+              onClick={() => setActiveTab('csv_upload')}
+              className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'csv_upload'
+                  ? 'bg-[#DAA640] text-black'
+                  : 'text-zinc-400 hover:text-white'
               }`}
             >
-              {feedback.type === 'success' ? <CheckCircle2 size={16} /> : <AlertTriangle size={16} />}
+              <UploadCloud size={14} /> Upload .CSV File(s)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('paste_csv')}
+              className={`px-3.5 py-2 min-h-[38px] rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+                activeTab === 'paste_csv'
+                  ? 'bg-[#DAA640] text-black'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <FileText size={14} /> Paste CSV / Sheet
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs font-mono text-zinc-400 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10">
+              Live CRM: <strong className="text-white">{liveDbCount}</strong> leads
+            </span>
+            <button
+              type="button"
+              onClick={handleClearAllLeads}
+              disabled={isClearing || liveDbCount === 0}
+              className="px-3 py-1.5 min-h-[38px] rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer disabled:opacity-40"
+            >
+              <Trash2 size={13} />
+              <span>{isClearing ? 'Clearing…' : 'Reset CRM to 0'}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5">
+          {feedback && (
+            <div
+              className={`p-3.5 rounded-xl border text-xs font-medium flex items-center gap-2.5 ${
+                feedback.type === 'success'
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              }`}
+            >
+              {feedback.type === 'success' ? (
+                <CheckCircle2 size={16} className="shrink-0" />
+              ) : (
+                <AlertTriangle size={16} className="shrink-0" />
+              )}
               <span>{feedback.message}</span>
             </div>
           )}
 
-          {activeTab === 'sheet_menu' ? (
-            <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-white/[0.02] border border-gold/15 space-y-3">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-gold flex items-center gap-1.5">
-                  <Layers size={13} /> How to push your Google Sheet leads to this dashboard in 10 seconds:
-                </h4>
+          {activeTab === 'csv_upload' ? (
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDragging(true)
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault()
+                setIsDragging(false)
+                handleFileSelected(e.dataTransfer.files)
+              }}
+              onClick={() => fileInputRef.current?.click()}
+              className={`p-6 sm:p-8 rounded-2xl border-2 border-dashed transition-all text-center cursor-pointer space-y-3 ${
+                isDragging
+                  ? 'border-[#DAA640] bg-[#DAA640]/10'
+                  : 'border-white/15 hover:border-[#DAA640]/50 bg-[#141417]/60'
+              }`}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".csv,text/csv,.tsv"
+                multiple
+                className="hidden"
+                onChange={(e) => handleFileSelected(e.target.files)}
+              />
+              <div className="w-12 h-12 rounded-2xl bg-[#DAA640]/15 border border-[#DAA640]/30 text-[#DAA640] flex items-center justify-center mx-auto">
+                <UploadCloud size={22} />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-white">
+                  Drop one or more `.csv` prospect files here, or tap to browse
+                </p>
+                <p className="text-xs text-zinc-400">
+                  Auto-maps Company, Contact, Email, Phone (WhatsApp vs Landline), Website, Business Type, Niche/Market, Country & Size — and flags non-Wealth / role inboxes before import.
+                </p>
+              </div>
+              {fileName && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
+                  <Check size={12} /> Loaded: {fileName}
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <textarea
+                rows={6}
+                value={pastedData}
+                onChange={(e) => setPastedData(e.target.value)}
+                placeholder="Paste raw CSV or Google Sheets rows here (including header row)..."
+                className="w-full p-3.5 rounded-xl bg-[#141417] border border-white/10 focus:border-[#DAA640]/60 text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none font-mono"
+              />
+              <button
+                type="button"
+                onClick={() => processCsvText(pastedData, 'Pasted CSV Data')}
+                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold transition-all cursor-pointer"
+              >
+                Preview Parsed Prospects
+              </button>
+            </div>
+          )}
 
-                <div className="space-y-2.5 text-xs text-muted-foreground">
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold/15 text-gold font-bold flex items-center justify-center shrink-0 text-[10px]">
-                      1
+          {/* Live Parsed Preview Table */}
+          {parsedRows.length > 0 && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span className="text-xs font-bold text-white">
+                    Parsed Preview ({selectedCount}/{parsedRows.length} selected)
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    {mobileCount} Direct Mobile (WhatsApp)
+                  </span>
+                  {warningCount > 0 && (
+                    <span className="px-2 py-0.5 rounded-full text-[11px] font-mono bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                      {warningCount} Needs Verification Check
                     </span>
-                    <div>
-                      <a
-                        href={GOOGLE_SHEET_URL}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="font-bold text-foreground hover:text-gold inline-flex items-center gap-1 underline underline-offset-2"
-                      >
-                        Open your Google Sheet <ExternalLink size={11} />
-                      </a>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Your spreadsheet with the scraped leads.
-                      </p>
-                    </div>
-                  </div>
+                  )}
+                </div>
 
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold/15 text-gold font-bold flex items-center justify-center shrink-0 text-[10px]">
-                      2
-                    </span>
-                    <div>
-                      <p className="font-bold text-foreground">
-                        Click <span className="text-emerald-400">Extensions</span> → <span className="text-emerald-400">Apps Script</span>
-                      </p>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        Ensure <code className="text-gold font-mono">GOOGLE_SHEETS_SYNC_SCRIPT.js</code> is pasted in Code.gs and saved (Ctrl + S).
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-2.5">
-                    <span className="w-5 h-5 rounded-full bg-gold/15 text-gold font-bold flex items-center justify-center shrink-0 text-[10px]">
-                      3
-                    </span>
-                    <div>
-                      <p className="font-bold text-foreground">
-                        Reload the sheet & click the menu:
-                      </p>
-                      <div className="mt-1 px-3 py-1.5 rounded-xl bg-gold/10 border border-gold/30 text-gold font-bold inline-flex items-center gap-2">
-                        <span>Mercian Wealth</span> <ArrowRight size={12} /> <span>🚀 Sync All Leads to Admin Dashboard (1-Click)</span>
-                      </div>
-                      <p className="text-[11px] text-emerald-400/90 font-medium mt-1">
-                        ✓ All leads will instantly populate into this dashboard with 0 errors!
-                      </p>
-                    </div>
-                  </div>
+                <div className="flex items-center gap-3 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => toggleAllRows(true)}
+                    className="text-[#DAA640] hover:underline cursor-pointer"
+                  >
+                    Select All
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setParsedRows((prev) =>
+                        prev.map((r) => ({ ...r, selected: r.warnings.length === 0 }))
+                      )
+                    }
+                    className="text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    Clean Only ({parsedRows.length - warningCount})
+                  </button>
                 </div>
               </div>
 
-              <div className="flex items-center justify-between pt-2">
-                <a
-                  href={GOOGLE_SHEET_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 transition-all shadow-[0_0_20px_rgba(16,185,129,0.3)] cursor-pointer"
-                >
-                  <ExternalLink size={14} /> Open Google Sheet Now
-                </a>
-
-                <button
-                  onClick={handleManualRefresh}
-                  className="px-4 py-2.5 rounded-xl bg-card border border-gold/20 hover:border-gold/40 text-foreground text-xs font-semibold flex items-center gap-2 transition-all cursor-pointer"
-                >
-                  <RefreshCw size={13} className={`text-gold ${isRefreshing ? 'animate-spin' : ''}`} /> Refresh Dashboard
-                </button>
+              <div className="rounded-xl border border-white/10 overflow-hidden bg-[#141417]">
+                <div className="max-h-[280px] overflow-auto">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead className="sticky top-0 bg-[#1B1B20] border-b border-white/10 text-[10px] font-mono uppercase text-zinc-400">
+                      <tr>
+                        <th className="p-2.5 w-8"></th>
+                        <th className="p-2.5">Company & Type</th>
+                        <th className="p-2.5">Contact & Email</th>
+                        <th className="p-2.5">Phone / Channel</th>
+                        <th className="p-2.5">Hygiene Check</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/5">
+                      {parsedRows.map((row, idx) => (
+                        <tr
+                          key={`${row.company}-${row.email}-${idx}`}
+                          onClick={() => toggleRowSelection(idx)}
+                          className={`cursor-pointer transition-colors ${
+                            row.selected ? 'bg-white/[0.02] hover:bg-white/[0.05]' : 'opacity-45 hover:opacity-75'
+                          }`}
+                        >
+                          <td className="p-2.5">
+                            <input
+                              type="checkbox"
+                              checked={row.selected}
+                              onChange={() => {}}
+                              className="accent-[#DAA640] w-4 h-4 cursor-pointer"
+                            />
+                          </td>
+                          <td className="p-2.5">
+                            <div className="font-semibold text-white">{row.company}</div>
+                            <div className="text-[11px] text-zinc-400">
+                              {row.business_type} · {row.size} · {row.country}
+                            </div>
+                          </td>
+                          <td className="p-2.5">
+                            <div className="text-zinc-200 font-medium">{row.contact}</div>
+                            <div className="text-[11px] text-zinc-400 flex items-center gap-1">
+                              <Mail size={10} className="text-[#DAA640]" /> {row.email || '—'}
+                            </div>
+                          </td>
+                          <td className="p-2.5 font-mono text-[11px]">
+                            <div className="text-zinc-200 flex items-center gap-1">
+                              {row.isMobile ? (
+                                <Smartphone size={11} className="text-emerald-400" />
+                              ) : (
+                                <Phone size={11} className="text-sky-400" />
+                              )}
+                              {row.phone || '—'}
+                            </div>
+                            {row.website && (
+                              <div className="text-[10px] text-zinc-500 flex items-center gap-1 truncate max-w-[160px]">
+                                <Globe size={9} /> {row.website.replace(/^https?:\/\//, '')}
+                              </div>
+                            )}
+                          </td>
+                          <td className="p-2.5">
+                            {row.warnings.length === 0 ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                <CheckCircle2 size={10} /> Verified Format
+                              </span>
+                            ) : (
+                              <div className="flex flex-wrap gap-1">
+                                {row.warnings.map((w) => (
+                                  <span
+                                    key={w}
+                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30"
+                                  >
+                                    <AlertTriangle size={9} /> {w}
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="space-y-4">
-              <div>
-                <label className="text-xs font-bold text-foreground block mb-1">
-                  Paste rows directly from Google Sheet (Ctrl + A then Ctrl + C in your sheet):
-                </label>
-                <textarea
-                  rows={8}
-                  value={pastedData}
-                  onChange={(e) => setPastedData(e.target.value)}
-                  placeholder="Paste your rows here directly from Google Sheets...&#10;Business Name | Phone | Channel | WhatsApp Link | Reviews | Rating..."
-                  className="w-full p-3.5 bg-black/60 border border-gold/20 focus:border-gold/50 rounded-2xl text-xs font-mono text-foreground placeholder:text-muted-foreground/40 outline-none resize-none transition-all"
+
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs text-amber-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={replaceAll}
+                  onChange={(e) => setReplaceAll(e.target.checked)}
+                  className="accent-[#DAA640] w-4 h-4"
                 />
-              </div>
-
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">
-                  {pastedData ? `${pastedData.split('\n').filter(Boolean).length} rows detected` : 'Copy-paste any table from Google Sheets'}
+                <span>
+                  <strong>Replace all existing CRM leads</strong> (reset CRM to 0 before importing these {selectedCount} prospects)
                 </span>
-
-                <button
-                  onClick={handleDirectPasteImport}
-                  disabled={isImporting || !pastedData.trim()}
-                  className={`px-5 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
-                    isImporting || !pastedData.trim()
-                      ? 'bg-gold/20 text-muted-foreground cursor-not-allowed'
-                      : 'bg-gradient-to-r from-gold to-gold-light text-background font-extrabold shadow-[0_0_20px_rgba(212,175,55,0.3)] hover:shadow-[0_0_30px_rgba(212,175,55,0.5)]'
-                  }`}
-                >
-                  {isImporting ? (
-                    <>
-                      <RefreshCw size={14} className="animate-spin" /> Importing Leads...
-                    </>
-                  ) : (
-                    <>
-                      <UploadCloud size={14} /> ⚡ Instant Import to Dashboard
-                    </>
-                  )}
-                </button>
-              </div>
+              </label>
             </div>
           )}
+        </div>
+
+        {/* Footer */}
+        <div className="px-4 sm:px-6 py-4 border-t border-white/10 bg-[#141417] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2.5 min-h-[44px] rounded-xl border border-white/10 hover:bg-white/5 text-xs font-semibold text-zinc-300 cursor-pointer"
+          >
+            Close
+          </button>
+
+          <button
+            type="button"
+            onClick={handleConfirmImport}
+            disabled={isImporting || selectedCount === 0}
+            className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-40"
+          >
+            {isImporting ? (
+              <>
+                <RefreshCw size={14} className="animate-spin" /> Importing Prospects…
+              </>
+            ) : (
+              <>
+                <UploadCloud size={14} /> Import {selectedCount > 0 ? `${selectedCount} Prospects` : 'CSV'} to CRM
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>

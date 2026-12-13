@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import {
   X,
   Phone,
@@ -8,26 +8,22 @@ import {
   Check,
   Copy,
   Send,
-  Calendar,
   AlertTriangle,
-  Sparkles,
-  ChevronDown,
-  ChevronUp,
   MessageSquare,
   Mail,
-  Clock,
   CheckCircle2,
   XCircle,
-  HelpCircle,
   Building,
   FileText,
   User,
   ExternalLink,
-  ShieldAlert,
-  Trash2
+  Trash2,
+  ShieldCheck,
+  Layers,
 } from 'lucide-react'
 import { classifyPhoneNumber, buildWhatsAppOpenerUrl, buildTelUrl } from '@/lib/phone-classifier'
 import { createClient } from '@/lib/supabase/client'
+import { buildMailtoHref, getLeadOutreachPack } from '@/lib/outreach-sequences'
 
 export interface OutreachLead {
   id: string
@@ -64,6 +60,8 @@ export interface OutreachModalProps {
   onMarkSent?: (leadId: string, type: 'opener' | 'fu1' | 'fu2') => void
 }
 
+type SequenceDay = 'day1' | 'day3' | 'day5' | 'day7'
+
 export function OutreachModal({
   lead,
   isOpen,
@@ -71,82 +69,69 @@ export function OutreachModal({
   onStatusChange,
   onUpdateStatus,
   onDeleteLead,
-  onMarkSent
 }: OutreachModalProps) {
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
-  const [showObjections, setShowObjections] = useState(false)
   const [isUpdating, setIsUpdating] = useState(false)
-  const [scriptMode, setScriptMode] = useState<'intake' | 'security_grant'>('intake')
+  const [channel, setChannel] = useState<'email' | 'whatsapp' | 'call'>('email')
+  const [step, setStep] = useState<SequenceDay>('day1')
   const supabase = createClient()
+
+  useEffect(() => {
+    if (!isOpen) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prev
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [isOpen, onClose])
 
   if (!isOpen || !lead) return null
 
-  const phoneInfo = classifyPhoneNumber(lead.phone)
-  const businessName = (lead.business_name || lead.name || 'Practice').trim()
-  const directorName = (lead.name && lead.name !== businessName && !lead.name.toLowerCase().includes('director') && !lead.name.toLowerCase().includes('owner'))
-    ? lead.name.trim()
-    : 'Partner'
+  const pack = getLeadOutreachPack(lead)
+  const phoneInfo = classifyPhoneNumber(pack.phone)
+  const telLink = buildTelUrl(pack.phone)
 
-  // Extract Section M verified friction synchronously (no hook after early return)
-  const meta = (lead.scraped_metadata || {}) as Record<string, any>
-  let rawFriction = "Contact phone number isn't tap-to-call on mobile, and the contact page has no business triage form."
-  if (lead.friction_found) {
-    rawFriction = lead.friction_found
-  } else if (meta.friction_title) {
-    rawFriction = meta.friction_title
-  } else if (meta.observable_problem) {
-    rawFriction = meta.observable_problem
-  } else if (lead.notes && lead.notes.includes('VERIFIED FLAW:')) {
-    const match = lead.notes.match(/VERIFIED FLAW:\s*([^\n]+)/i)
-    if (match) rawFriction = match[1].trim()
-  }
+  const emailSubject =
+    step === 'day1'
+      ? pack.emailSequence.day1_subject
+      : step === 'day3'
+      ? pack.emailSequence.day3_subject
+      : step === 'day5'
+      ? pack.emailSequence.day5_subject
+      : pack.emailSequence.day7_subject
 
-  const telLink = buildTelUrl(lead.phone)
-  const waUrl = buildWhatsAppOpenerUrl(lead.phone, `Hi ${directorName}, Gurtej here from Mercian Wealth regarding the ${businessName} website.`)
+  const emailBody =
+    step === 'day1'
+      ? pack.emailSequence.day1_body
+      : step === 'day3'
+      ? pack.emailSequence.day3_body
+      : step === 'day5'
+      ? pack.emailSequence.day5_body
+      : pack.emailSequence.day7_body
 
-  // Sales Prof Scripts (3-Phase Cold Call Architecture)
-  const cleanFriction = rawFriction.replace(/^[^:]+:\s*/, '').trim()
-  const step1Permission = `“Hey ${directorName}, I was on the ${businessName} site earlier and noticed ${cleanFriction}. That’s exactly why I’m calling. Would it be totally crazy for a two minute chat to see if that’s even relevant on your end?”`
-  const step2Diagnostic = `“Appreciate that. Basically, when new Ltd Co or sole trader enquiries land on your website out of hours, without structured triage they submit vague emails with missing turnover and records. Do your fee-earners spend a lot of time chasing prospects for missing details, or is intake pretty smooth on your side?”`
-  const step3BridgeTo15Min = `“Makes total sense. Look, I promised to keep this to two minutes and I respect your time. What I've done on my end is put together a 60-second interactive scoper specifically for ${businessName} that pre-qualifies turnover and books directly into your calendar. Would it be a terrible idea to hop on a 15-minute screen share next Tuesday or Wednesday morning at 10:30am so I can show you how it works? If it’s not for you, no hard feelings at all.”`
-  
-  const voicemailScript = `“Hi ${directorName}, it's Gurtej calling regarding the ${businessName} website. I noticed an issue on your contact page where ${cleanFriction}. I'm sending a quick 10-second screenshot to your email so you can see it directly. My number is 07851 055929. Speak soon.”`
-  
-  const followUpEmailSubject = `Quick observation on ${businessName.toLowerCase().replace(/[^a-z0-9]/g, '')}.co.uk contact flow`
-  const followUpEmailBody = `Hi ${directorName},\n\nI called your office a moment ago.\n\nI was reviewing your website on mobile earlier and noticed ${cleanFriction}.\n\nFor an established practice handling corporate and commercial accounts, that creates unnecessary drop-off when prospective clients browse after hours or on mobile.\n\nI've put together a quick 60-second interactive practice scoper showing how other UK firms qualify sole trader vs Ltd Co turnover upfront before booking directly into the partner calendar.\n\nWould it make sense to connect for 10–15 minutes next Tuesday or Wednesday at 10:30am to take a look? If not relevant on your end, no problem at all—just let me know and I'll close your file.\n\nBest regards,\nGurtej Deep\nMercian Wealth | 07851 055929 | mercianwealth.com`
+  const waBody =
+    step === 'day1'
+      ? pack.whatsappSequence.day1
+      : step === 'day3'
+      ? pack.whatsappSequence.day3
+      : step === 'day5'
+      ? pack.whatsappSequence.day5
+      : pack.whatsappSequence.day7
 
-  const whatsAppMessage = `Hi ${directorName}, Gurtej here from Mercian Wealth. Left a brief voicemail at your office earlier regarding the ${businessName} site—noticed ${cleanFriction}. Just emailed you a quick observation on it. Let me know if you'd like to see the 60-second prototype scoper.`
-
-    // Security & State-Funded Grant Scripts (CISA CVE-2026-119977 / PHP2Shell + £4,000 Grant)
-  const platformName = meta.build_platform || 'WordPress / PHP'
-  const step1SecurityPermission = `“Hey ${directorName}, I was reviewing the ${businessName} website earlier and noticed it's running on ${platformName}. National cyber advisories (coordinated with the UK NCSC) just flagged an active remote code vulnerability (CVE-2026-119977 / PHP2Shell) to their Known Exploited catalog, but more importantly, there's an approved state-funded grant covering £4,000+ for staff AI and cyber compliance that pays 100% of the cost. Would it be totally crazy for a two minute chat to see if that's even relevant on your end?”`
-  const step2SecurityDiagnostic = `“Appreciate that. Basically, for chartered practices holding confidential payroll, VAT, and client records, running unhardened PHP/WordPress contact forms is creating AML and GDPR exposure. But under the new workforce directive, qualifying UK practices can claim £4,000+ to upgrade intake systems and train staff with zero out-of-pocket cost. Are you already claiming your practice's regional allocation for this, or has no one walked you through the grant yet?”`
-  const step3SecurityBridgeTo15Min = `“Makes total sense. Look, I promised to keep this to two minutes and I respect your time. I've prepared a 1-page compliance audit and grant eligibility summary specifically for ${businessName} showing how the £4,000 voucher gets claimed. Would it be a terrible idea to hop on a 15-minute screen share next Tuesday or Wednesday morning at 10:30am so I can run through the paperwork and show you how it works? If it’s not for you, no hard feelings at all.”`
-
-  const voicemailSecurityScript = `“Hi ${directorName}, it's Gurtej calling regarding ${businessName}. I'm calling about the new national cyber security advisory affecting your website platform, and the £4,000 state-funded AI and cyber compliance grant available for your practice. I'm emailing you the 1-page diagnostic and grant details directly. My number is 07851 055929. Speak soon.”`
-
-  const followUpSecurityEmailSubject = `Notice: national cyber security advisory & £4,000 state cyber grant qualification for ${businessName}`
-  const followUpSecurityEmailBody = `Hi ${directorName},\n\nI called your office a moment ago regarding ${businessName}.\n\nTwo urgent items came up during a technical review of your practice's digital presence:\n\n1. Platform Security Advisory: UK National Cyber Security Centre (NCSC) coordinated advisories recently added WordPress Core CVE-2026-119977 (TOCTOU RCE) and the PHP2Shell memory corruption flaws (CVE-2026-109618 / 109619, rated 9.2/10) to the Known Exploited Vulnerabilities catalog. For chartered accountancy practices handling confidential payroll, VAT, and client records, unhardened legacy CMS and PHP contact forms create active regulatory exposure.\n\n2. £4,000+ State-Funded Grant Allocation: Under the new workforce AI & Cybersecurity compliance directives, qualifying UK practices are eligible for a state-funded grant voucher covering £4,000+ in staff training and modern intake infrastructure. This is invoiced directly to the funding agency with £0 out-of-pocket cost to your firm.\n\nWe help practices migrate off legacy CMS setups to high-security, sub-second React/Next.js portals with automated client scoping, while facilitating the £4,000 grant application.\n\nWould it make sense to connect for 10–15 minutes next Tuesday or Wednesday at 10:30am to review your practice's grant qualification and security score? If not relevant on your end, no problem at all—just let me know and I'll close your file.\n\nBest regards,\nGurtej Deep\nMercian Wealth | 07851 055929 | mercianwealth.com`
-
-  const whatsAppSecurityMessage = `Hi ${directorName}, Gurtej from Mercian Wealth. Left a brief voicemail at your office regarding the national cyber security advisory for your website and the £4,000 state-funded AI & cyber compliance voucher available for ${businessName}. Just emailed you the 1-page summary. Let me know if you'd like to review the grant qualification next week.`
-
-  const isSecurityMode = scriptMode === 'security_grant'
-  const activeStep1 = isSecurityMode ? step1SecurityPermission : step1Permission
-  const activeStep2 = isSecurityMode ? step2SecurityDiagnostic : step2Diagnostic
-  const activeStep3 = isSecurityMode ? step3SecurityBridgeTo15Min : step3BridgeTo15Min
-  const activeVmScript = isSecurityMode ? voicemailSecurityScript : voicemailScript
-  const activeEmailSubject = isSecurityMode ? followUpSecurityEmailSubject : followUpEmailSubject
-  const activeEmailBody = isSecurityMode ? followUpSecurityEmailBody : followUpEmailBody
-  const activeWaMessage = isSecurityMode ? whatsAppSecurityMessage : whatsAppMessage
+  const waUrl = phoneInfo.isWhatsAppViable ? buildWhatsAppOpenerUrl(pack.phone, waBody) : null
+  const mailtoUrl = buildMailtoHref(pack.email, emailSubject, emailBody)
 
   const handleCopy = async (key: string, text: string) => {
     try {
       await navigator.clipboard.writeText(text)
       setCopiedKey(key)
       setTimeout(() => setCopiedKey(null), 2000)
-    } catch (err) {
-      console.error('Failed to copy to clipboard', err)
-    }
+    } catch {}
   }
 
   const handleStatusUpdate = async (newStatus: string) => {
@@ -158,7 +143,7 @@ export function OutreachModal({
         ...meta,
         last_action: newStatus,
         last_action_at: nowIso,
-        ...(newStatus === 'Contacted' ? { contacted_at: nowIso } : {})
+        ...(newStatus === 'Contacted' ? { contacted_at: nowIso } : {}),
       }
 
       const { error } = await supabase
@@ -166,7 +151,6 @@ export function OutreachModal({
         .update({
           status: newStatus,
           scraped_metadata: updatedMeta,
-          ...(newStatus === 'Lost' ? { is_archived: true } : {})
         })
         .eq('id', lead.id)
 
@@ -186,7 +170,7 @@ export function OutreachModal({
   }
 
   const handleDelete = async () => {
-    if (!window.confirm('Are you sure you want to delete this lead?')) return
+    if (!window.confirm('Delete this lead permanently?')) return
     setIsUpdating(true)
     try {
       if (onDeleteLead) {
@@ -195,368 +179,356 @@ export function OutreachModal({
         await supabase.from('leads').delete().eq('id', lead.id)
       }
       onClose()
-    } catch (err) {
-      console.error('Failed to delete lead:', err)
     } finally {
       setIsUpdating(false)
     }
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/80 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-2xl bg-[#0B0B0D] border border-white/10 rounded-t-2xl sm:rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden">
-        
+    <div
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/85 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`Outreach sequence for ${pack.businessName}`}
+    >
+      <div className="relative w-full max-w-2xl bg-[#0B0B0D] border border-white/10 rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[92dvh] overflow-hidden">
         {/* Header */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-[#141417]">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-[#DAA640]/10 border border-[#DAA640]/30 flex items-center justify-center text-[#DAA640] shrink-0 font-bold">
-              <Building size={20} />
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between gap-2 bg-[#141417] shrink-0">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl bg-[#DAA640]/15 border border-[#DAA640]/30 flex items-center justify-center text-[#DAA640] shrink-0">
+              <Building size={18} />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-bold text-white tracking-tight truncate max-w-[280px] sm:max-w-md">
-                  {businessName}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-sm sm:text-base font-bold text-white truncate max-w-[200px] sm:max-w-xs">
+                  {pack.businessName}
                 </h2>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono uppercase bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-white/10 text-zinc-200 border border-white/10">
                   {lead.status}
                 </span>
               </div>
-              <div className="flex items-center gap-3 text-xs text-zinc-400 mt-0.5">
+              <div className="flex items-center gap-2.5 text-xs text-zinc-400 mt-0.5 flex-wrap">
                 <span className="flex items-center gap-1">
-                  <User size={12} className="text-[#DAA640]" />
-                  <span>{directorName}</span>
+                  <User size={11} className="text-[#DAA640]" /> {pack.contactFullName}
                 </span>
-                {lead.website && (
+                {pack.website && (
                   <a
-                    href={lead.website.startsWith('http') ? lead.website : `https://${lead.website}`}
+                    href={pack.website}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex items-center gap-1 text-[#DAA640] hover:underline"
+                    className="flex items-center gap-1 text-[#DAA640] hover:underline truncate max-w-[160px]"
                   >
-                    <Globe size={12} />
-                    <span className="truncate max-w-[140px] sm:max-w-xs">{lead.website.replace(/^https?:\/\//, '')}</span>
-                    <ExternalLink size={10} />
+                    <Globe size={11} />
+                    <span className="truncate">{pack.website.replace(/^https?:\/\//, '')}</span>
+                    <ExternalLink size={9} />
                   </a>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <a
               href={`/audit/${lead.id}/pdf?print=true`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/40 text-[#DAA640] hover:text-white text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer"
-              title="Generate and Download 1-Page PDF Audit"
+              className="px-2.5 py-2 min-h-[40px] rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/30 text-[#DAA640] text-xs font-semibold flex items-center gap-1.5"
+              title="Open 1-Page Audit PDF"
             >
               <FileText size={14} />
-              <span className="hidden sm:inline">1-Page PDF</span>
+              <span className="hidden sm:inline">PDF</span>
             </a>
             <button
+              type="button"
               onClick={handleDelete}
-              className="p-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] rounded-xl bg-white/5 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-400 flex items-center justify-center cursor-pointer"
               title="Delete Lead"
             >
-              <Trash2 size={16} />
+              <Trash2 size={15} />
             </button>
             <button
+              type="button"
               onClick={onClose}
-              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] rounded-xl bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+              aria-label="Close modal"
             >
               <X size={18} />
             </button>
           </div>
         </div>
 
-        {/* Scrollable Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5 flex-1">
-          
-          {/* Direct 1-Tap Dial Bar */}
-          <div className="p-3.5 rounded-2xl bg-[#141417] border border-white/10 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Phone size={18} className="text-emerald-400 shrink-0" />
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {pack.verificationStatus === 'disqualified_misclassified' && (
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-rose-200 flex items-start gap-2.5">
+              <AlertTriangle size={16} className="text-rose-400 shrink-0 mt-0.5" />
               <div>
-                <div className="text-xs text-zinc-400 font-mono">DIRECT OFFICE LINE</div>
-                <div className="text-sm sm:text-base font-bold text-white font-mono">
-                  {lead.phone || 'No Phone Recorded'}
-                </div>
+                <p className="font-bold text-rose-300">CSV Verification Warning — Do Not Blindly Send</p>
+                <p className="mt-0.5 text-rose-200/90">{pack.verificationNote}</p>
               </div>
-            </div>
-
-            {lead.phone && (
-              <a
-                href={telLink || undefined}
-                className="px-4 py-2.5 min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-bold text-xs sm:text-sm flex items-center gap-2 shadow-lg shadow-emerald-500/20 transition-all cursor-pointer"
-              >
-                <Phone size={14} />
-                <span>Call Partner</span>
-              </a>
-            )}
-          </div>
-
-          {/* Dual-Angle Script Switcher */}
-          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#141417] border border-white/10">
-            <button
-              type="button"
-              onClick={() => setScriptMode('intake')}
-              className={`py-2.5 px-3 rounded-xl text-xs font-mono font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                !isSecurityMode
-                  ? 'bg-[#DAA640] text-black shadow-lg shadow-[#DAA640]/20'
-                  : 'text-zinc-400 hover:text-white bg-transparent'
-              }`}
-            >
-              <Sparkles size={13} />
-              <span>Intake Qualification Hook</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setScriptMode('security_grant')}
-              className={`py-2.5 px-3 rounded-xl text-xs font-mono font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-                isSecurityMode
-                  ? 'bg-gradient-to-r from-rose-500 to-amber-500 text-white shadow-lg shadow-rose-500/20'
-                  : 'text-zinc-400 hover:text-white bg-transparent'
-              }`}
-            >
-              <ShieldAlert size={13} />
-              <span>🛡️ UK NCSC / PHP & £4k Grant Hook</span>
-            </button>
-          </div>
-
-          {isSecurityMode ? (
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-gradient-to-r from-rose-500/15 via-amber-500/10 to-[#141417] border border-rose-500/30 space-y-2">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert size={16} className="text-rose-400" />
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-rose-400">
-                    UK NCSC & CYBER ALERT (CVE-2026-119977) & PHP2SHELL + £4,000 STATE GRANT
-                  </span>
-                </div>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                  £0 Client Cost (£4k Voucher)
-                </span>
-              </div>
-              <div className="text-xs text-zinc-300 leading-relaxed space-y-1">
-                <p>
-                  <strong className="text-rose-300">Vulnerabilities:</strong> CISA added WordPress Core CVE-2026-119977 (TOCTOU RCE) on Nov 3, 2026, alongside PHP2Shell (CVE-2026-109618 / 109619, CVSS 9.2). Critical RCE flaws actively targeted across legacy PHP/WordPress sites.
-                </p>
-                <p>
-                  <strong className="text-emerald-300">Commercial Upsell:</strong> Government agencies cover £4,000+ for staff AI & cybersecurity adoption. The practice pays £0; we invoice the state agency directly while migrating them to modern Next.js (£595 setup + £29/mo).
-                </p>
-              </div>
-            </div>
-          ) : (
-            /* Section M: The 1 Verified Human Friction */
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-1.5">
-              <div className="flex items-center gap-2">
-                <AlertTriangle size={15} className="text-amber-400" />
-                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-400">
-                  VERIFIED SECTION M FRICTION (CALL HOOK)
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed font-medium">
-                {rawFriction}
-              </p>
             </div>
           )}
 
-          {/* The Sales Prof Day 1 Script Card */}
-          <div className="p-4 rounded-2xl bg-[#141417] border border-white/10 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono font-bold text-[#DAA640] uppercase tracking-wider">
-                DAY 1 CALL SCRIPT (WORD FOR WORD)
+          {/* Verified Audit Summary Card */}
+          <div className="p-4 rounded-xl bg-[#141417] border border-[#DAA640]/25 space-y-2.5 text-xs">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="font-bold uppercase tracking-wider text-[#DAA640] flex items-center gap-1.5 text-[11px]">
+                <ShieldCheck size={13} /> Verified Audit & Pre-Built Prototype Hook
               </span>
-              <button
-                onClick={() => handleCopy('script', `${activeStep1}\n\n[When they say go ahead]:\n${activeStep2}\n\n[Bridge to 15-min demo]:\n${activeStep3}`)}
-                className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-xs text-zinc-300 font-mono flex items-center gap-1 transition-colors cursor-pointer"
-              >
-                {copiedKey === 'script' ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                <span>{copiedKey === 'script' ? 'Copied' : 'Copy'}</span>
-              </button>
+              <span className="text-[10px] font-mono text-zinc-400">
+                {pack.businessType} · {pack.location}
+              </span>
             </div>
-
-            {/* Step 1: Permission */}
-            <div className="p-3 rounded-xl bg-black/60 border border-white/5 space-y-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-400 font-bold block">
-                Step 1: Permission (15 Seconds)
-              </span>
-              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed font-sans italic">
-                {activeStep1}
-              </p>
-            </div>
-
-            {/* Step 2: The 2-Minute Diagnostic */}
-            <div className="p-3 rounded-xl bg-sky-500/10 border border-sky-500/20 space-y-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-sky-400 font-bold block">
-                Step 2: When They Say "Go ahead / What is it?" (Use Your 2 Mins)
-              </span>
-              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed font-sans italic">
-                {activeStep2}
-              </p>
-            </div>
-
-            {/* Step 3: Respect The Limit & Bridge to 15 Mins */}
-            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 space-y-1">
-              <span className="text-[10px] font-mono uppercase tracking-wider text-emerald-400 font-bold block">
-                Step 3: After They Answer (Respect The 2-Min Limit & Bridge)
-              </span>
-              <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed font-sans italic">
-                {activeStep3}
-              </p>
+            <div className="grid grid-cols-1 gap-2 pt-1">
+              <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
+                <span className="text-[10px] font-mono uppercase text-rose-400 font-bold block">1. Verified Site Issue</span>
+                <p className="text-zinc-200 mt-0.5 leading-relaxed">{pack.observableProblem}</p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
+                <span className="text-[10px] font-mono uppercase text-amber-400 font-bold block">2. What It Is Costing Them</span>
+                <p className="text-zinc-200 mt-0.5 leading-relaxed">{pack.commercialCost}</p>
+              </div>
+              <div className="p-2.5 rounded-lg bg-black/40 border border-white/5">
+                <span className="text-[10px] font-mono uppercase text-emerald-400 font-bold block">3. Pre-Built Tailored Prototype Solution</span>
+                <p className="text-zinc-200 mt-0.5 leading-relaxed">{pack.prototypeSolution}</p>
+              </div>
             </div>
           </div>
 
-          {/* Quick Objections Accordion */}
-          <div className="rounded-2xl border border-white/10 bg-[#141417] overflow-hidden">
+          {/* Channel Switcher */}
+          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#141417] border border-white/10">
             <button
-              onClick={() => setShowObjections(!showObjections)}
-              className="w-full p-3.5 flex items-center justify-between text-xs font-mono font-bold text-zinc-300 hover:text-white transition-colors cursor-pointer"
+              type="button"
+              onClick={() => setChannel('email')}
+              className={`min-h-[42px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                channel === 'email' ? 'bg-[#DAA640] text-black' : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              <span>QUICK REPLIES / OBJECTION CHEATSHEET</span>
-              {showObjections ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+              <Mail size={14} /> Email (1-Wk)
             </button>
-
-            {showObjections && (
-              <div className="p-3.5 pt-0 space-y-2.5 border-t border-white/5 text-xs text-zinc-300">
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <div className="font-bold text-amber-400">“Send me an email”</div>
-                  <div className="text-zinc-300 mt-0.5">“Happy to. What address? And if it isn’t relevant, say so and I’ll close it.”</div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <div className="font-bold text-amber-400">“Busy until January”</div>
-                  <div className="text-zinc-300 mt-0.5">“Understood. Which week in February should I call?”</div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <div className="font-bold text-amber-400">“Who are you?”</div>
-                  <div className="text-zinc-300 mt-0.5">“Gurtej, I build enquiry and follow-up systems for accounting practices. I noticed {rawFriction.slice(0, 30)}, so I called. Worth two minutes?”</div>
-                </div>
-                <div className="p-2.5 rounded-xl bg-black/40 border border-white/5">
-                  <div className="font-bold text-amber-400">“Not interested”</div>
-                  <div className="text-zinc-300 mt-0.5">“No problem, thanks for the clarity.”</div>
-                </div>
-              </div>
-            )}
+            <button
+              type="button"
+              onClick={() => setChannel('whatsapp')}
+              className={`min-h-[42px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                channel === 'whatsapp' ? 'bg-emerald-500 text-black' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <MessageSquare size={14} /> WhatsApp
+            </button>
+            <button
+              type="button"
+              onClick={() => setChannel('call')}
+              className={`min-h-[42px] rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition-all ${
+                channel === 'call' ? 'bg-sky-400 text-black' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Phone size={14} /> Call Script
+            </button>
           </div>
 
-          {/* Voicemail & Immediate Follow-up Assets */}
-          <div className="p-4 rounded-2xl bg-[#141417] border border-white/10 space-y-3">
-            <span className="text-xs font-mono font-bold text-[#DAA640] uppercase tracking-wider block">
-              IF VOICEMAIL: 20-SECOND NOTE + IMMEDIATE EMAIL & WHATSAPP
-            </span>
-
-            {/* Voicemail script */}
-            <div className="space-y-1">
-              <div className="flex items-center justify-between text-[11px] font-mono text-zinc-400">
-                <span>Voicemail Message:</span>
+          {/* 1-Week Cadence Step Selector (Email & WhatsApp) */}
+          {channel !== 'call' && (
+            <div className="grid grid-cols-4 gap-1.5">
+              {(
+                [
+                  { id: 'day1', label: 'Day 1', sub: 'Initial' },
+                  { id: 'day3', label: 'Day 3', sub: 'FU #1' },
+                  { id: 'day5', label: 'Day 5', sub: 'FU #2' },
+                  { id: 'day7', label: 'Day 7', sub: 'Yes / No' },
+                ] as const
+              ).map((s) => (
                 <button
-                  onClick={() => handleCopy('vm', activeVmScript)}
-                  className="hover:text-white flex items-center gap-1 cursor-pointer"
+                  key={s.id}
+                  type="button"
+                  onClick={() => setStep(s.id)}
+                  className={`py-2 px-2 min-h-[44px] rounded-xl text-center border transition-all cursor-pointer ${
+                    step === s.id
+                      ? 'bg-white text-black border-white font-bold'
+                      : 'bg-[#141417] text-zinc-400 border-white/10 hover:text-white'
+                  }`}
                 >
-                  {copiedKey === 'vm' ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-                  <span>{copiedKey === 'vm' ? 'Copied' : 'Copy'}</span>
-                </button>
-              </div>
-              <div className="p-2.5 rounded-xl bg-black/40 border border-white/5 text-xs text-zinc-300 italic">
-                {activeVmScript}
-              </div>
-            </div>
-
-            {/* Written Email Preview */}
-            <div className="p-3 rounded-xl bg-black/50 border border-white/5 space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-mono text-sky-400 font-bold uppercase tracking-wider">
-                  WRITTEN FOLLOW-UP EMAIL (SUBJECT + BODY)
-                </span>
-                <button
-                  onClick={() => handleCopy('email_full', `Subject: ${activeEmailSubject}\n\n${activeEmailBody}`)}
-                  className="hover:text-white flex items-center gap-1 text-xs text-sky-300 cursor-pointer font-mono"
-                >
-                  {copiedKey === 'email_full' ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
-                  <span>{copiedKey === 'email_full' ? 'Copied Full Email' : 'Copy Full Email'}</span>
-                </button>
-              </div>
-              <div className="text-[11px] font-mono text-zinc-400 border-b border-white/5 pb-1">
-                <strong>Subject:</strong> {activeEmailSubject}
-              </div>
-              <div className="text-xs text-zinc-300 whitespace-pre-wrap leading-relaxed font-sans max-h-32 overflow-y-auto">
-                {activeEmailBody}
-              </div>
-            </div>
-
-            {/* Email & WhatsApp Quick Copy */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-              <button
-                onClick={() => handleCopy('email_body', activeEmailBody)}
-                className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-white flex items-center justify-between transition-all cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <Mail size={14} className="text-sky-400" />
-                  <span>Copy Email Body Only</span>
-                </div>
-                {copiedKey === 'email_body' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
-              </button>
-
-              {lead.phone && (
-                <button
-                  onClick={() => handleCopy('wa', activeWaMessage)}
-                  className="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-white flex items-center justify-between transition-all cursor-pointer"
-                >
-                  <div className="flex items-center gap-2">
-                    <MessageSquare size={14} className="text-emerald-400" />
-                    <span>Copy WhatsApp Text</span>
+                  <div className="text-xs leading-none">{s.label}</div>
+                  <div className={`text-[10px] mt-1 font-mono ${step === s.id ? 'text-black/70' : 'text-zinc-500'}`}>
+                    {s.sub}
                   </div>
-                  {copiedKey === 'wa' ? <Check size={13} className="text-emerald-400" /> : <Copy size={13} />}
                 </button>
+              ))}
+            </div>
+          )}
+
+          {/* Email Content */}
+          {channel === 'email' && (
+            <div className="p-4 rounded-xl bg-[#141417] border border-white/10 space-y-3">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-zinc-400 font-mono truncate">
+                  To: <strong className="text-white">{pack.email || 'No email on file'}</strong>
+                </span>
+                {pack.email && (
+                  <button
+                    type="button"
+                    onClick={() => handleCopy('email-addr', pack.email)}
+                    className="text-[11px] text-[#DAA640] hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                  >
+                    {copiedKey === 'email-addr' ? <Check size={12} /> : <Copy size={12} />} Copy email
+                  </button>
+                )}
+              </div>
+
+              <div className="p-2.5 rounded-lg bg-black/50 border border-white/10 flex items-center justify-between gap-2">
+                <div className="text-xs text-white truncate">
+                  <span className="text-zinc-500 font-mono mr-1.5">Subject:</span>
+                  {emailSubject}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleCopy('subject', emailSubject)}
+                  className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 cursor-pointer shrink-0"
+                >
+                  {copiedKey === 'subject' ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                </button>
+              </div>
+
+              <pre className="p-3.5 rounded-xl bg-black/50 border border-white/10 text-xs sm:text-sm text-zinc-100 font-sans whitespace-pre-wrap leading-relaxed">
+                {emailBody}
+              </pre>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => handleCopy('email-body', emailBody)}
+                  className="min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {copiedKey === 'email-body' ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                  <span>{copiedKey === 'email-body' ? 'Copied Body' : 'Copy Email Body'}</span>
+                </button>
+                {pack.email && (
+                  <a
+                    href={mailtoUrl}
+                    className="min-h-[44px] px-4 rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <Send size={14} /> Open in Mail App
+                  </a>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* WhatsApp Content */}
+          {channel === 'whatsapp' && (
+            <div className="p-4 rounded-xl bg-[#141417] border border-emerald-500/25 space-y-3">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-mono text-zinc-300">
+                  {phoneInfo.displayNational || pack.phone || 'No phone'}
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono ${
+                    phoneInfo.isWhatsAppViable
+                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                      : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
+                  }`}
+                >
+                  {phoneInfo.isWhatsAppViable ? 'Direct Mobile · WhatsApp Ready' : 'Office Landline (Use Email / Call)'}
+                </span>
+              </div>
+
+              <pre className="p-3.5 rounded-xl bg-black/50 border border-white/10 text-xs sm:text-sm text-zinc-100 font-sans whitespace-pre-wrap leading-relaxed">
+                {waBody}
+              </pre>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleCopy('wa-body', waBody)}
+                  className="min-h-[44px] px-4 rounded-xl bg-white/10 hover:bg-white/15 text-white text-xs font-bold flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  {copiedKey === 'wa-body' ? <Check size={14} className="text-emerald-400" /> : <Copy size={14} />}
+                  <span>{copiedKey === 'wa-body' ? 'Copied WhatsApp' : 'Copy WhatsApp Message'}</span>
+                </button>
+                {waUrl ? (
+                  <a
+                    href={waUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="min-h-[44px] px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <MessageSquare size={14} /> Launch WhatsApp
+                  </a>
+                ) : telLink ? (
+                  <a
+                    href={telLink}
+                    className="min-h-[44px] px-4 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/30 text-sky-200 text-xs font-bold flex items-center justify-center gap-2"
+                  >
+                    <Phone size={14} /> Call Office Line
+                  </a>
+                ) : null}
+              </div>
+            </div>
+          )}
+
+          {/* Call Script Content */}
+          {channel === 'call' && (
+            <div className="space-y-3">
+              {[
+                { key: 'gk', label: '1. Gatekeeper Opener', text: pack.callScript.gatekeeper },
+                { key: 'op', label: '2. 30-Second Issue & Prototype Opener', text: pack.callScript.opener },
+                { key: 'br', label: '3. Yes / No Link Close', text: pack.callScript.bridge },
+                { key: 'vm', label: '4. Voicemail Drop', text: pack.callScript.voicemail },
+              ].map((block) => (
+                <div key={block.key} className="p-3.5 rounded-xl bg-[#141417] border border-white/10 space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-mono uppercase text-[#DAA640] font-bold">{block.label}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopy(block.key, block.text)}
+                      className="text-xs text-zinc-400 hover:text-white flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedKey === block.key ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                    </button>
+                  </div>
+                  <p className="text-xs sm:text-sm text-zinc-100 leading-relaxed">{block.text}</p>
+                </div>
+              ))}
+              {telLink && (
+                <a
+                  href={telLink}
+                  className="w-full min-h-[44px] rounded-xl bg-sky-400 hover:bg-sky-300 text-black text-xs font-bold flex items-center justify-center gap-2"
+                >
+                  <Phone size={14} /> Dial {phoneInfo.displayNational}
+                </a>
               )}
             </div>
-          </div>
+          )}
         </div>
 
-        {/* Bottom Actions Bar */}
-        <div className="p-3.5 sm:p-4 border-t border-white/10 bg-[#141417] flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
-          <button
-            onClick={() => handleStatusUpdate('Lost')}
-            disabled={isUpdating}
-            className="px-3 py-2.5 min-h-[44px] rounded-xl bg-white/5 hover:bg-rose-500/20 text-zinc-400 hover:text-rose-300 text-xs font-medium transition-colors cursor-pointer"
-          >
-            Not Relevant
-          </button>
-
-          <a
-            href={`/audit/${lead.id}/pdf?print=true`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3.5 py-2.5 min-h-[44px] rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/40 text-[#DAA640] hover:text-white text-xs font-mono font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-            title="Download Branded 1-Page Forensic PDF Audit"
-          >
-            <FileText size={14} />
-            <span>Download 1-Page PDF</span>
-          </a>
-
-          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+        {/* Footer Quick Status Actions */}
+        <div className="p-4 border-t border-white/10 bg-[#141417] flex flex-wrap items-center justify-between gap-2 shrink-0 pb-[max(16px,env(safe-area-inset-bottom))]">
+          <div className="flex items-center gap-2 flex-wrap flex-1">
             <button
-              onClick={() => {
-                handleCopy('combo', `${activeEmailBody}\n\n---\nWhatsApp:\n${activeWaMessage}`)
-                handleStatusUpdate('Contacted')
-              }}
+              type="button"
               disabled={isUpdating}
-              className="flex-1 sm:flex-none px-4 py-2.5 min-h-[44px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+              onClick={() => handleStatusUpdate('Contacted')}
+              className="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <CheckCircle2 size={14} />
-              <span>Voicemail Left</span>
+              <CheckCircle2 size={14} /> Mark Contacted
             </button>
-
             <button
+              type="button"
+              disabled={isUpdating}
               onClick={() => handleStatusUpdate('Call Booked')}
-              disabled={isUpdating}
-              className="flex-1 sm:flex-none px-5 py-2.5 min-h-[44px] rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-bold transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 sm:flex-none min-h-[44px] px-4 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <Sparkles size={14} />
-              <span>Booked 15-Min Demo</span>
+              <Layers size={14} /> Replied / Booked
+            </button>
+            <button
+              type="button"
+              disabled={isUpdating}
+              onClick={() => handleStatusUpdate('Lost')}
+              className="min-h-[44px] px-3.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <XCircle size={14} /> Skip / Lost
             </button>
           </div>
         </div>
-
       </div>
     </div>
   )

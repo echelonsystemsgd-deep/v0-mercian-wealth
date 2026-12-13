@@ -2,7 +2,8 @@
 
 import Link from 'next/link'
 import { Zap, MessageSquare, ArrowRight, ExternalLink, Star, MapPin, Phone, CheckCircle2, Globe } from 'lucide-react'
-import { classifyPhoneNumber, buildWhatsAppOpenerUrl, buildTelUrl } from '@/lib/phone-classifier'
+import { classifyPhoneNumber, buildTelUrl } from '@/lib/phone-classifier'
+import { cleanBusinessNicheLabel, getLeadOutreachPack } from '@/lib/outreach-sequences'
 
 export interface PriorityLead {
   id: string
@@ -26,8 +27,10 @@ interface TodayOutreachStripProps {
 
 export function TodayOutreachStrip({ leads }: TodayOutreachStripProps) {
   const handleQuickWhatsApp = (lead: PriorityLead) => {
-    const waUrl = buildWhatsAppOpenerUrl(lead.phone, lead.business_name || lead.name, lead.name)
-    if (!waUrl) return
+    const phoneInfo = classifyPhoneNumber(lead.phone)
+    if (!phoneInfo.isWhatsAppViable || !phoneInfo.cleanDigits) return
+    const pack = getLeadOutreachPack(lead as any)
+    const waUrl = `https://wa.me/${phoneInfo.cleanDigits}?text=${encodeURIComponent(pack.whatsappSequence.day1)}`
     window.open(waUrl, '_blank')
   }
 
@@ -92,11 +95,12 @@ export function TodayOutreachStrip({ leads }: TodayOutreachStripProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-3">
         {leads.slice(0, 4).map((lead) => {
           const businessName = lead.business_name || lead.name
-          const rawTrade = lead.local_business_niche || lead.scraped_metadata?.trade || 'Jeweller'
-          const trade = (!rawTrade || rawTrade.length > 25 || rawTrade.startsWith('Hi ')) ? 'Jeweller' : rawTrade
+          const trade = cleanBusinessNicheLabel(
+            lead.local_business_niche || (lead.scraped_metadata as any)?.business_type || lead.scraped_metadata?.trade
+          )
           const rating = lead.scraped_metadata?.rating || 5.0
           const reviews = lead.scraped_metadata?.reviews_count || 0
           const rawAddr = (lead.scraped_metadata?.address || '').trim()
@@ -110,14 +114,14 @@ export function TodayOutreachStrip({ leads }: TodayOutreachStripProps) {
           return (
             <div
               key={lead.id}
-              className="p-3.5 rounded-xl bg-[#141417] border border-white/5 hover:border-white/15 transition-all flex flex-col justify-between space-y-3 group"
+              className="p-3.5 rounded-xl bg-[#141417] border border-white/5 hover:border-white/15 transition-all flex flex-col justify-between space-y-3 group min-w-0"
             >
-              <div className="space-y-1.5">
-                <div className="flex items-start justify-between gap-2">
-                  <h4 className="font-semibold text-xs text-white group-hover:text-[#DAA640] transition-colors truncate">
+              <div className="space-y-1.5 min-w-0">
+                <div className="space-y-1 min-w-0">
+                  <h4 className="font-semibold text-sm text-white group-hover:text-[#DAA640] transition-colors truncate">
                     {businessName}
                   </h4>
-                  <span className="text-[9px] font-mono text-zinc-400 bg-white/5 px-1.5 py-0.5 rounded uppercase shrink-0">
+                  <span className="inline-block text-[10px] font-mono text-zinc-300 bg-white/5 border border-white/10 px-2 py-0.5 rounded max-w-full truncate">
                     {trade}
                   </span>
                 </div>

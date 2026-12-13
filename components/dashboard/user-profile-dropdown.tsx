@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
 import { LogOut, User, Globe, ChevronDown } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { performClientSignOut } from '@/lib/client-signout'
 
 interface UserProfileDropdownProps {
   fullName: string | null
@@ -33,9 +33,8 @@ export function UserProfileDropdown({
   }, [])
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    window.location.href = '/login'
+    setIsOpen(false)
+    await performClientSignOut()
   }
 
   const displayName = fullName ?? email.split('@')[0]

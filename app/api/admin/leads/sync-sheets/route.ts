@@ -1,38 +1,88 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { NextResponse } from 'next/server'
+import { requireAdminSession } from '@/lib/admin-auth'
+import { notifyTelegramCsvImport, notifyTelegramQualifiedProspect } from '@/lib/telegram'
+import {
+  cleanBusinessNicheLabel,
+  cleanCsvPhone,
+  cleanWebsiteUrl,
+  isUkMobilePhone,
+} from '@/lib/outreach-sequences'
 
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
+export const dynamic = 'force-dynamic'
+
+function formatStandardPhone(rawPhone: string, country?: string): string | null {
+  const cleaned = cleanCsvPhone(rawPhone)
+  const digits = cleaned.replace(/[^0-9]/g, '')
+  if (digits.length < 7) return null
+
+  const countryLower = (country || '').toLowerCase()
+  if (countryLower.includes('usa') || countryLower.includes('us')) {
+    return digits.startsWith('1') ? `+${digits}` : `+1${digits}`
+  }
+  if (cleaned.startsWith('+')) {
+    return `+${digits}`
+  }
+  if (digits.startsWith('00')) {
+    return `+${digits.slice(2)}`
+  }
+  if (cleaned.startsWith('(01)') || digits.startsWith('353')) {
+    return digits.startsWith('353') ? `+${digits}` : `+353${digits.slice(1)}`
+  }
+  if (digits.startsWith('0')) {
+    return `+44${digits.slice(1)}`
+  }
+  if (digits.startsWith('44')) {
+    return `+${digits}`
+  }
+  return `+${digits}`
+}
+
+async function clearAllLeadsSafely(db: any) {
+  // Detach any dependent strategy_sessions cleanly so FK constraints never block reset
+  try {
+    await db.from('strategy_sessions').update({ lead_id: null }).not('lead_id', 'is', null)
+  } catch {
+    // ignore if column nullable or table empty
+  }
+  const { error } = await db
+    .from('leads')
+    .delete()
+    .neq('id', '00000000-0000-0000-0000-000000000000')
+  if (error) throw error
+}
 
 export async function GET() {
+  const auth = await requireAdminSession()
+  if ('error' in auth) return auth.error
+
   try {
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
-    const { data: allLeads, error } = await supabase
+    const { data: allLeads, error } = await auth.db
       .from('leads')
-      .select('id, business_name, phone, status, source')
+      .select('id, business_name, email, phone, status, source')
 
     if (error) throw error
 
     const existingPhones = (allLeads || [])
-      .map(l => l.phone ? l.phone.replace(/[^0-9]/g, '') : null)
+      .map((l: any) => (l.phone ? l.phone.replace(/[^0-9]/g, '') : null))
       .filter(Boolean)
 
     const existingNames = (allLeads || [])
-      .map(l => l.business_name ? l.business_name.trim().toLowerCase() : null)
+      .map((l: any) => (l.business_name ? l.business_name.trim().toLowerCase() : null))
       .filter(Boolean)
 
     const contactedOrLostPhones = (allLeads || [])
-      .filter(l => l.status === 'Contacted' || l.status === 'Lost' || l.status === 'Archive')
-      .map(l => l.phone ? l.phone.replace(/[^0-9]/g, '') : null)
+      .filter((l: any) => l.status === 'Contacted' || l.status === 'Lost' || l.status === 'Archive')
+      .map((l: any) => (l.phone ? l.phone.replace(/[^0-9]/g, '') : null))
       .filter(Boolean)
 
     return NextResponse.json({
       success: true,
       total_leads: allLeads?.length || 0,
+      total_outreach_leads: allLeads?.length || 0,
       existing_phones: existingPhones,
       existing_names: existingNames,
       contacted_or_lost_phones: contactedOrLostPhones,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
@@ -40,32 +90,45 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAdminSession()
+  if ('error' in auth) return auth.error
+  const db = auth.db
+
   try {
     const body = await req.json()
-    const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
-    // Mode 1: Import or Bulk Upsert leads from Google Sheets
-    if (body.action === 'import_leads' || body.action === 'batch_sync') {
+    // Mode 0: Full Clean Reset (resets CRM to 0)
+    if (body.action === 'clear_all_leads') {
+      await clearAllLeadsSafely(db)
+      return NextResponse.json({
+        success: true,
+        total_leads: 0,
+        message: 'All leads cleared cleanly. Dashboard reset to 0.',
+      })
+    }
+
+    // Mode 1: CSV / Sheet Import (supports replaceAll + full Wealth CSV columns + email/WhatsApp sequences)
+    if (body.action === 'import_csv' || body.action === 'import_leads' || body.action === 'batch_sync') {
       const rawLeads: any[] = Array.isArray(body.leads) ? body.leads : []
       if (rawLeads.length === 0) {
         return NextResponse.json({ error: 'No leads provided in "leads" array' }, { status: 400 })
       }
 
-      // Fetch all existing leads to avoid duplicate inserts across the entire database
-      const { data: existingLeads } = await supabase
-        .from('leads')
-        .select('id, phone, business_name')
+      if (body.replaceAll === true) {
+        await clearAllLeadsSafely(db)
+      }
 
-      const existingPhoneMap = new Map<string, string>()
+      const { data: existingLeads } = await db
+        .from('leads')
+        .select('id, phone, email, business_name')
+
+      const existingEmailMap = new Map<string, string>()
       const existingNameMap = new Map<string, string>()
-      const seenPhonesInBatch = new Set<string>()
+      const seenEmailsInBatch = new Set<string>()
       const seenNamesInBatch = new Set<string>()
 
-      ;(existingLeads || []).forEach(lead => {
-        if (lead.phone) {
-          const d = lead.phone.replace(/[^0-9]/g, '')
-          if (d.length >= 7) existingPhoneMap.set(d, lead.id)
-        }
+      ;(existingLeads || []).forEach((lead: any) => {
+        if (lead.email) existingEmailMap.set(lead.email.trim().toLowerCase(), lead.id)
         if (lead.business_name) existingNameMap.set(lead.business_name.trim().toLowerCase(), lead.id)
       })
 
@@ -73,203 +136,206 @@ export async function POST(req: Request) {
       let updatedCount = 0
 
       for (const lead of rawLeads) {
-        const businessName = (lead.business_name || lead.name || '').trim()
-        const rawPhone = String(lead.phone || '').trim()
-        const digits = rawPhone.replace(/[^0-9]/g, '')
+        const businessName = (lead.company || lead.business_name || lead.name || '').trim()
+        const contactName = (lead.contact || lead.director_name || lead.contact_name || lead.name || businessName || 'Director').trim()
+        const email = (lead.email || '').trim().toLowerCase()
+        const rawPhone = cleanCsvPhone(lead.phone || '')
+        const country = (lead.country || 'UK/Ireland').trim()
+        const standardizedPhone = formatStandardPhone(rawPhone, country)
+        const website = cleanWebsiteUrl(lead.website)
 
-        // Skip blank or invalid header rows
-        if (!businessName && digits.length < 7) continue
+        if (!businessName && !email && !standardizedPhone) continue
         if (businessName.toLowerCase() === 'business name' || businessName.toLowerCase() === 'company') continue
 
-        const cleanAddress = String(lead.address || '').replace(/·\s*\d+(\s*\(★[\d\.]+\))?/g, '').trim()
-        const rawWeb = (lead.website || '').trim()
-        const website = rawWeb && rawWeb !== 'None' && rawWeb !== 'NO WEBSITE' ? rawWeb : null
+        const isMobile = isUkMobilePhone(rawPhone)
+        const rawDigits = rawPhone.replace(/[^0-9]/g, '')
+        const waDigits = rawDigits.startsWith('07') ? `44${rawDigits.slice(1)}` : rawDigits
+        const waUrl = isMobile
+          ? `https://wa.me/${waDigits}`
+          : lead.whatsapp_link && String(lead.whatsapp_link).startsWith('http')
+          ? String(lead.whatsapp_link)
+          : null
 
-        // Standardize phone format to prevent duplicate key constraint violations
-        let standardizedPhone: string | null = null
-        if (digits.length >= 7) {
-          if (digits.startsWith('0')) {
-            standardizedPhone = '+44' + digits.substring(1)
-          } else if (digits.startsWith('44')) {
-            standardizedPhone = '+' + digits
-          } else {
-            standardizedPhone = '+' + digits
-          }
-        }
+        const rawBusinessType = (lead.business_type || lead.trade || lead.category || lead.niche || 'Wealth & Finance').trim()
+        const cleanTrade = cleanBusinessNicheLabel(rawBusinessType)
+        const niche = (lead.niche || lead.market || 'Wealth').trim()
+        const companySize = (lead.size || lead.company_size || 'Small').trim()
 
-        const isMobile = digits.startsWith('447') || digits.startsWith('07')
-        const waDigits = digits.startsWith('07') ? ('44' + digits.substring(1)) : digits
-        const waUrl = isMobile ? `https://wa.me/${waDigits}` : (lead.whatsapp_link && lead.whatsapp_link.startsWith('http') ? lead.whatsapp_link : null)
-
-        const candidateTrade = (lead.trade || lead.category || lead.niche || lead.service || 'Accountant').trim()
-        const cleanTrade = (!candidateTrade || candidateTrade.length > 30 || candidateTrade.toLowerCase().startsWith('hi ') || candidateTrade.toLowerCase().includes('came across'))
-          ? 'Accountant'
-          : candidateTrade
+        const existingMeta = (lead.scraped_metadata || {}) as Record<string, any>
+        const warnings: string[] = Array.isArray(lead.warnings) ? lead.warnings : []
+        const verificationStatus =
+          existingMeta.verification_status ||
+          (warnings.some((w) => w.includes('Non-Wealth') || w.includes('Outside UK') || w.includes('charity'))
+            ? 'disqualified_misclassified'
+            : companySize.toLowerCase() === 'large'
+            ? 'enterprise'
+            : 'verified')
 
         const leadPayload = {
-          name: lead.director_name || lead.contact_name || lead.name || 'Owner / Director',
-          business_name: businessName || 'UK Practice',
-          phone: standardizedPhone,
-          website: website,
-          service_interested: lead.service_interested || 'Practice OS & Digital Client Portal',
-          notes: cleanAddress ? `${cleanAddress} · ★${lead.rating || '5.0'} (${lead.reviews_count || 0} reviews)` : null,
+          name: contactName,
+          business_name: businessName || contactName,
+          email: email || null,
+          phone: standardizedPhone || rawPhone || null,
+          website,
+          service_interested:
+            lead.service_interested ||
+            (cleanTrade.includes('Accountancy')
+              ? 'UK Accountancy OS & Automated Client Intake'
+              : 'Tailored Prototype & Speed-to-Lead Conversion System'),
+          notes:
+            lead.notes ||
+            [
+              `${niche} · ${rawBusinessType} · ${companySize} (${country})`,
+              warnings.length > 0 ? `CSV Check: ${warnings.join(' | ')}` : null,
+            ]
+              .filter(Boolean)
+              .join('\n'),
           status: lead.status || 'New',
-          source: lead.source || 'google_maps_outreach',
-          lead_type: lead.lead_type || 'local',
+          source: lead.source || (body.action === 'import_csv' ? 'csv_prospect_drop' : 'google_maps_outreach'),
+          lead_type: lead.lead_type || 'outbound_csv',
           local_business_niche: cleanTrade,
-          outreach_category: (!businessName || !standardizedPhone) ? 'needs_review' : (!website ? 'no_website' : 'has_website'),
+          outreach_category: !website ? 'no_website' : 'has_website',
           outreach_stage: lead.status === 'Contacted' ? 'contacted' : 'uncontacted',
           whatsapp_direct_url: waUrl,
+          is_archived: false,
           scraped_metadata: {
-            address: cleanAddress,
-            rating: parseFloat(lead.rating) || 5.0,
-            reviews_count: parseInt(lead.reviews_count) || 0,
+            ...existingMeta,
+            niche,
+            country,
+            company_size: companySize,
+            business_type: rawBusinessType,
             trade: cleanTrade,
-            company_number: lead.company_number || null,
-            director_name: lead.director_name || lead.contact_name || null,
-            companies_house: lead.companies_house || null,
-            stage_1_opener: lead.stage_1_opener || 'Hi 👋',
-            stage_2_pitch: lead.stage_2_pitch || '',
-            follow_up_1: lead.follow_up_1 || '',
-            follow_up_final: lead.follow_up_final || ''
-          }
+            director_name: contactName,
+            email: email || null,
+            phone: standardizedPhone || rawPhone || null,
+            address: existingMeta.location || existingMeta.address || country,
+            location: existingMeta.location || existingMeta.address || country,
+            rating: parseFloat(lead.rating) || existingMeta.rating || 5.0,
+            reviews_count: parseInt(lead.reviews_count, 10) || existingMeta.reviews_count || 0,
+            verification_status: verificationStatus,
+            verification_note:
+              existingMeta.verification_note ||
+              (warnings.length > 0 ? warnings.join(' · ') : `${rawBusinessType} (${country})`),
+            grade: existingMeta.grade || (verificationStatus === 'disqualified_misclassified' ? 'Hold' : 'B'),
+          },
         }
 
-        const existingId = (digits.length >= 7 && existingPhoneMap.get(digits)) || (businessName && existingNameMap.get(businessName.toLowerCase()))
+        const existingId =
+          (email && existingEmailMap.get(email)) ||
+          (businessName && existingNameMap.get(businessName.toLowerCase()))
 
-        if (existingId) {
-          // Update existing lead record non-destructively
-          await supabase
+        if (existingId && body.replaceAll !== true) {
+          await db
             .from('leads')
             .update({
+              name: leadPayload.name,
+              email: leadPayload.email,
+              phone: leadPayload.phone,
               website: leadPayload.website,
               notes: leadPayload.notes,
               local_business_niche: leadPayload.local_business_niche,
               outreach_category: leadPayload.outreach_category,
-              scraped_metadata: leadPayload.scraped_metadata
+              whatsapp_direct_url: leadPayload.whatsapp_direct_url,
+              scraped_metadata: leadPayload.scraped_metadata,
             })
             .eq('id', existingId)
           updatedCount++
         } else {
-          // Guard against duplicate phones and names within the same pasted batch
-          if (digits.length >= 7 && seenPhonesInBatch.has(digits)) {
-            continue
-          }
-          if (businessName && seenNamesInBatch.has(businessName.toLowerCase())) {
-            continue
-          }
-
-          if (digits.length >= 7) seenPhonesInBatch.add(digits)
+          if (email && seenEmailsInBatch.has(email)) continue
+          if (businessName && seenNamesInBatch.has(businessName.toLowerCase())) continue
+          if (email) seenEmailsInBatch.add(email)
           if (businessName) seenNamesInBatch.add(businessName.toLowerCase())
-
           leadsToInsert.push(leadPayload)
         }
       }
 
-      // Batch insert in chunks of 50 with bulletproof fallback
       let insertedCount = 0
+      const insertedRecords: any[] = []
       const CHUNK_SIZE = 50
       for (let i = 0; i < leadsToInsert.length; i += CHUNK_SIZE) {
         const chunk = leadsToInsert.slice(i, i + CHUNK_SIZE)
-        const { error: insertErr } = await supabase.from('leads').insert(chunk)
+        const { data: chunkData, error: insertErr } = await db
+          .from('leads')
+          .insert(chunk)
+          .select('id, name, business_name, email, phone, website, local_business_niche, whatsapp_direct_url, scraped_metadata')
         if (insertErr) {
-          // Graceful row-by-row fallback: insert valid rows, ignore any duplicate constraint conflict
           for (const item of chunk) {
-            const { error: singleErr } = await supabase.from('leads').insert(item)
-            if (!singleErr) {
+            const { data: singleData, error: singleErr } = await db
+              .from('leads')
+              .insert(item)
+              .select('id, name, business_name, email, phone, website, local_business_niche, whatsapp_direct_url, scraped_metadata')
+              .single()
+            if (!singleErr && singleData) {
               insertedCount++
+              insertedRecords.push(singleData)
             }
           }
         } else {
-          insertedCount += chunk.length
+          const rows = chunkData || []
+          insertedCount += rows.length || chunk.length
+          insertedRecords.push(...rows)
         }
       }
 
+      const verifiedBatch = leadsToInsert.filter(
+        (l) => l.scraped_metadata?.verification_status === 'verified'
+      ).length
+      const flaggedBatch = leadsToInsert.filter(
+        (l) => l.scraped_metadata?.verification_status === 'disqualified_misclassified'
+      ).length
+      const mobileBatch = leadsToInsert.filter((l) => Boolean(l.whatsapp_direct_url)).length
+
+      const { count: totalActiveCount } = await db
+        .from('leads')
+        .select('id', { count: 'exact', head: true })
+        .eq('is_archived', false)
+
+      // Ping Telegram for each newly added qualified prospect (skip misclassified/junk rows, cap at 30 per batch)
+      const qualifiedInserted = insertedRecords
+        .filter((r) => r?.scraped_metadata?.verification_status !== 'disqualified_misclassified')
+        .slice(0, 30)
+
+      for (const rec of qualifiedInserted) {
+        const m = rec.scraped_metadata || {}
+        await notifyTelegramQualifiedProspect({
+          id: rec.id,
+          businessName: rec.business_name || rec.name,
+          contactName: rec.name,
+          email: rec.email,
+          phone: rec.phone,
+          website: rec.website,
+          niche: rec.local_business_niche || m.trade,
+          grade: m.grade || 'B',
+          isMobile: Boolean(rec.whatsapp_direct_url),
+          observableProblem: m.observable_problem || null,
+          commercialCost: m.commercial_cost || null,
+        }).catch(() => {})
+        await new Promise((resolve) => setTimeout(resolve, 120))
+      }
+
+      await notifyTelegramCsvImport({
+        inserted: insertedCount,
+        updated: updatedCount,
+        total: totalActiveCount ?? insertedCount + updatedCount,
+        verified: verifiedBatch,
+        flagged: flaggedBatch,
+        mobiles: mobileBatch,
+        replacedAll: body.replaceAll === true,
+      }).catch((err) => console.error('[CSV Import] Telegram summary failed:', err))
+
       return NextResponse.json({
         success: true,
-        message: `Import complete: ${insertedCount} new leads inserted, ${updatedCount} existing leads updated.`,
+        message: `Import complete: ${insertedCount} new leads added${updatedCount > 0 ? `, ${updatedCount} updated` : ''}.`,
         inserted_count: insertedCount,
         updated_count: updatedCount,
-        total_processed: rawLeads.length
+        total_processed: rawLeads.length,
       })
     }
 
-    // Mode 2: Fresh Sync (wipes old scraper leads and inserts fresh)
-    if (body.action === 'fresh_sync') {
-      const rawLeads: any[] = Array.isArray(body.leads) ? body.leads : []
-      if (rawLeads.length === 0) {
-        return NextResponse.json({ error: 'No leads provided for fresh sync' }, { status: 400 })
-      }
-
-      // Delete existing outreach leads
-      const { error: delErr } = await supabase
-        .from('leads')
-        .delete()
-        .eq('source', 'google_maps_outreach')
-
-      if (delErr) throw delErr
-
-      const preparedLeads = rawLeads.map(lead => {
-        const businessName = (lead.business_name || lead.name || 'Business').trim()
-        const rawPhone = String(lead.phone || '').trim()
-        const digits = rawPhone.replace(/[^0-9]/g, '')
-        const cleanAddress = String(lead.address || '').replace(/·\s*\d+(\s*\(★[\d\.]+\))?/g, '').trim()
-        const rawWeb = (lead.website || '').trim()
-        const website = rawWeb && rawWeb !== 'None' && rawWeb !== 'NO WEBSITE' ? rawWeb : null
-
-        const isMobile = digits.startsWith('447') || digits.startsWith('07')
-        const waDigits = digits.startsWith('07') ? ('44' + digits.substring(1)) : digits
-        const waUrl = isMobile ? `https://wa.me/${waDigits}` : null
-
-        return {
-          name: lead.contact_name || 'Owner / Director',
-          business_name: businessName,
-          phone: rawPhone || null,
-          website: website,
-          service_interested: 'Digital Storefront & Speed-to-Lead Automation',
-          notes: cleanAddress ? `${cleanAddress} · ★${lead.rating || '5.0'} (${lead.reviews_count || 0} reviews)` : null,
-          status: 'New',
-          source: 'google_maps_outreach',
-          lead_type: 'local',
-          local_business_niche: (!lead.trade || lead.trade.length > 30 || lead.trade.startsWith('Hi ') ? 'Jeweller' : lead.trade),
-          outreach_category: (!businessName || !rawPhone || digits.length < 7) ? 'needs_review' : (!website ? 'no_website' : 'has_website'),
-          outreach_stage: 'uncontacted',
-          whatsapp_direct_url: waUrl,
-          scraped_metadata: {
-            address: cleanAddress,
-            rating: parseFloat(lead.rating) || 5.0,
-            reviews_count: parseInt(lead.reviews_count) || 0,
-            trade: (!lead.trade || lead.trade.length > 30 || lead.trade.startsWith('Hi ') ? 'Jeweller' : lead.trade),
-            stage_1_opener: lead.stage_1_opener || 'Hi 👋',
-            stage_2_pitch: lead.stage_2_pitch || '',
-            follow_up_1: lead.follow_up_1 || '',
-            follow_up_final: lead.follow_up_final || ''
-          }
-        }
-      })
-
-      let insertedCount = 0
-      const CHUNK_SIZE = 50
-      for (let i = 0; i < preparedLeads.length; i += CHUNK_SIZE) {
-        const chunk = preparedLeads.slice(i, i + CHUNK_SIZE)
-        const { error: insertErr } = await supabase.from('leads').insert(chunk)
-        if (insertErr) throw insertErr
-        insertedCount += chunk.length
-      }
-
-      return NextResponse.json({
-        success: true,
-        message: `Fresh sync complete: ${insertedCount} leads successfully imported. All set to 'New'.`,
-        inserted_count: insertedCount
-      })
-    }
-
-    // Mode 3: Delete a specific lead by phone or business name
+    // Mode 2: Delete a specific lead by phone or business name
     if (body.action === 'delete_lead' || body.action === 'delete') {
       const { phone, business_name } = body
-
-      let query = supabase.from('leads').delete()
-
+      let query = db.from('leads').delete()
       if (phone) {
         query = query.eq('phone', phone)
       } else if (business_name) {
@@ -280,63 +346,25 @@ export async function POST(req: Request) {
 
       const { data, error } = await query.select()
       if (error) throw error
-
       return NextResponse.json({
         success: true,
         deleted: data?.length || 0,
-        message: `Deleted ${data?.length || 0} matching lead(s) from backend.`
+        message: `Deleted ${data?.length || 0} matching lead(s).`,
       })
     }
 
-    // Mode 4: Reconcile active leads from Google Sheets (deletes leads no longer present in sheet)
-    if (body.action === 'reconcile' && Array.isArray(body.active_phones)) {
-      const activePhones = body.active_phones.map((p: string) => String(p).trim()).filter(Boolean)
-
-      const { data: outreachLeads, error: fetchErr } = await supabase
-        .from('leads')
-        .select('id, phone, business_name')
-        .eq('source', 'google_maps_outreach')
-
-      if (fetchErr) throw fetchErr
-
-      const idsToDelete = (outreachLeads || [])
-        .filter(lead => lead.phone && !activePhones.includes(lead.phone))
-        .map(lead => lead.id)
-
-      if (idsToDelete.length > 0) {
-        const { error: delErr } = await supabase
-          .from('leads')
-          .delete()
-          .in('id', idsToDelete)
-
-        if (delErr) throw delErr
-      }
-
-      return NextResponse.json({
-        success: true,
-        deleted_count: idsToDelete.length,
-        message: `Synced with Google Sheets: removed ${idsToDelete.length} deleted leads from backend.`
-      })
-    }
-
-    // Mode 5: Clear all scraped outreach leads (clean reset)
+    // Mode 3: Clear outreach leads (or all leads if requested)
     if (body.action === 'clear_outreach' || body.action === 'clear_all') {
-      const { error: delErr } = await supabase
-        .from('leads')
-        .delete()
-        .eq('source', 'google_maps_outreach')
-
-      if (delErr) throw delErr
-
+      await clearAllLeadsSafely(db)
       return NextResponse.json({
         success: true,
-        message: 'Successfully cleared all outreach leads from database.'
+        message: 'All leads cleared cleanly. Dashboard reset to 0.',
       })
     }
 
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 })
   } catch (err: any) {
-    console.error('Error syncing leads with Google Sheets:', err)
+    console.error('Error syncing/importing leads:', err)
     return NextResponse.json({ error: err.message }, { status: 500 })
   }
 }

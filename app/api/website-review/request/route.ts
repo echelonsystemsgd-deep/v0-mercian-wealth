@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { notifyTelegramInboundLead } from "@/lib/telegram"
 
 export const dynamic = "force-dynamic"
 
@@ -74,7 +75,8 @@ export async function POST(req: Request) {
       const { error: leadError } = await supabase
         .from("leads")
         .insert({
-          company_name: practice_name.trim(),
+          name: practice_name.trim(),
+          business_name: practice_name.trim(),
           website: website_url.trim(),
           phone: cleanedPhone,
           status: "Review requested",
@@ -87,6 +89,15 @@ export async function POST(req: Request) {
         console.warn("Could not insert lead for website review:", leadError.message)
       }
     }
+
+    await notifyTelegramInboundLead({
+      source: "website_review_form",
+      name: practice_name.trim(),
+      businessName: practice_name.trim(),
+      phone: cleanedPhone,
+      website: website_url.trim(),
+      service: "Free 5-Minute Website Review",
+    }).catch((err) => console.error("[WebsiteReview] Telegram alert failed:", err))
 
     return NextResponse.json({
       success: true,

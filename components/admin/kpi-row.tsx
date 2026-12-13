@@ -156,7 +156,7 @@ export function AdminKpiRow({
   return (
     <section className="space-y-4">
       {/* Motion Stats Grid (Rexora / Obsidian Standard) */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
         {/* Revenue Realized */}
         <button
           onClick={() => togglePanel('sales')}

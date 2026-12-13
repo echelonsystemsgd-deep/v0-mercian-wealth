@@ -15,6 +15,7 @@ import {
   ArrowUpRight
 } from 'lucide-react'
 import { OutreachLead } from './outreach-modal'
+import { getLeadOutreachPack } from '@/lib/outreach-sequences'
 
 interface AntigravityPromptModalProps {
   isOpen: boolean
@@ -35,47 +36,31 @@ export function AntigravityPromptModal({
       if (e.key === 'Escape') onClose()
     }
     if (isOpen) {
+      document.body.style.overflow = 'hidden'
       window.addEventListener('keydown', handleKeyDown)
     }
-    return () => window.removeEventListener('keydown', handleKeyDown)
+    return () => {
+      document.body.style.overflow = ''
+      window.removeEventListener('keydown', handleKeyDown)
+    }
   }, [isOpen, onClose])
 
   if (!isOpen || !lead) return null
 
-  const businessName = lead.business_name || lead.name || 'Local Business'
-  const rawTrade = lead.local_business_niche || lead.scraped_metadata?.trade || 'Jeweller'
-  const trade = (!rawTrade || rawTrade.length > 30 || rawTrade.startsWith('Hi ') || rawTrade.toLowerCase().includes('came across')) ? 'Jeweller' : rawTrade
-  const rawWebsite = (lead.website || '').trim()
-  const hasWebsite = rawWebsite !== '' && rawWebsite !== 'None' && rawWebsite !== 'NO WEBSITE' && !rawWebsite.toLowerCase().includes('facebook.com') && !rawWebsite.toLowerCase().includes('instagram.com')
-  
-  // Clean rating & reviews
-  let rating = Number(lead.scraped_metadata?.rating || 5.0)
-  let reviewsCount = Number(lead.scraped_metadata?.reviews_count ?? (lead.scraped_metadata as any)?.reviews ?? 0)
-  const composite = (lead.scraped_metadata as any)?.rating_reviews || lead.notes || ''
-  if ((!reviewsCount || reviewsCount === 0) && composite) {
-    const match = composite.match(/(\d+)\s*\([★*]?\s*([\d.]+)\)/)
-    if (match) {
-      reviewsCount = parseInt(match[1], 10)
-      rating = parseFloat(match[2])
-    }
-  }
-
-  // Clean address
-  const rawAddr = (lead.scraped_metadata?.address || '').trim()
-  const rawNotes = (lead.notes || '').trim()
-  let address = rawAddr
-  if (!address && rawNotes && !rawNotes.startsWith('·') && !rawNotes.includes('★')) {
-    address = rawNotes
-  }
-  if (!address || address.startsWith('·') || address.includes('★')) {
-    address = 'UK Regional'
-  }
-  const cleanDigits = (lead.phone || '').replace(/[^0-9]/g, '')
-  const ownerName = lead.name && lead.name !== lead.business_name && !lead.name.includes('Owner') ? lead.name.split(' ')[0] : 'Owner / Director'
+  const pack = getLeadOutreachPack(lead)
+  const businessName = pack.businessName
+  const trade = pack.businessType
+  const rawWebsite = pack.website
+  const hasWebsite = Boolean(rawWebsite)
+  const rating = Number(lead.scraped_metadata?.rating || 5.0)
+  const reviewsCount = Number(lead.scraped_metadata?.reviews_count ?? (lead.scraped_metadata as any)?.reviews ?? 0)
+  const address = pack.location || pack.country || 'United Kingdom'
+  const cleanDigits = pack.phone
+  const ownerName = pack.contactFullName
 
   // Dynamic Live Demo URL
   const demoUrl = typeof window !== 'undefined'
-    ? `${window.location.origin}/preview/demo?name=${encodeURIComponent(businessName)}&trade=${encodeURIComponent(trade)}&phone=${encodeURIComponent(lead.phone || '')}&city=${encodeURIComponent(address)}&rating=${rating}&reviews=${reviewsCount}`
+    ? `${window.location.origin}/preview/demo?name=${encodeURIComponent(businessName)}&trade=${encodeURIComponent(trade)}&phone=${encodeURIComponent(pack.phone || '')}&city=${encodeURIComponent(address)}&rating=${rating}&reviews=${reviewsCount}`
     : `https://mercianwealth.com/preview/demo?name=${encodeURIComponent(businessName)}`
 
   // ─────────────────────────────────────────────────────────────────────────────
@@ -189,11 +174,15 @@ No — none supplied yet
 BRAND ASSETS AVAILABLE:
 None supplied
 
-KNOWN STRENGTHS (from conversation with the lead):
-5-star Google presence, strong local reputation in ${address.split(',')[0]}
+KNOWN STRENGTHS (from verified audit):
+${pack.verificationNote}
 
-KNOWN PAIN POINTS (from conversation with the lead):
-${hasWebsite ? 'Current website loses mobile leads to faster local competitors' : 'No digital storefront — completely invisible when local clients search online'}
+KNOWN PAIN POINTS (verified live on desktop & mobile):
+- Verified Issue: ${pack.observableProblem}
+- Commercial Cost: ${pack.commercialCost}
+
+PRE-BUILT PROTOTYPE SOLUTION SCOPE:
+${pack.prototypeSolution}
 
 IMPORTANT — DO NOT DELETE THIS SECTION:
 Do not invent anything not supplied above — especially certifications, years trading,

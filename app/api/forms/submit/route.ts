@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { Resend } from 'resend'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { notifyTelegramInboundLead } from '@/lib/telegram'
 import { 
   generateOwnerLeadEmail, 
   generateCustomerConfirmationEmail,
@@ -396,6 +397,18 @@ export async function POST(request: Request) {
       // Execute webhook dispatch non-blockingly for optimal client response time
       dispatchN8n().catch(err => console.error('[API/Submit] n8n unhandled exception:', err))
     }
+
+    // 4. Native Telegram Instant Owner Alert (awaited safely with 6s timeout so Vercel never drops it)
+    await notifyTelegramInboundLead({
+      source,
+      name,
+      businessName: business_name,
+      email,
+      phone,
+      website,
+      service: service_interested,
+      notes: consolidatedNotes,
+    }).catch((err) => console.error('[API/Submit] Telegram alert failed:', err))
 
     return NextResponse.json({ success: true, lead: insertedLead })
   } catch (err: any) {

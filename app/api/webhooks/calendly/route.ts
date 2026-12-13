@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { notifyTelegramBooking } from '@/lib/telegram'
 
 export async function POST(request: Request) {
   try {
@@ -102,6 +103,15 @@ export async function POST(request: Request) {
         console.error('Failed to create strategy session from Calendly webhook:', sessionError.message)
         return NextResponse.json({ error: 'Failed to record strategy session' }, { status: 500 })
       }
+
+      await notifyTelegramBooking({
+        eventType: 'booked',
+        name,
+        businessName,
+        email,
+        phone: text_reminder_number || null,
+        scheduledAt,
+      }).catch((err) => console.error('[Calendly] Telegram booked alert failed:', err))
 
       return NextResponse.json({ success: true, event: 'invitee.created', leadId })
     } 

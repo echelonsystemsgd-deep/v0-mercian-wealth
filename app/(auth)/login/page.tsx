@@ -17,6 +17,13 @@ export default function LoginPage() {
   const errorRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('redirect')?.startsWith('/admin')) {
+      setLoginType('admin')
+    }
+  }, [])
+
+  useEffect(() => {
     if (error) {
       errorRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     }
@@ -45,6 +52,7 @@ export default function LoginPage() {
 
     const emailLower = user.email?.toLowerCase() ?? ''
     const isAdminEmail =
+      emailLower === 'mercianwealthgs@gmail.com' ||
       emailLower === 'deepgurtej28@gmail.com' ||
       emailLower === 'gslegacywealth@gmail.com' ||
       emailLower.endsWith('@mercianwealth.com')
@@ -151,7 +159,7 @@ export default function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder={loginType === 'client' ? 'you@example.com' : 'admin@mercianwealth.com'}
-            className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
+            className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
           />
         </div>
 
@@ -169,7 +177,7 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••••••"
-              className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 pr-12 text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
+              className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#d4af37] rounded-xl px-4 py-3 pr-12 text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none focus:ring-1 focus:ring-[#d4af37] transition-all"
             />
             <button
               type="button"

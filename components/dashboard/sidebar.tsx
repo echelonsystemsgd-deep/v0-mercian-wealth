@@ -16,7 +16,7 @@ import {
   Menu,
   X,
 } from 'lucide-react'
-import { createClient } from '@/lib/supabase/client'
+import { performClientSignOut } from '@/lib/client-signout'
 
 const navItems = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -36,10 +36,7 @@ export function UserSidebar() {
   const [isOpen, setIsOpen] = useState(false)
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    await supabase.auth.signOut()
-    router.push('/login')
-    router.refresh()
+    await performClientSignOut()
   }
 
   const handleLinkClick = () => {

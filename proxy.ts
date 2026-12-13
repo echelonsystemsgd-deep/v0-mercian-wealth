@@ -5,6 +5,7 @@ function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false
   const normalized = email.toLowerCase()
   return (
+    normalized === 'mercianwealthgs@gmail.com' ||
     normalized === 'deepgurtej28@gmail.com' ||
     normalized === 'gslegacywealth@gmail.com' ||
     normalized.endsWith('@mercianwealth.com')
@@ -116,8 +117,9 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  // Redirect logged-in users away from login/auth pages
-  if ((pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password') && user) {
+  // Redirect logged-in users away from login/auth pages (unless explicitly signing out)
+  const isSignedOutRedirect = request.nextUrl.searchParams.get('signedOut') === '1'
+  if ((pathname === '/login' || pathname === '/signup' || pathname === '/forgot-password') && user && !isSignedOutRedirect) {
     const profile = await getUserProfile()
     const isAdmin = profile?.role === 'admin' || isAdminEmail
     const redirectParam = request.nextUrl.searchParams.get('redirect')

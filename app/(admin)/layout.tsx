@@ -29,6 +29,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   const emailLower = user.email?.toLowerCase() ?? ''
   const isAdminEmail =
+    emailLower === 'mercianwealthgs@gmail.com' ||
     emailLower === 'deepgurtej28@gmail.com' ||
     emailLower === 'gslegacywealth@gmail.com' ||
     emailLower.endsWith('@mercianwealth.com')
@@ -68,14 +69,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           }}
         />
 
-        {/* Zone 3 & 4 Container */}
-        <div className="flex-1 flex flex-col min-w-0 relative z-10 h-dvh">
+        {/* Zone 3 & 4 Container — no z-index here so fixed z-50 modals rise cleanly above the sidebar */}
+        <div className="flex-1 flex flex-col min-w-0 relative h-dvh">
           {/* Top bar */}
-          <header className="sticky top-0 z-30 h-14 border-b border-white/10 bg-[#0B0B0D]/90 backdrop-blur-md flex items-center px-4 sm:px-8 gap-4">
+          <header className="sticky top-0 z-20 shrink-0 h-14 border-b border-white/10 bg-[#0B0B0D]/90 backdrop-blur-md flex items-center px-3 sm:px-8 gap-2 sm:gap-4">
             <div className="w-10 lg:hidden shrink-0" />
             <AdminCommandPalette />
-            <div className="flex-1" />
-            <div className="flex items-center gap-4">
+            <div className="flex-1 min-w-0" />
+            <div className="flex items-center gap-2 sm:gap-4 shrink-0">
               <InspectorToggle />
               <div className="h-5 w-px bg-white/10" />
               <NotificationCenter />

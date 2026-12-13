@@ -29,6 +29,7 @@ import {
   Receipt,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
+import { performClientSignOut } from '@/lib/client-signout'
 
 const sidebarGroups = [
   {
@@ -108,23 +109,7 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
   }
 
   const handleSignOut = async () => {
-    const supabase = createClient()
-    try {
-      await supabase.auth.signOut()
-    } catch {}
-    // Clear all supabase auth tokens from localStorage
-    try {
-      const projectRef = process.env.NEXT_PUBLIC_SUPABASE_URL?.match(/https:\/\/([^.]+)/)?.[1]
-      if (projectRef) {
-        localStorage.removeItem(`sb-${projectRef}-auth-token`)
-      }
-      Object.keys(localStorage).forEach(key => {
-        if (key.startsWith('sb-') && key.endsWith('-auth-token')) {
-          localStorage.removeItem(key)
-        }
-      })
-    } catch {}
-    window.location.href = '/login'
+    await performClientSignOut()
   }
 
   // Only fetch client-side if server layout did not hydrate initialProfile
@@ -186,7 +171,7 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
         />
       )}
 
-      <aside className={`flex flex-col h-dvh w-64 border-r border-white/10 bg-[#0B0B0D] fixed inset-y-0 z-40 transition-[left] duration-300 lg:left-auto ${isOpen ? 'left-0' : 'left-[-256px]'} lg:relative lg:left-0`}>
+      <aside className={`flex flex-col h-dvh w-64 border-r border-white/10 bg-[#0B0B0D] fixed inset-y-0 z-40 lg:z-20 transition-[left] duration-300 lg:left-auto ${isOpen ? 'left-0' : 'left-[-256px]'} lg:relative lg:left-0`}>
         {/* Logo */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">

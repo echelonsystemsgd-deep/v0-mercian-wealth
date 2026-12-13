@@ -46,8 +46,17 @@ import {
   CheckCheck,
   RefreshCw,
   SlidersHorizontal,
+  UploadCloud,
+  ShieldCheck,
+  Building2,
+  Wand2,
 } from 'lucide-react'
-import { classifyPhoneNumber, buildWhatsAppOpenerUrl, buildTelUrl } from '@/lib/phone-classifier'
+import { classifyPhoneNumber, buildTelUrl } from '@/lib/phone-classifier'
+import {
+  getLeadOutreachPack,
+  cleanBusinessNicheLabel,
+  buildMailtoHref,
+} from '@/lib/outreach-sequences'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -115,40 +124,21 @@ export function getLeadPathway(lead: Lead): 'HAS_WEBSITE' | 'NO_WEBSITE' | 'NEED
 }
 
 export function getLeadFollowUps(lead: Lead) {
-  const meta = (lead.scraped_metadata || {}) as Record<string, any>
-  let fu1 = meta.follow_up_1 || meta.generated_outreach?.whatsappFollowUp1
-  let fu2 = meta.follow_up_2 || meta.follow_up_final || meta.generated_outreach?.whatsappFollowUp2
-
-  if (!fu1 && lead.notes) {
-    const match = lead.notes.match(/\[FOLLOW-UP 1 \(48h\)\]:\s*([\s\S]*?)(?=\n\n\[FOLLOW-UP 2|$)/i)
-    if (match) fu1 = match[1].trim()
+  const pack = getLeadOutreachPack(lead)
+  return {
+    day1EmailSubject: pack.emailSequence.day1_subject,
+    day1EmailBody: pack.emailSequence.day1_body,
+    day1Wa: pack.whatsappSequence.day1,
+    fu1: pack.emailSequence.day3_body,
+    fu1Subject: pack.emailSequence.day3_subject,
+    fu1Wa: pack.whatsappSequence.day3,
+    fu2: pack.emailSequence.day5_body,
+    fu2Subject: pack.emailSequence.day5_subject,
+    fu2Wa: pack.whatsappSequence.day5,
+    fu3: pack.emailSequence.day7_body,
+    fu3Subject: pack.emailSequence.day7_subject,
+    fu3Wa: pack.whatsappSequence.day7,
   }
-
-  if (!fu2 && lead.notes) {
-    const match = lead.notes.match(/\[FOLLOW-UP 2 \((?:Close|Final)\)\]:\s*([\s\S]*?)$/i)
-    if (match) fu2 = match[1].trim()
-  }
-
-  const businessName = lead.business_name || lead.name || 'your firm'
-  const friction = meta.observable_problem || meta.friction_title || 'intake friction points'
-
-  // Scrub any legacy prototype URLs that might be in stored strings
-  if (fu1) {
-    fu1 = fu1.replace(/https?:\/\/[^\s]+prototype[^\s]*/gi, '').replace(/\s{2,}/g, ' ').trim()
-  }
-  if (fu2) {
-    fu2 = fu2.replace(/https?:\/\/[^\s]+prototype[^\s]*/gi, '').replace(/\s{2,}/g, ' ').trim()
-  }
-
-  if (!fu1) {
-    fu1 = `Hi ${businessName} team, following up on our note regarding ${friction}. We mapped a private walkthrough of how modern UK practices capture high-value clients and eliminate intake drop-off before peak filing season. We only implement this with one firm per postcode. Would you like us to share the walkthrough notes with your partners?`
-  }
-
-  if (!fu2) {
-    fu2 = `Hi ${businessName} team, concluding our outreach here as we only reserve territory implementation for a single accounting practice in your area and are moving forward with other enquiries. If you ever want to review the private intake architecture we built, feel free to reach out. Wishing your practice a strong filing quarter.`
-  }
-
-  return { fu1, fu2 }
 }
 
 export interface FollowUpCadenceState {
@@ -352,6 +342,7 @@ export function LeadsLedgerClient({
 
   // Dedicated state for expanded follow-ups drawer & copy state
   const [expandedFollowUpIds, setExpandedFollowUpIds] = useState<Set<string>>(new Set())
+  const [followUpChannelByLead, setFollowUpChannelByLead] = useState<Record<string, 'email' | 'whatsapp'>>({})
   const [copiedFollowUpId, setCopiedFollowUpId] = useState<string | null>(null)
 
   const toggleFollowUpExpanded = (leadId: string) => {
@@ -435,6 +426,11 @@ export function LeadsLedgerClient({
     setOutreachLead(lead)
   }
 
+  const handleOpenSequenceModal = (lead: Lead) => {
+    setOutreachLead(lead)
+    setIsOutreachOpen(true)
+  }
+
   // OPTIMISTIC Status Update (0ms UI latency) with In-Session Retention option
   const handleUpdateLeadStatus = async (id: string, status: string, retainInCurrentView = false) => {
     const targetLead = leads.find(l => l.id === id)
@@ -473,6 +469,22 @@ export function LeadsLedgerClient({
         .eq('id', id)
       if (error) throw error
 
+      if (['Call Booked', 'Proposal Sent', 'Won'].includes(status) && targetLead) {
+        fetch('/api/admin/telegram/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            action: 'milestone',
+            status,
+            business_name: targetLead.business_name || targetLead.name,
+            contact_name: targetLead.name,
+            email: targetLead.email,
+            phone: targetLead.phone,
+          }),
+        }).catch(() => {})
+      }
+
       if (status === 'STOP' && targetLead?.phone) {
         try {
           await supabase
@@ -499,19 +511,16 @@ export function LeadsLedgerClient({
     triggerToast('🔄 Dashboard refreshed. Contacted leads moved to ledger.')
   }
 
-  // Direct 1-Click WhatsApp action (Deterministic Phone Verification)
+  // Direct 1-Click WhatsApp action (Deterministic Phone Verification + Tailored Verified Message)
   const handleQuickWhatsApp = (lead: Lead) => {
     const phoneInfo = classifyPhoneNumber(lead.phone)
-    if (!phoneInfo.isWhatsAppViable) {
-      triggerToast(`☎️ UK Landline (${phoneInfo.displayNational}). Standard WhatsApp is unavailable. Use Call Office.`)
+    if (!phoneInfo.isWhatsAppViable || !phoneInfo.cleanDigits) {
+      triggerToast(`☎️ Office Landline (${phoneInfo.displayNational}). Use Email or Call Office.`)
       return
     }
 
-    const waUrl = buildWhatsAppOpenerUrl(lead.phone, lead.business_name || lead.name, lead.name)
-    if (!waUrl) {
-      triggerToast('No valid WhatsApp number.')
-      return
-    }
+    const pack = getLeadOutreachPack(lead)
+    const waUrl = `https://wa.me/${phoneInfo.cleanDigits}?text=${encodeURIComponent(pack.whatsappSequence.day1)}`
     window.open(waUrl, '_blank')
 
     if (lead.status === 'New') {
@@ -563,7 +572,7 @@ export function LeadsLedgerClient({
     }
     setSavingLead(true)
     try {
-      const { error } = await supabase
+      const { data: createdLead, error } = await supabase
         .from('leads')
         .insert({
           name: leadForm.name,
@@ -576,8 +585,25 @@ export function LeadsLedgerClient({
           status: leadForm.status,
           notes: leadForm.notes || null
         })
+        .select('id')
+        .single()
 
       if (error) throw error
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'new_lead',
+          id: createdLead?.id || null,
+          name: leadForm.name,
+          business_name: leadForm.business_name || leadForm.name,
+          email: leadForm.email,
+          phone: leadForm.phone || null,
+          website: leadForm.website || null,
+          is_mobile: classifyPhoneNumber(leadForm.phone).isWhatsAppViable,
+        }),
+      }).catch(() => {})
       triggerToast('Lead created successfully.')
       setShowNewModal(false)
       fetchLeads()
@@ -679,8 +705,9 @@ export function LeadsLedgerClient({
   const availableTrades = useMemo(() => {
     const counts: Record<string, number> = {}
     leads.forEach((l) => {
-      const raw = l.local_business_niche || l.scraped_metadata?.trade || 'Accountant'
-      const clean = (!raw || raw.length > 25 || raw.startsWith('Hi ') || raw.toLowerCase().includes('came across')) ? 'Accountant' : raw.trim()
+      const clean = cleanBusinessNicheLabel(
+        l.local_business_niche || (l.scraped_metadata as any)?.business_type || l.scraped_metadata?.trade
+      )
       counts[clean] = (counts[clean] || 0) + 1
     })
     return Object.entries(counts).sort((a, b) => b[1] - a[1])
@@ -866,8 +893,9 @@ export function LeadsLedgerClient({
     // 3. Sub-Category / Trade Filter
     if (tradeFilter !== 'All') {
       list = list.filter((l) => {
-        const raw = l.local_business_niche || l.scraped_metadata?.trade || 'Accountant'
-        const clean = (!raw || raw.length > 25 || raw.startsWith('Hi ') || raw.toLowerCase().includes('came across')) ? 'Accountant' : raw.trim()
+        const clean = cleanBusinessNicheLabel(
+          l.local_business_niche || (l.scraped_metadata as any)?.business_type || l.scraped_metadata?.trade
+        )
         return clean.toLowerCase() === tradeFilter.toLowerCase()
       })
     }
@@ -1024,7 +1052,7 @@ export function LeadsLedgerClient({
         <div className="space-y-1">
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight">Lead Outreach Ledger</h1>
           <p className="text-sm text-zinc-400">
-            Execute verified WhatsApp outreach, build instant digital storefront prototypes, and close local business clients.
+            Import verified CSV prospect drops, send tailored Email &amp; WhatsApp 1-week sequences, and convert Wealth prospects into clients.
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
@@ -1034,8 +1062,8 @@ export function LeadsLedgerClient({
               setIsCallingCockpitOpen(true)
             }}
             disabled={displayedLeads.length === 0}
-            className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl bg-gradient-to-r from-[#DCAE53] to-[#DAA640] hover:from-[#E5B85C] hover:to-[#E5B85C] text-[#09090B] transition-all cursor-pointer shadow-lg shadow-[#DCAE53]/20 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
-            title="Launch 3-Pane Cold Calling Cockpit (Kokonut 3D Flip Cards & 1-Click Outcome Dock)"
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-gradient-to-r from-[#DCAE53] to-[#DAA640] hover:from-[#E5B85C] hover:to-[#E5B85C] text-[#09090B] transition-all cursor-pointer shadow-lg shadow-[#DCAE53]/20 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
+            title="Launch Calling & Outreach Cockpit"
           >
             <Phone size={14} className="fill-[#09090B]" />
             <span>Calling Cockpit ({selectedIds.length > 0 ? selectedIds.length : displayedLeads.length})</span>
@@ -1043,12 +1071,12 @@ export function LeadsLedgerClient({
           <button
             onClick={() => setIsSprintOpen(true)}
             disabled={displayedLeads.length === 0}
-            className={`flex items-center gap-2 px-3.5 py-2.5 text-xs font-bold rounded-xl border transition-all cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed ${
+            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl border transition-all cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed ${
               selectedIds.length > 0
                 ? 'bg-amber-400 text-black border-amber-400 shadow-amber-400/20'
                 : 'bg-amber-400/15 border-amber-400/30 text-amber-300 hover:bg-amber-400/25'
             }`}
-            title="Start sequential outreach sprint through current queue"
+            title="Start sequential Email & WhatsApp outreach sprint through current queue"
           >
             <Zap size={14} className={selectedIds.length > 0 ? 'text-black' : 'text-amber-400'} />
             <span>
@@ -1059,18 +1087,18 @@ export function LeadsLedgerClient({
           </button>
           <button
             onClick={() => setIsSheetSyncOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium rounded-xl bg-[#141417] border border-white/10 text-zinc-300 hover:text-white hover:bg-white/5 transition-all cursor-pointer"
-            title="Sync leads from Google Sheets"
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl bg-[#141417] border border-emerald-500/30 text-emerald-300 hover:text-white hover:bg-emerald-500/10 transition-all cursor-pointer"
+            title="Upload CSV prospect drops or reset CRM to 0"
           >
-            <FileSpreadsheet size={14} className="text-emerald-400" />
-            <span>Sync Sheet</span>
+            <UploadCloud size={14} className="text-emerald-400" />
+            <span>Import CSV</span>
           </button>
           <button
             onClick={() => {
               setLeadForm({ name: '', business_name: '', email: '', phone: '', website: '', service_interested: '', source: 'manual', status: 'New', notes: '' })
               setShowNewModal(true)
             }}
-            className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black shadow-sm transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black shadow-sm transition-all cursor-pointer"
           >
             <Plus size={14} />
             <span>Add Lead</span>
@@ -1207,7 +1235,7 @@ export function LeadsLedgerClient({
       </div>
 
       {/* Motion Stats Grid */}
-      <section className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
+      <section className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
         {[
           { key: 'New', label: 'Fresh Leads', dot: 'bg-zinc-400', icon: Inbox, iconColor: 'text-zinc-300', iconBg: 'bg-white/5', trend: 'Uncontacted' },
           { key: 'Contacted', label: 'Contacted', dot: 'bg-amber-400', icon: MessageSquare, iconColor: 'text-amber-400', iconBg: 'bg-amber-400/10', trend: 'Outreach Sent' },
@@ -1241,12 +1269,12 @@ export function LeadsLedgerClient({
                   {count}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-white/5 w-full">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 truncate">
+              <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5 w-full min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 truncate min-w-0">
                   <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${item.dot}`} />
-                  {item.trend}
+                  <span className="truncate">{item.trend}</span>
                 </span>
-                <span className={`text-[10px] font-mono transition-colors flex items-center gap-0.5 ${
+                <span className={`text-[10px] font-mono transition-colors flex items-center gap-0.5 shrink-0 ${
                   isSelected ? 'text-[#DAA640] font-bold' : 'text-zinc-500 group-hover:text-zinc-300'
                 }`}>
                   {isSelected ? 'Active' : 'Filter'} <ArrowUpRight size={10} />
@@ -1273,7 +1301,7 @@ export function LeadsLedgerClient({
               </span>
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              <span className="text-amber-300 font-semibold">{filterCounts.dueFu1} practices</span> past 48h window • <span className="text-sky-300 font-semibold">{filterCounts.coolingDown} practices</span> cooling (&lt;48h) • Strict territory exclusivity.
+              <span className="text-amber-300 font-semibold">{filterCounts.dueFu1} prospects</span> past 48h window • <span className="text-sky-300 font-semibold">{filterCounts.coolingDown} prospects</span>{' '}cooling (&lt;48h) • 1-Week Email &amp; WhatsApp sequence active.
             </p>
           </div>
         </div>
@@ -1647,10 +1675,10 @@ export function LeadsLedgerClient({
           <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 pointer-events-none" />
           <input
             type="text"
-            placeholder="Search business name, phone, trade, postcode…"
+            placeholder="Search business, contact, email, phone, niche…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 bg-[#0B0B0D] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl text-xs sm:text-sm text-white placeholder:text-zinc-500 outline-none transition-all"
+            className="w-full min-h-[44px] pl-9 pr-4 py-2 bg-[#0B0B0D] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl text-base sm:text-sm text-white placeholder:text-zinc-500 outline-none transition-all"
           />
           {search && (
             <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white">
@@ -1780,7 +1808,7 @@ export function LeadsLedgerClient({
               {selectedIds.length > 0 && (
                 <div className="flex items-center gap-3 self-end sm:self-auto">
                   <span className="text-amber-400 font-mono font-bold text-[11px] bg-amber-400/10 px-2.5 py-1 rounded-lg border border-amber-400/25">
-                    {selectedIds.length} of ${displayedLeads.length} selected
+                    {selectedIds.length} of {displayedLeads.length} selected
                   </span>
                   <button
                     type="button"
@@ -1795,40 +1823,25 @@ export function LeadsLedgerClient({
 
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-6">
             {displayedLeads.map((lead) => {
-              const businessName = lead.business_name || lead.name
-              const rawTrade = lead.local_business_niche || lead.scraped_metadata?.trade || 'Accountant'
-              const trade = (!rawTrade || rawTrade.length > 30 || rawTrade.startsWith('Hi ') || rawTrade.toLowerCase().includes('came across')) ? 'Accountant' : rawTrade
+              const pack = getLeadOutreachPack(lead)
+              const businessName = pack.businessName
+              const trade = cleanBusinessNicheLabel(
+                lead.local_business_niche || (lead.scraped_metadata as any)?.business_type || lead.scraped_metadata?.trade
+              )
               const rawWebsite = (lead.website || '').trim()
               const hasWebsite = rawWebsite !== '' && rawWebsite !== 'None' && rawWebsite !== 'NO WEBSITE' && !rawWebsite.toLowerCase().includes('facebook.com') && !rawWebsite.toLowerCase().includes('instagram.com')
-              
-              let rating = Number(lead.scraped_metadata?.rating || 5.0)
-              let reviews = Number(lead.scraped_metadata?.reviews_count ?? (lead.scraped_metadata as any)?.reviews ?? 0)
-              const composite = (lead.scraped_metadata as any)?.rating_reviews || lead.notes || ''
-              if ((!reviews || reviews === 0) && composite) {
-                const match = composite.match(/(\d+)\s*\([★*]?\s*([\d.]+)\)/)
-                if (match) {
-                  reviews = parseInt(match[1], 10)
-                  rating = parseFloat(match[2])
-                }
-              }
-
               const phoneInfo = classifyPhoneNumber(lead.phone)
               const telUrl = buildTelUrl(lead.phone)
+              const mailtoDay1 = pack.email
+                ? buildMailtoHref(pack.email, pack.emailSequence.day1_subject, pack.emailSequence.day1_body)
+                : null
               const isRetainedInSession = contactedInSessionIds.has(lead.id)
-
-              const rawAddr = (lead.scraped_metadata?.address || '').trim()
-              const rawNotes = (lead.notes || '').trim()
-              let address = rawAddr
-              if (!address && rawNotes && !rawNotes.startsWith('·') && !rawNotes.includes('★')) {
-                address = rawNotes
-              }
-              if (!address || address.startsWith('·') || address.includes('★')) {
-                address = 'UK Regional'
-              }
+              const address = pack.location || (lead.scraped_metadata?.address || '').trim() || 'UK / Ireland'
               const mapsUrl = lead.scraped_metadata?.google_maps_url
-
               const isChecked = selectedIds.includes(lead.id)
               const cadence = getLeadFollowUpCadence(lead)
+              const isDisqualified = pack.verificationStatus === 'disqualified_misclassified'
+              const isEnterprise = pack.verificationStatus === 'enterprise'
 
               return (
                 <div
@@ -1836,12 +1849,14 @@ export function LeadsLedgerClient({
                   className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between transition-all duration-200 group relative ${
                     isChecked
                       ? 'border-amber-400/70 bg-[#16161d] shadow-lg shadow-amber-400/5'
+                      : isDisqualified
+                      ? 'border-rose-500/35 bg-[#120d0f]'
                       : getCardBorderClass(lead.status)
                   }`}
                 >
                   <div className="space-y-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <input
                           type="checkbox"
                           checked={isChecked}
@@ -1860,13 +1875,23 @@ export function LeadsLedgerClient({
                           <h3 className="font-sans font-semibold text-base text-white leading-tight truncate group-hover:text-[#DAA640] transition-colors">
                             {businessName}
                           </h3>
-                          <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] font-medium text-zinc-400 bg-white/5 border border-white/5 px-2 py-0.5 rounded-md uppercase tracking-wider max-w-[130px] truncate">
+                          <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                            <span className="text-[10px] font-medium text-zinc-300 bg-white/5 border border-white/10 px-2 py-0.5 rounded-md max-w-[165px] truncate">
                               {trade}
                             </span>
-                            <span className="flex items-center gap-1 text-amber-400 font-semibold text-xs shrink-0">
-                              <Star size={11} className="fill-amber-400 text-amber-400" /> {rating} ({reviews})
-                            </span>
+                            {isDisqualified ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">
+                                <AlertTriangle size={9} /> Flagged
+                              </span>
+                            ) : isEnterprise ? (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35">
+                                <Building2 size={9} /> Enterprise
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                <ShieldCheck size={9} /> Verified
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1874,7 +1899,7 @@ export function LeadsLedgerClient({
                       {isRetainedInSession ? (
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30 shrink-0 shadow-sm animate-pulse">
                           <CheckCheck size={11} className="text-amber-400" />
-                          <span>Contacted (Active)</span>
+                          <span>Contacted</span>
                         </span>
                       ) : lead.status === 'Contacted' ? (
                         <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
@@ -1890,39 +1915,43 @@ export function LeadsLedgerClient({
                       )}
                     </div>
 
-                    {/* Primary Evidence & Grade Verdict */}
-                    {(() => {
-                      const grade = (lead.scraped_metadata?.grade as string) || (lead.scraped_metadata?.audit_analysis?.grade as string) || 'B'
-                      const primaryFriction =
-                        lead.scraped_metadata?.audit_analysis?.primaryAngle?.title ||
-                        lead.friction_found ||
-                        (hasWebsite ? 'Enquiry-to-Client Response Speed' : 'No Website Direct Booking Gap')
-                      const layer = lead.scraped_metadata?.audit_analysis?.primaryAngle?.layer || (hasWebsite ? 'process' : 'site')
+                    {/* Misclassified CSV Warning Banner */}
+                    {isDisqualified && (
+                      <div className="px-3 py-2 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[11px] text-rose-200 leading-snug flex items-start gap-2">
+                        <AlertTriangle size={13} className="text-rose-400 shrink-0 mt-0.5" />
+                        <span>{pack.verificationNote}</span>
+                      </div>
+                    )}
 
+                    {/* Verified Issue & Grade */}
+                    {(() => {
+                      const grade = pack.grade
                       const gradeBadgeBg =
                         grade === 'A'
                           ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-400'
                           : grade === 'B'
                           ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
-                          : grade === 'Hold: nothing verified'
-                          ? 'bg-zinc-800 border-zinc-700 text-zinc-400'
-                          : 'bg-zinc-500/15 border-zinc-500/30 text-zinc-300'
+                          : grade === 'C'
+                          ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                          : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
 
                       return (
-                        <div className="space-y-1.5">
-                          <div className="flex items-center justify-between text-[11px] font-semibold bg-[#121217] border border-white/10 px-2.5 py-1.5 rounded-xl">
-                            <span className="flex items-center gap-1.5 truncate text-zinc-200">
-                              <Sparkles size={11} className="text-[#DCAE53] shrink-0" />
-                              <span className="truncate">{primaryFriction}</span>
+                        <div className="p-2.5 rounded-xl bg-[#121217] border border-white/10 space-y-1.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 flex items-center gap-1">
+                              <Sparkles size={10} className="text-[#DCAE53] shrink-0" />
+                              <span>Verified Site Issue</span>
                             </span>
                             <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold border shrink-0 ${gradeBadgeBg}`}>
                               Grade {grade}
                             </span>
                           </div>
-                          <div className="flex items-center justify-between px-1 text-[10px] font-mono text-zinc-400">
-                            <span className="capitalize">{layer} layer opportunity</span>
-                            <span>Single-source verified</span>
-                          </div>
+                          <p className="text-xs text-zinc-200 leading-snug line-clamp-2">
+                            {pack.observableProblem}
+                          </p>
+                          <p className="text-[11px] text-amber-300/90 leading-snug line-clamp-1">
+                            Cost: {pack.commercialCost}
+                          </p>
                         </div>
                       )
                     })()}
@@ -1938,32 +1967,56 @@ export function LeadsLedgerClient({
                           <span className="text-[10px] font-mono text-[#DAA640] uppercase tracking-wider font-medium">Opportunity</span>
                         </div>
                       ) : (
-                        <div className="px-3 py-2 rounded-xl bg-[#141417] border border-white/5 flex items-center justify-between text-xs text-zinc-400">
+                        <div className="px-3 py-2 rounded-xl bg-[#141417] border border-white/5 flex items-center justify-between text-xs text-zinc-400 gap-2">
                           <a
                             href={rawWebsite.startsWith('http') ? rawWebsite : `https://${rawWebsite}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="flex items-center gap-1.5 hover:text-white transition-colors truncate max-w-[200px]"
+                            className="flex items-center gap-1.5 hover:text-white transition-colors truncate min-w-0"
                           >
                             <Globe size={13} className="shrink-0 text-zinc-500" />
                             <span className="truncate">{rawWebsite.replace(/^https?:\/\//, '')}</span>
                             <ExternalLink size={10} className="shrink-0 text-zinc-500" />
                           </a>
-                          <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">Live</span>
+                          <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider shrink-0">
+                            {pack.companySize}
+                          </span>
                         </div>
                       )}
                     </div>
 
-                    {/* Contact Info */}
-                    <div className="space-y-1.5 text-xs text-zinc-400 pt-1">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="flex items-center gap-1.5 font-mono text-zinc-300 font-medium">
-                            <Phone size={12} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400' : 'text-sky-400'} />
+                    {/* Contact Info (Director, Direct Email, Phone/WhatsApp, Location) */}
+                    <div className="space-y-1.5 text-xs text-zinc-400 pt-0.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs text-zinc-200 font-medium truncate">
+                          {pack.contactFullName}
+                        </span>
+                        <span className="text-[10px] text-zinc-500 truncate flex items-center gap-1 shrink-0 max-w-[140px]">
+                          <MapPin size={10} className="shrink-0 text-zinc-600" /> {address}
+                        </span>
+                      </div>
+
+                      {pack.email && (
+                        <div className="flex items-center justify-between gap-2">
+                          <a
+                            href={mailtoDay1 || `mailto:${pack.email}`}
+                            className="flex items-center gap-1.5 font-mono text-[11px] text-sky-300 hover:text-sky-200 truncate min-w-0"
+                            title="Open Day 1 email pre-filled in mail client"
+                          >
+                            <Mail size={11} className="shrink-0 text-sky-400" />
+                            <span className="truncate">{pack.email}</span>
+                          </a>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="flex items-center gap-1.5 font-mono text-zinc-300 font-medium truncate">
+                            <Phone size={12} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400 shrink-0' : 'text-sky-400 shrink-0'} />
                             {phoneInfo.displayNational}
                           </span>
                           <span
-                            className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-medium ${
+                            className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-medium shrink-0 ${
                               phoneInfo.isWhatsAppViable
                                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                 : phoneInfo.type === 'uk_landline'
@@ -1971,11 +2024,11 @@ export function LeadsLedgerClient({
                                 : 'bg-white/5 text-zinc-400'
                             }`}
                           >
-                            {phoneInfo.badgeText}
+                            {phoneInfo.isWhatsAppViable ? 'WA Mobile' : phoneInfo.type === 'uk_landline' ? 'Landline' : 'Direct'}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           {telUrl && (
                             <a
                               href={telUrl}
@@ -1991,71 +2044,110 @@ export function LeadsLedgerClient({
                               rel="noreferrer"
                               className="text-zinc-400 hover:text-[#DAA640] flex items-center gap-1 font-medium text-[11px]"
                             >
-                              <MapPin size={11} /> Maps <ExternalLink size={9} />
+                              <MapPin size={11} /> Maps
                             </a>
                           )}
                         </div>
                       </div>
-
-                      <p className="text-[11px] text-zinc-500 truncate flex items-center gap-1">
-                        <MapPin size={11} className="shrink-0 text-zinc-600" /> {address}
-                      </p>
                     </div>
                   </div>
 
                   {/* Actions */}
                   <div className="pt-3 mt-3 border-t border-white/5 flex items-center gap-2">
                     <button
-                      onClick={() => handleOpenOutreach(lead)}
-                      className="flex-1 min-h-[38px] py-2 px-3 rounded-xl bg-[#DCAE53] hover:bg-[#E5B85C] text-[#141417] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
+                      onClick={() => handleOpenSequenceModal(lead)}
+                      className="flex-1 min-h-[42px] py-2 px-3 rounded-xl bg-[#DCAE53] hover:bg-[#E5B85C] text-[#141417] font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-sm cursor-pointer active:scale-95"
+                      title="Open 1-Week Email & WhatsApp Sequence Modal"
                     >
-                      <Sparkles size={13} />
-                      <span>Outreach</span>
+                      <Mail size={13} />
+                      <span>1-Week Seq</span>
                     </button>
 
                     {phoneInfo.isWhatsAppViable ? (
                       <button
                         onClick={() => handleQuickWhatsApp(lead)}
-                        className="py-2 px-3 min-h-[38px] rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
-                        title="1-Click WhatsApp Opener (Verified Mobile)"
+                        className="py-2 px-3 min-h-[42px] rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 border border-[#25D366]/40 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                        title="Send Day 1 Verified WhatsApp Opener"
                       >
                         <MessageSquare size={13} className="text-emerald-400" />
                         <span className="hidden sm:inline">WhatsApp</span>
                       </button>
+                    ) : mailtoDay1 ? (
+                      <a
+                        href={mailtoDay1}
+                        onClick={() => {
+                          if (lead.status === 'New') handleUpdateLeadStatus(lead.id, 'Contacted', true)
+                        }}
+                        className="py-2 px-3 min-h-[42px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                        title="Open Day 1 Verified Email in Mail Client"
+                      >
+                        <Send size={13} className="text-sky-400" />
+                        <span className="hidden sm:inline">Email</span>
+                      </a>
                     ) : telUrl ? (
                       <a
                         href={telUrl}
-                        className="py-2 px-3 min-h-[38px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
-                        title="Direct Call to Landline Office"
+                        className="py-2 px-3 min-h-[42px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                        title="Direct Call to Office"
                       >
                         <Phone size={13} className="text-sky-400" />
-                        <span className="hidden sm:inline">Call Office</span>
+                        <span className="hidden sm:inline">Call</span>
                       </a>
-                    ) : (
-                      <div className="py-2 px-2 text-[10px] text-zinc-500 font-mono">
-                        No Direct Line
-                      </div>
-                    )}
+                    ) : null}
 
-                    <Link
-                      href={`/admin/leads/${lead.id}`}
-                      className="min-h-[38px] min-w-[38px] py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 font-medium text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                      title="Open Lead Dossier"
+                    <button
+                      onClick={() => handleOpenOutreach(lead)}
+                      className="min-h-[42px] min-w-[42px] py-2 px-2.5 rounded-xl bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 font-medium text-xs flex items-center justify-center gap-1 transition-all cursor-pointer"
+                      title="Open Calling Cockpit"
                     >
-                      <ArrowUpRight size={13} />
-                      <span className="hidden xl:inline">Open</span>
-                    </Link>
+                      <Phone size={13} />
+                    </button>
 
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button
-                          className="w-8 h-8 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
+                          className="w-10 h-10 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition-all cursor-pointer shrink-0"
                           title="More options"
                         >
                           <MoreHorizontal size={14} />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-48 bg-[#141417] border border-white/10 text-zinc-300">
+                      <DropdownMenuContent align="end" className="w-52 bg-[#141417] border border-white/10 text-zinc-300">
+                        <DropdownMenuItem
+                          onClick={() => handleOpenSequenceModal(lead)}
+                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
+                        >
+                          <Mail size={12} className="text-[#DAA640]" />
+                          <span>1-Week Email &amp; WA Modal</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleOpenOutreach(lead)}
+                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
+                        >
+                          <Phone size={12} className="text-zinc-400" />
+                          <span>Launch Calling Cockpit</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleOpenPrompt(lead)}
+                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
+                        >
+                          <Wand2 size={12} className="text-amber-400" />
+                          <span>Prototype Build Prompt</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem asChild className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white">
+                          <Link href={`/admin/leads/${lead.id}`}>
+                            <Info size={12} className="text-zinc-400" />
+                            <span>Open Full Dossier</span>
+                          </Link>
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator className="bg-white/10" />
+                        <DropdownMenuItem
+                          onClick={() => handleUpdateLeadStatus(lead.id, 'Contacted')}
+                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                          <span>Mark as Contacted</span>
+                        </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleUpdateLeadStatus(lead.id, 'Won')}
                           className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
@@ -2070,27 +2162,6 @@ export function LeadsLedgerClient({
                           <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                           <span>Mark as Lost</span>
                         </DropdownMenuItem>
-                        <DropdownMenuItem
-                          onClick={() => handleUpdateLeadStatus(lead.id, 'Contacted')}
-                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
-                        >
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                          <span>Mark as Contacted</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuSeparator className="bg-white/10" />
-                        <DropdownMenuItem
-                          onClick={() => handleOpenOutreach(lead)}
-                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
-                        >
-                          <Send size={12} className="text-zinc-400" />
-                          <span>Multi-Stage Pitch</span>
-                        </DropdownMenuItem>
-                        <DropdownMenuItem asChild className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white">
-                          <Link href={`/admin/leads/${lead.id}`}>
-                            <Info size={12} className="text-zinc-400" />
-                            <span>Open Dossier</span>
-                          </Link>
-                        </DropdownMenuItem>
                         <DropdownMenuSeparator className="bg-white/10" />
                         <DropdownMenuItem
                           onClick={() => handleDeleteLead(lead.id)}
@@ -2102,167 +2173,147 @@ export function LeadsLedgerClient({
                       </DropdownMenuContent>
                     </DropdownMenu>
                   </div>
-                    {/* Tailored Follow-Up Sequences Drawer for Contacted Leads */}
-                    {(lead.status === 'Contacted' || isRetainedInSession) && (() => {
-                      const followUps = getLeadFollowUps(lead)
-                      const cadence = getLeadFollowUpCadence(lead)
-                      const isExpanded = expandedFollowUpIds.has(lead.id) || quickFilter === 'contacted'
-                      return (
-                        <div className="mt-3.5 pt-3 border-t border-amber-500/20 bg-amber-500/[0.03] -mx-4 sm:-mx-5 -mb-4 sm:-mb-5 p-4 sm:p-5 rounded-b-2xl space-y-3">
-                          <div className="flex items-center justify-between">
-                            <button
-                              type="button"
-                              onClick={() => toggleFollowUpExpanded(lead.id)}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
-                            >
-                              <Clock size={12} className="text-amber-400" />
-                              <span>Tailored Follow-Ups</span>
-                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 ml-1">
-                                2 Ready
-                              </span>
-                              {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                            </button>
-                            <span className="text-[10px] font-mono text-zinc-400">
-                              48h & Day 5
+
+                  {/* 1-Week Sequence Quick Drawer (Email + WhatsApp Day 1 / Day 3 / Day 5 / Day 7) */}
+                  {(() => {
+                    const isExpanded = expandedFollowUpIds.has(lead.id) || (lead.status === 'Contacted' && quickFilter === 'contacted')
+                    const activeCh = followUpChannelByLead[lead.id] || (phoneInfo.isWhatsAppViable ? 'whatsapp' : 'email')
+                    const steps = [
+                      {
+                        key: 'd1',
+                        label: 'Day 1 · Initial',
+                        subject: pack.emailSequence.day1_subject,
+                        body: activeCh === 'email' ? pack.emailSequence.day1_body : pack.whatsappSequence.day1,
+                        markStage: null as 1 | 2 | null,
+                      },
+                      {
+                        key: 'd3',
+                        label: 'Day 3 · Follow-Up 1',
+                        subject: pack.emailSequence.day3_subject,
+                        body: activeCh === 'email' ? pack.emailSequence.day3_body : pack.whatsappSequence.day3,
+                        markStage: 1 as 1 | 2 | null,
+                      },
+                      {
+                        key: 'd5',
+                        label: 'Day 5 · Follow-Up 2',
+                        subject: pack.emailSequence.day5_subject,
+                        body: activeCh === 'email' ? pack.emailSequence.day5_body : pack.whatsappSequence.day5,
+                        markStage: null as 1 | 2 | null,
+                      },
+                      {
+                        key: 'd7',
+                        label: 'Day 7 · Yes/No Close',
+                        subject: pack.emailSequence.day7_subject,
+                        body: activeCh === 'email' ? pack.emailSequence.day7_body : pack.whatsappSequence.day7,
+                        markStage: 2 as 1 | 2 | null,
+                      },
+                    ]
+
+                    return (
+                      <div className="mt-3 pt-2.5 border-t border-white/10 bg-amber-500/[0.02] -mx-4 sm:-mx-5 -mb-4 sm:-mb-5 px-4 sm:px-5 py-3 rounded-b-2xl space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => toggleFollowUpExpanded(lead.id)}
+                            className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
+                          >
+                            <Clock size={12} className="text-amber-400" />
+                            <span>1-Week Email &amp; WA Sequence</span>
+                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-300">
+                              4 Touches
                             </span>
-                          </div>
+                            {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                          </button>
 
                           {isExpanded && (
-                            <div className="space-y-2.5 pt-1">
-                              {/* Follow-Up 1 */}
-                              <div className={`p-3 rounded-xl bg-black/60 border transition-all space-y-1.5 ${
-                                cadence.stage === 'due_fu1'
-                                  ? 'border-amber-400/50 shadow-sm shadow-amber-400/10'
-                                  : 'border-white/5'
-                              }`}>
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] font-mono font-bold text-amber-400/90 uppercase flex items-center gap-1">
-                                      <Sparkles size={10} className="text-amber-400" /> Follow-Up 1 (48h Value Check-in):
-                                    </span>
-                                    {cadence.stage === 'due_fu1' ? (
-                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-amber-400/20 text-amber-300 border border-amber-400/30 animate-pulse">
-                                        DUE TODAY
-                                      </span>
-                                    ) : cadence.stage === 'cooling_down' ? (
-                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">
-                                        Cooling Down ({cadence.hoursUntilFu1}h to FU1)
-                                      </span>
-                                    ) : null}
-                                  </div>
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMarkFollowUpSent(lead.id, 1)}
-                                      className="px-2 py-0.5 rounded bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-mono flex items-center gap-1 transition-all cursor-pointer"
-                                      title="Mark Follow-Up 1 as Sent"
-                                    >
-                                      <CheckCheck size={10} className="text-amber-400" />
-                                      <span>Mark Sent</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyFollowUp(`fu1-${lead.id}`, followUps.fu1)}
-                                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-[10px] font-mono flex items-center gap-1 transition-all cursor-pointer"
-                                      title="Copy Follow-Up 1"
-                                    >
-                                      {copiedFollowUpId === `fu1-${lead.id}` ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
-                                      <span>{copiedFollowUpId === `fu1-${lead.id}` ? 'Copied' : 'Copy'}</span>
-                                    </button>
-                                  </div>
-                                </div>
-                                <p className="text-xs text-zinc-300 font-sans leading-relaxed whitespace-pre-wrap">
-                                  {followUps.fu1}
-                                </p>
-                                <div className="flex items-center justify-end gap-3 pt-1">
-                                  {phoneInfo.isWhatsAppViable && (
-                                    <a
-                                      href={`https://wa.me/${phoneInfo.cleanDigits || lead.phone}?text=${encodeURIComponent(followUps.fu1)}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors"
-                                    >
-                                      <MessageSquare size={10} /> Send via WhatsApp
-                                    </a>
-                                  )}
-                                  {lead.email && (
-                                    <a
-                                      href={`mailto:${lead.email}?subject=${encodeURIComponent(`Follow-up for ${businessName}`)}&body=${encodeURIComponent(followUps.fu1)}`}
-                                      className="text-[10px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors"
-                                    >
-                                      <Mail size={10} /> Send via Email
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
-
-                              {/* Follow-Up 2 */}
-                              <div className={`p-3 rounded-xl bg-black/60 border transition-all space-y-1.5 ${
-                                cadence.stage === 'due_fu2'
-                                  ? 'border-rose-500/50 shadow-sm shadow-rose-500/10'
-                                  : 'border-white/5'
-                              }`}>
-                                <div className="flex items-center justify-between">
-                                  <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] font-mono font-bold text-sky-400/90 uppercase flex items-center gap-1">
-                                      <Clock size={10} className="text-sky-400" /> Follow-Up 2 (Day 5 Takeaway Close):
-                                    </span>
-                                    {cadence.stage === 'due_fu2' && (
-                                      <span className="px-1.5 py-0.2 rounded text-[9px] font-mono font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">
-                                        DUE NOW
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex items-center gap-1.5">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleMarkFollowUpSent(lead.id, 2)}
-                                      className="px-2 py-0.5 rounded bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-[10px] font-mono flex items-center gap-1 transition-all cursor-pointer"
-                                      title="Mark Final Takeaway as Sent"
-                                    >
-                                      <CheckCheck size={10} className="text-rose-400" />
-                                      <span>Mark Sent</span>
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyFollowUp(`fu2-${lead.id}`, followUps.fu2)}
-                                      className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-[10px] font-mono flex items-center gap-1 transition-all cursor-pointer"
-                                      title="Copy Follow-Up 2"
-                                    >
-                                      {copiedFollowUpId === `fu2-${lead.id}` ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
-                                      <span>{copiedFollowUpId === `fu2-${lead.id}` ? 'Copied' : 'Copy'}</span>
-                                    </button>
-                                  </div>
-                                </div>
-                                <p className="text-xs text-zinc-300 font-sans leading-relaxed whitespace-pre-wrap">
-                                  {followUps.fu2}
-                                </p>
-                                <div className="flex items-center justify-end gap-3 pt-1">
-                                  {phoneInfo.isWhatsAppViable && (
-                                    <a
-                                      href={`https://wa.me/${phoneInfo.cleanDigits || lead.phone}?text=${encodeURIComponent(followUps.fu2)}`}
-                                      target="_blank"
-                                      rel="noreferrer"
-                                      className="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1 transition-colors"
-                                    >
-                                      <MessageSquare size={10} /> Send via WhatsApp
-                                    </a>
-                                  )}
-                                  {lead.email && (
-                                    <a
-                                      href={`mailto:${lead.email}?subject=${encodeURIComponent(`Quick follow-up for ${businessName}`)}&body=${encodeURIComponent(followUps.fu2)}`}
-                                      className="text-[10px] font-semibold text-sky-400 hover:text-sky-300 flex items-center gap-1 transition-colors"
-                                    >
-                                      <Mail size={10} /> Send via Email
-                                    </a>
-                                  )}
-                                </div>
-                              </div>
+                            <div className="flex items-center gap-1 bg-black/50 p-0.5 rounded-lg border border-white/10">
+                              <button
+                                type="button"
+                                onClick={() => setFollowUpChannelByLead((p) => ({ ...p, [lead.id]: 'email' }))}
+                                className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                                  activeCh === 'email' ? 'bg-sky-400 text-black' : 'text-zinc-400 hover:text-white'
+                                }`}
+                              >
+                                Email
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setFollowUpChannelByLead((p) => ({ ...p, [lead.id]: 'whatsapp' }))}
+                                className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
+                                  activeCh === 'whatsapp' ? 'bg-emerald-400 text-black' : 'text-zinc-400 hover:text-white'
+                                }`}
+                              >
+                                WA
+                              </button>
                             </div>
                           )}
                         </div>
-                      )
-                    })()}
+
+                        {isExpanded && (
+                          <div className="space-y-2 pt-1">
+                            {steps.map((step) => {
+                              const copyKey = `${step.key}-${activeCh}-${lead.id}`
+                              const copyPayload = activeCh === 'email' ? `Subject: ${step.subject}\n\n${step.body}` : step.body
+                              return (
+                                <div key={step.key} className="p-2.5 rounded-xl bg-black/60 border border-white/10 space-y-1.5">
+                                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                                    <span className="text-[10px] font-mono font-bold text-amber-300 uppercase">
+                                      {step.label}
+                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                      {step.markStage && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleMarkFollowUpSent(lead.id, step.markStage!)}
+                                          className="px-2 py-0.5 rounded bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                                        >
+                                          <CheckCheck size={10} /> Sent
+                                        </button>
+                                      )}
+                                      <button
+                                        type="button"
+                                        onClick={() => handleCopyFollowUp(copyKey, copyPayload)}
+                                        className="px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-zinc-300 hover:text-white text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                                      >
+                                        {copiedFollowUpId === copyKey ? <Check size={10} className="text-emerald-400" /> : <Copy size={10} />}
+                                        <span>{copiedFollowUpId === copyKey ? 'Copied' : 'Copy'}</span>
+                                      </button>
+                                      {activeCh === 'email' && pack.email && (
+                                        <a
+                                          href={buildMailtoHref(pack.email, step.subject, step.body)}
+                                          className="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-semibold flex items-center gap-1"
+                                        >
+                                          <Mail size={10} /> Open
+                                        </a>
+                                      )}
+                                      {activeCh === 'whatsapp' && phoneInfo.isWhatsAppViable && phoneInfo.cleanDigits && (
+                                        <a
+                                          href={`https://wa.me/${phoneInfo.cleanDigits}?text=${encodeURIComponent(step.body)}`}
+                                          target="_blank"
+                                          rel="noreferrer"
+                                          className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold flex items-center gap-1"
+                                        >
+                                          <MessageSquare size={10} /> Open WA
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {activeCh === 'email' && (
+                                    <p className="text-[11px] font-mono text-zinc-400 truncate">
+                                      Subject: <span className="text-zinc-200">{step.subject}</span>
+                                    </p>
+                                  )}
+                                  <p className="text-xs text-zinc-300 font-sans leading-relaxed whitespace-pre-wrap">
+                                    {step.body}
+                                  </p>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )
+                  })()}
 
                 </div>
               )
@@ -2409,23 +2460,25 @@ export function LeadsLedgerClient({
                 </thead>
                 <tbody className="divide-y divide-white/5 text-xs">
                   {displayedLeads.map((lead) => {
+                    const pack = getLeadOutreachPack(lead)
                     const isChecked = selectedIds.includes(lead.id)
                     const isInspected = searchParams.get('leadId') === lead.id
-                    const rawTrade = lead.local_business_niche || lead.scraped_metadata?.trade || 'Accountant'
-                    const trade = (!rawTrade || rawTrade.length > 30 || rawTrade.startsWith('Hi ') || rawTrade.toLowerCase().includes('came across')) ? 'Accountant' : rawTrade
+                    const trade = cleanBusinessNicheLabel(
+                      lead.local_business_niche || (lead.scraped_metadata as any)?.business_type || lead.scraped_metadata?.trade
+                    )
                     const rawWebsite = lead.website
                     const hasWebsite = rawWebsite && rawWebsite !== 'None' && rawWebsite !== 'NO WEBSITE'
-                    const rating = lead.scraped_metadata?.rating ?? 5.0
-                    const reviews = lead.scraped_metadata?.reviews_count ?? 0
-                    
                     const phoneInfo = classifyPhoneNumber(lead.phone)
                     const telUrl = buildTelUrl(lead.phone)
+                    const mailtoDay1 = pack.email
+                      ? buildMailtoHref(pack.email, pack.emailSequence.day1_subject, pack.emailSequence.day1_body)
+                      : null
                     const isRetained = contactedInSessionIds.has(lead.id)
 
                     return (
                       <tr
                         key={lead.id}
-                        onClick={() => handleOpenOutreach(lead)}
+                        onClick={() => handleOpenSequenceModal(lead)}
                         className={`cursor-pointer ${getRowHighlightClass(lead.status, isChecked, isInspected)}`}
                       >
                         {/* Checkbox */}
@@ -2441,38 +2494,57 @@ export function LeadsLedgerClient({
                         {/* Company & Sector */}
                         <td className="px-4 py-3.5">
                           <div className="space-y-1">
-                            <div className="flex items-center gap-1.5">
+                            <div className="flex items-center gap-1.5 flex-wrap">
                               <Link
                                 href={`/admin/leads/${lead.id}`}
                                 onClick={(e) => e.stopPropagation()}
                                 className="font-semibold text-sm text-white hover:text-[#DAA640] transition-colors"
                               >
-                                {lead.business_name || lead.name}
+                                {pack.businessName}
                               </Link>
-                              {isRetained ? (
+                              <span className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold border ${
+                                pack.grade === 'A'
+                                  ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                  : pack.grade === 'B'
+                                  ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                  : pack.grade === 'C'
+                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                              }`}>
+                                {pack.grade}
+                              </span>
+                              {pack.verificationStatus === 'disqualified_misclassified' && (
+                                <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35">
+                                  FLAGGED
+                                </span>
+                              )}
+                              {isRetained && (
                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-400/15 text-amber-300 border border-amber-400/30">
                                   <CheckCheck size={10} className="text-amber-400" /> CONTACTED
                                 </span>
-                              ) : lead.status === 'Won' ? (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                                  <span className="w-1 h-1 rounded-full bg-emerald-400" /> WON
-                                </span>
-                              ) : null}
+                              )}
                             </div>
-                            <div className="flex items-center gap-2 text-[11px] text-zinc-400">
-                              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/5 font-medium text-zinc-400 uppercase tracking-wider text-[9px] max-w-[120px] truncate">
+                            <div className="flex items-center gap-2 text-[11px] text-zinc-400 flex-wrap">
+                              <span className="px-1.5 py-0.5 rounded bg-white/5 border border-white/5 font-medium text-zinc-300 text-[10px] max-w-[160px] truncate">
                                 {trade}
                               </span>
-                              <span className="flex items-center gap-1 text-amber-400 font-medium text-[10px]">
-                                <Star size={10} className="fill-amber-400 text-amber-400" /> {rating} ({reviews})
-                              </span>
+                              <span className="text-zinc-400 truncate max-w-[140px]">{pack.contactFullName}</span>
                             </div>
                           </div>
                         </td>
 
-                        {/* Phone & Direct Outreach Channel */}
+                        {/* Email, Phone & Direct Outreach Channel */}
                         <td className="px-4 py-3.5" onClick={(e) => e.stopPropagation()}>
                           <div className="space-y-1">
+                            {pack.email && (
+                              <a
+                                href={mailtoDay1 || `mailto:${pack.email}`}
+                                className="flex items-center gap-1 font-mono text-[11px] text-sky-300 hover:text-sky-200 max-w-[210px] truncate"
+                              >
+                                <Mail size={10} className="shrink-0 text-sky-400" />
+                                <span className="truncate">{pack.email}</span>
+                              </a>
+                            )}
                             <div className="flex items-center gap-1.5 font-mono text-xs text-zinc-200">
                               <Phone size={11} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400' : 'text-sky-400'} />
                               <span>{phoneInfo.displayNational}</span>
@@ -2483,54 +2555,36 @@ export function LeadsLedgerClient({
                                     : 'bg-sky-500/10 text-sky-400'
                                 }`}
                               >
-                                {phoneInfo.isWhatsAppViable ? 'Mobile' : 'Landline'}
+                                {phoneInfo.isWhatsAppViable ? 'WA Mobile' : 'Landline'}
                               </span>
                             </div>
-                            {phoneInfo.isWhatsAppViable ? (
-                              <button
-                                onClick={() => handleQuickWhatsApp(lead)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-emerald-300 text-[10px] font-bold transition-all cursor-pointer"
-                              >
-                                <MessageSquare size={10} className="text-emerald-400" /> WhatsApp
-                              </button>
-                            ) : telUrl ? (
-                              <a
-                                href={telUrl}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-medium transition-all cursor-pointer"
-                              >
-                                <Phone size={10} className="text-sky-400" /> Call Office
-                              </a>
-                            ) : (
-                              <span className="text-[10px] text-zinc-500 italic">No direct line</span>
-                            )}
+                            <div className="flex items-center gap-1.5">
+                              {phoneInfo.isWhatsAppViable && (
+                                <button
+                                  onClick={() => handleQuickWhatsApp(lead)}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/30 text-emerald-300 text-[10px] font-bold transition-all cursor-pointer"
+                                >
+                                  <MessageSquare size={10} className="text-emerald-400" /> WhatsApp
+                                </button>
+                              )}
+                              {telUrl && (
+                                <a
+                                  href={telUrl}
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-medium transition-all cursor-pointer"
+                                >
+                                  <Phone size={10} className="text-sky-400" /> Call
+                                </a>
+                              )}
+                            </div>
                           </div>
                         </td>
 
                         {/* Storefront Presence */}
                         <td className="px-4 py-3.5">
-                          <div className="space-y-1">
-                            {(() => {
-                              const pathway = getLeadPathway(lead)
-                              if (pathway === 'HAS_WEBSITE') {
-                                return (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                                    Pathway 1 · Website
-                                  </span>
-                                )
-                              }
-                              if (pathway === 'NO_WEBSITE') {
-                                return (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-amber-500/10 text-amber-400 border border-amber-500/20">
-                                    Pathway 2 · No Web
-                                  </span>
-                                )
-                              }
-                              return (
-                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-semibold bg-rose-500/10 text-rose-400 border border-rose-500/20">
-                                  Pathway 3 · Review
-                                </span>
-                              )
-                            })()}
+                          <div className="space-y-1 max-w-[220px]">
+                            <p className="text-[11px] text-zinc-300 line-clamp-2 leading-snug">
+                              {pack.observableProblem}
+                            </p>
                             {hasWebsite ? (
                               <div>
                                 <a
@@ -2538,9 +2592,11 @@ export function LeadsLedgerClient({
                                   target="_blank"
                                   rel="noreferrer"
                                   onClick={(e) => e.stopPropagation()}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#141417] text-zinc-300 border border-white/10 text-[10px] font-medium hover:text-white max-w-[160px] truncate"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#141417] text-zinc-300 border border-white/10 text-[10px] font-medium hover:text-white max-w-[180px] truncate"
                                 >
-                                  <Globe size={10} className="text-zinc-500" /> {rawWebsite.replace(/^https?:\/\//, '')} <ExternalLink size={9} />
+                                  <Globe size={10} className="text-zinc-500 shrink-0" />
+                                  <span className="truncate">{rawWebsite.replace(/^https?:\/\//, '')}</span>
+                                  <ExternalLink size={9} className="shrink-0" />
                                 </a>
                               </div>
                             ) : (
@@ -2568,17 +2624,17 @@ export function LeadsLedgerClient({
                         <td className="px-4 py-3.5 text-right" onClick={(e) => e.stopPropagation()}>
                           <div className="flex items-center justify-end gap-1.5">
                             <button
-                              onClick={() => handleOpenOutreach(lead)}
-                              className="px-2.5 py-1 rounded-lg bg-[#DCAE53] hover:bg-[#E5B85C] text-[#141417] text-[10px] font-semibold transition-all cursor-pointer inline-flex items-center gap-1 shadow-sm"
+                              onClick={() => handleOpenSequenceModal(lead)}
+                              className="px-2.5 py-1.5 rounded-lg bg-[#DCAE53] hover:bg-[#E5B85C] text-[#141417] text-[10px] font-bold transition-all cursor-pointer inline-flex items-center gap-1 shadow-sm"
                             >
-                              <Sparkles size={10} /> Outreach
+                              <Mail size={10} /> 1-Week Seq
                             </button>
-                            <Link
-                              href={`/admin/leads/${lead.id}`}
-                              className="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 text-[10px] font-medium transition-all cursor-pointer inline-flex items-center gap-1"
+                            <button
+                              onClick={() => handleOpenOutreach(lead)}
+                              className="px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10 text-[10px] font-medium transition-all cursor-pointer inline-flex items-center gap-1"
                             >
-                              <ArrowUpRight size={10} /> Dossier
-                            </Link>
+                              <Phone size={10} /> Cockpit
+                            </button>
                           </div>
                         </td>
                       </tr>
@@ -2700,28 +2756,29 @@ export function LeadsLedgerClient({
 
       {/* Manual Creation Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg bg-[#0B0B0D] border border-white/10 rounded-2xl overflow-hidden shadow-2xl p-6 space-y-5">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
+          <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-[#0B0B0D] border border-white/10 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-5">
             <div className="flex justify-between items-center border-b border-white/5 pb-3">
               <h2 className="font-serif text-lg font-bold text-white">Add New Lead</h2>
               <button
                 onClick={() => setShowNewModal(false)}
-                className="text-zinc-400 hover:text-white text-sm cursor-pointer"
+                className="w-9 h-9 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
+                aria-label="Close modal"
               >
-                ✕
+                <X size={16} />
               </button>
             </div>
 
             <form onSubmit={handleCreateLead} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">Full Name *</label>
                   <input
                     required
                     value={leadForm.name}
                     onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
-                    placeholder="John Doe"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all"
+                    placeholder="Simon Murphy"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
                 <div className="space-y-1">
@@ -2731,20 +2788,20 @@ export function LeadsLedgerClient({
                     required
                     value={leadForm.email}
                     onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
-                    placeholder="john@example.com"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all"
+                    placeholder="director@firm.co.uk"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">Business Name</label>
                   <input
                     value={leadForm.business_name}
                     onChange={(e) => setLeadForm({ ...leadForm, business_name: e.target.value })}
-                    placeholder="e.g. Solihull Roofing Ltd"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all"
+                    placeholder="e.g. Oak Financial Management"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
                 <div className="space-y-1">
@@ -2753,19 +2810,19 @@ export function LeadsLedgerClient({
                     value={leadForm.phone}
                     onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
                     placeholder="+44 7123 456789"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2 text-sm text-white outline-none transition-all"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">Website URL</label>
                   <input
                     value={leadForm.website}
                     onChange={(e) => setLeadForm({ ...leadForm, website: e.target.value })}
-                    placeholder="https://example.com"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all"
+                    placeholder="https://example.co.uk"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
                 <div className="space-y-1">
@@ -2774,21 +2831,21 @@ export function LeadsLedgerClient({
                     value={leadForm.service_interested}
                     onChange={(e) => setLeadForm({ ...leadForm, service_interested: e.target.value })}
                     placeholder="e.g. Digital Storefront"
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-1">
                   <label className="text-xs font-mono uppercase tracking-wider text-zinc-400">Source</label>
                   <select
                     value={leadForm.source}
                     onChange={(e) => setLeadForm({ ...leadForm, source: e.target.value })}
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all cursor-pointer"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all cursor-pointer [color-scheme:dark]"
                   >
                     <option value="manual">Manual Intake</option>
-                    <option value="google_maps_outreach">Google Maps Outreach</option>
+                    <option value="csv_prospect_drop">CSV Prospect Drop</option>
                     <option value="booking_form">Booking Flow</option>
                     <option value="contact_form">Contact Form</option>
                     <option value="direct">Direct Referral</option>
@@ -2799,7 +2856,7 @@ export function LeadsLedgerClient({
                   <select
                     value={leadForm.status}
                     onChange={(e) => setLeadForm({ ...leadForm, status: e.target.value })}
-                    className="w-full bg-[#141417] border border-white/10 hover:border-white/20 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all cursor-pointer"
+                    className="w-full min-h-[44px] bg-[#141417] border border-white/10 hover:border-white/20 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all cursor-pointer [color-scheme:dark]"
                   >
                     {ALL_STATUSES.map((s) => (
                       <option key={s} value={s}>{s}</option>
@@ -2815,7 +2872,7 @@ export function LeadsLedgerClient({
                   onChange={(e) => setLeadForm({ ...leadForm, notes: e.target.value })}
                   placeholder="Additional context or qualification details..."
                   rows={3}
-                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-sm text-white outline-none transition-all resize-none"
+                  className="w-full bg-[#141417] border border-white/10 hover:border-white/20 focus:border-[#DAA640]/50 rounded-xl px-4 py-2.5 text-base sm:text-sm text-white outline-none transition-all resize-none"
                 />
               </div>
 
@@ -2823,14 +2880,14 @@ export function LeadsLedgerClient({
                 <button
                   type="button"
                   onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                  className="px-4 min-h-[44px] text-xs font-medium text-zinc-400 hover:text-white transition-colors cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={savingLead}
-                  className="px-5 py-2 text-xs font-bold bg-[#DAA640] hover:bg-[#F5D90A] text-black rounded-xl shadow transition-all cursor-pointer disabled:opacity-50"
+                  className="px-5 min-h-[44px] text-xs font-bold bg-[#DAA640] hover:bg-[#F5D90A] text-black rounded-xl shadow transition-all cursor-pointer disabled:opacity-50"
                 >
                   {savingLead ? 'Creating...' : 'Create Lead'}
                 </button>
@@ -2903,13 +2960,13 @@ export function LeadsLedgerClient({
         lead={promptLead}
       />
 
-      {/* ── GOOGLE SHEETS 1-CLICK SYNC MODAL ── */}
+      {/* ── CSV PROSPECT IMPORTER & CRM RESET MODAL ── */}
       <GoogleSheetSyncModal
         isOpen={isSheetSyncOpen}
         onClose={() => setIsSheetSyncOpen(false)}
         onSuccess={() => {
           fetchLeads()
-          triggerToast('Google Sheets sync complete!')
+          triggerToast('CSV prospects synced cleanly!')
         }}
         currentCount={leads.length}
       />

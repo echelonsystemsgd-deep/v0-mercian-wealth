@@ -33,6 +33,7 @@ import {
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { classifyPhoneNumber, buildWhatsAppOpenerUrl, buildTelUrl } from '@/lib/phone-classifier'
+import { buildMailtoHref, getLeadOutreachPack } from '@/lib/outreach-sequences'
 import { ObjectionFlipCard } from './objection-flip-card'
 
 export interface CallingLead {
@@ -69,7 +70,7 @@ export function CallingCockpit({
   const [currentIndex, setCurrentIndex] = useState(initialIndex)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [activeChannel, setActiveChannel] = useState<'phone' | 'whatsapp' | 'email' | 'social'>('email')
-  const [activeStep, setActiveStep] = useState<'day1' | 'day3' | 'day5'>('day1')
+  const [activeStep, setActiveStep] = useState<'day1' | 'day3' | 'day5' | 'day7'>('day1')
   const [quickNote, setQuickNote] = useState('')
   const [showLivePreview, setShowLivePreview] = useState(false)
   const [autoAdvance, setAutoAdvance] = useState(true)
@@ -90,97 +91,73 @@ export function CallingCockpit({
     return leads[currentIndex] || leads[0]
   }, [leads, currentIndex])
 
-  // Extract structured intelligence
+  // Extract structured verified intelligence from single source of truth
+  const pack = useMemo(() => (currentLead ? getLeadOutreachPack(currentLead) : null), [currentLead])
   const meta = useMemo(() => (currentLead?.scraped_metadata || {}) as Record<string, any>, [currentLead])
-  const businessName = currentLead?.business_name || currentLead?.name || 'Accountancy Practice'
-  const partnerName = (currentLead?.name &&
-    currentLead.name !== businessName &&
-    !currentLead.name.toLowerCase().includes('partner') &&
-    !currentLead.name.toLowerCase().includes('director') &&
-    !currentLead.name.toLowerCase().includes('practice'))
-    ? currentLead.name.trim()
-    : meta.partner_name || meta.director_name || null
+  const businessName = pack?.businessName || 'Wealth Firm'
+  const partnerName = pack && pack.contactFullName !== 'Team' ? pack.contactFullName : null
 
-  const phone = currentLead?.phone || meta.phone || ''
+  const phone = pack?.phone || ''
   const phoneInfo = useMemo(() => classifyPhoneNumber(phone), [phone])
-  const location = meta.city || meta.address || 'UK'
-  const trade = meta.trade || 'Chartered Accountants'
-  const techStack = meta.tech_stack || meta.stack_summary || 'Standard Web Stack'
-  const vulnerabilities = meta.vulnerabilities || 'Standard security posture'
+  const location = pack?.location || 'UK/Ireland'
+  const trade = pack?.businessType || 'Wealth & Financial Services'
+  const techStack = meta.tech_stack || meta.stack_summary || `${pack?.companySize || 'Small'} · ${pack?.country || 'UK'}`
+  const vulnerabilities = pack?.verificationNote || 'Verified business'
 
-  // Plain-English diagnostic flaw
-  const observableFlaw = meta.observable_problem ||
-    meta.friction_title ||
-    (currentLead?.notes && currentLead.notes.includes('• VERIFIED FLAW:')
-      ? currentLead.notes.match(/• VERIFIED FLAW:\s*([^\n]+)/i)?.[1]?.trim()
-      : 'Mobile contact intake lacks turnover qualification and direct calendar booking hold.')
-
-  const commercialOutcome = meta.commercial_outcome ||
-    (currentLead?.notes && currentLead.notes.includes('• COMMERCIAL LEVER:')
-      ? currentLead.notes.match(/• COMMERCIAL LEVER:\s*([^\n]+)/i)?.[1]?.trim()
-      : 'High-margin Ltd Co directors searching out of hours abandon to modern firms with instant scheduling, while partners waste billable hours triaging unqualified enquiries over email.')
-
-  const concreteFix = meta.concrete_fix ||
-    (currentLead?.notes && currentLead.notes.includes('• ARCHITECTURE FIX:')
-      ? currentLead.notes.match(/• ARCHITECTURE FIX:\s*([^\n]+)/i)?.[1]?.trim()
-      : 'Interactive 60-second client intake scoper pre-qualifying Ltd Co turnover with direct calendar sync.')
+  // Plain-English diagnostic flaw, commercial cost & prototype solution
+  const observableFlaw = pack?.observableProblem || 'Mobile enquiry flow creates avoidable drop-off.'
+  const commercialOutcome = pack?.commercialCost || 'Costs warm enquiries from mobile prospects.'
+  const concreteFix = pack?.prototypeSolution || 'Pre-built tailored prototype solving this exact friction.'
 
   // 2-Tier Monetization Architecture
-  const trojanHorse = meta.trojan_horse_storefront || 'Sub-second luxury mobile storefront fixing intake drop-off.'
-  const automatorUpsell = meta.automator_upsell_engine || '60s turnover qualification filter + Speed-to-lead WhatsApp + calendar hold.'
-  const setupPrice = meta.deal_tier_setup || '£1,995'
-  const retainerPrice = meta.deal_tier_retainer || '£695/mo'
-  const y1Value = meta.deal_total_y1_value || '£10,335'
+  const trojanHorse = meta.trojan_horse_storefront || concreteFix
+  const automatorUpsell = meta.automator_upsell_engine || '60s intake triage + instant tap-to-call/WhatsApp + automated follow-up.'
+  const setupPrice = meta.deal_tier_setup || '£1,500–£3,500'
+  const retainerPrice = meta.deal_tier_retainer || '£395–£750/mo'
+  const y1Value = meta.deal_total_y1_value || '£6,240–£12,500'
 
   // 3-Phase Benevolent Call Script
-  const phase1Gatekeeper = partnerName
-    ? `Good morning — could you connect me with ${partnerName}, please?`
-    : `Good morning — could you put me through to the senior partner managing new business instructions, please?`
+  const phase1Gatekeeper = pack?.callScript.gatekeeper || ''
+  const phase2Opener = pack?.callScript.opener || ''
+  const phase3Close = pack?.callScript.bridge || ''
 
-  const phase2Opener = partnerName
-    ? `Hi ${partnerName}, Gurtej here from Mercian Wealth. I'll be very brief as I know you're in the middle of client books.\n\nI was reviewing ${businessName} on mobile earlier. Your firm's ${trade} credentials look top tier, but I noticed something specific regarding your mobile intake: ${observableFlaw}\n\nAhead of statutory tax deadlines, are your partners losing billable hours manually qualifying enquiries over email, or do you have a system in place that handles that automatically?`
-    : `Good morning, Gurtej here from Mercian Wealth. I'll be very brief—I was reviewing ${businessName} on mobile earlier. Your practice credentials look top tier, but I noticed something specific regarding your mobile intake: ${observableFlaw}\n\nAhead of statutory tax deadlines, are your partners losing billable hours manually qualifying enquiries over email, or do you have a system in place that handles that automatically?`
+  // Verified 1-Week 4-Touch Sequences (Day 1 Initial, Day 3 FU1, Day 5 FU2, Day 7 Binary Close)
+  const whatsAppDay1 = pack?.whatsappSequence.day1 || ''
+  const whatsAppDay3 = pack?.whatsappSequence.day3 || ''
+  const whatsAppDay5 = pack?.whatsappSequence.day5 || ''
+  const whatsAppDay7 = pack?.whatsappSequence.day7 || ''
 
-  const phase3Close = `“Makes total sense. Look, I promised to keep this to two minutes and I respect your time.\n\nWhat other high-growth practices do is deploy a 60-second interactive scoper that pre-qualifies sole trader vs Ltd Co turnover upfront before booking directly into the partner calendar.\n\nWould it be totally crazy to connect for 15 minutes next Tuesday or Wednesday morning at 10:30am so you can evaluate the architecture? If it's not relevant on your end, no hard feelings at all.”`
+  const emailDay1Subject = pack?.emailSequence.day1_subject || ''
+  const emailDay1Body = pack?.emailSequence.day1_body || ''
+  const emailDay3Subject = pack?.emailSequence.day3_subject || ''
+  const emailDay3Body = pack?.emailSequence.day3_body || ''
+  const emailDay5Subject = pack?.emailSequence.day5_subject || ''
+  const emailDay5Body = pack?.emailSequence.day5_body || ''
+  const emailDay7Subject = pack?.emailSequence.day7_subject || ''
+  const emailDay7Body = pack?.emailSequence.day7_body || ''
 
-  // Lesson-Accurate Written Outreach Suite (Day 1, Day 3, Day 5)
-  const cleanFirstName = partnerName ? partnerName.split(' ')[0] : 'Partner'
-  const observationShort = (observableFlaw || 'mobile intake lacks turnover qualification and calendar hold')
-    .replace(/^[^:]+:\s*/, '')
-    .replace(/\.$/, '')
-
-  // 1. WhatsApp Suite
-  const whatsAppDay1 = `Hey ${cleanFirstName}, was on ${businessName}'s site earlier and noticed ${observationShort}. We engineered a clean Practice OS prototype for your firm that unifies intake into a 60-second corporate flow with native scheduling. Would it be totally crazy to share a quick 60-second preview?`
-  const whatsAppDay3 = `Hey ${cleanFirstName}, messaged earlier this week regarding the intake friction on ${businessName}'s site. Worth a quick 2-minute look, or should I just close the loop here?`
-  const whatsAppDay5 = `Hey ${cleanFirstName}, reached out a couple times after reviewing your site. Before I move on, just wanted to give you the opportunity to give a clear yes or no on this, no hard feelings either way.`
-
-  // 2. Email Suite
-  const emailDay1Subject = `Quick observation regarding ${businessName} mobile client intake`
-  const emailDay1Body = `Hey ${cleanFirstName},\n\nI was on ${businessName}'s site earlier and noticed ${observationShort}.\n\nThat's exactly why I'm reaching out. We actually engineered a clean Practice OS prototype specifically for ${businessName} that unifies your intake into a sleek 60-second corporate pre-qualification flow with native scheduling on your domain.\n\nWould it be totally crazy for a quick 10-minute side-by-side look early next week to see if this is even relevant on your end?\n\nBest regards,\nGurtej Deep\nFounder · Mercian Wealth\n07851 055929 | mercianwealth.com`
-
-  const emailDay3Subject = `Re: Quick observation regarding ${businessName} mobile client intake`
-  const emailDay3Body = `Hey ${cleanFirstName},\n\nSent a quick note earlier this week regarding the intake friction on ${businessName}'s site.\n\nWorth a quick 2-minute look, or should I just close the loop here?\n\nBest,\nGurtej`
-
-  const emailDay5Subject = `Re: Quick observation regarding ${businessName} mobile client intake`
-  const emailDay5Body = `Hey ${cleanFirstName},\n\nReached out a couple of times after reviewing your site. Before I move on, just wanted to give you the opportunity to give a clear yes or no on this, no hard feelings either way.\n\nBest,\nGurtej`
-
-  // 3. Social DM Suite (LinkedIn / Instagram)
-  const socialDay1 = `Hey ${cleanFirstName}, was on ${businessName}'s site earlier and noticed ${observationShort}. We engineered a clean Practice OS prototype for your firm that fixes this with instant corporate qualification & scheduling. Would it be totally crazy to share a 60-second preview to see if it's relevant?`
-  const socialDay3 = `Hey ${cleanFirstName}, sent a note earlier regarding the intake friction on your site. Worth a quick 2-min look, or should I close the loop here?`
-  const socialDay5 = `Hey ${cleanFirstName}, reached out a couple times. Before I move on, just wanted to give you a chance to give a clear yes or no, no hard feelings either way.`
+  const socialDay1 = whatsAppDay1
+  const socialDay3 = whatsAppDay3
+  const socialDay5 = whatsAppDay5
+  const socialDay7 = whatsAppDay7
 
   // Social Discovery Links
   const linkedInSearchUrl = `https://www.linkedin.com/search/results/all/?keywords=${encodeURIComponent((partnerName ? `${partnerName} ` : '') + businessName)}`
   const instagramSearchUrl = `https://www.google.com/search?q=${encodeURIComponent(`${businessName} instagram`)}`
 
-  // Current Dynamic Content based on activeStep
-  const currentWhatsAppCopy = activeStep === 'day1' ? whatsAppDay1 : activeStep === 'day3' ? whatsAppDay3 : whatsAppDay5
-  const currentEmailSubject = activeStep === 'day1' ? emailDay1Subject : activeStep === 'day3' ? emailDay3Subject : emailDay5Subject
-  const currentEmailBody = activeStep === 'day1' ? emailDay1Body : activeStep === 'day3' ? emailDay3Body : emailDay5Body
-  const currentSocialCopy = activeStep === 'day1' ? socialDay1 : activeStep === 'day3' ? socialDay3 : socialDay5
+  // Current Dynamic Content based on activeStep (Full 1-Week Sequence)
+  const currentWhatsAppCopy =
+    activeStep === 'day1' ? whatsAppDay1 : activeStep === 'day3' ? whatsAppDay3 : activeStep === 'day5' ? whatsAppDay5 : whatsAppDay7
+  const currentEmailSubject =
+    activeStep === 'day1' ? emailDay1Subject : activeStep === 'day3' ? emailDay3Subject : activeStep === 'day5' ? emailDay5Subject : emailDay7Subject
+  const currentEmailBody =
+    activeStep === 'day1' ? emailDay1Body : activeStep === 'day3' ? emailDay3Body : activeStep === 'day5' ? emailDay5Body : emailDay7Body
+  const currentSocialCopy =
+    activeStep === 'day1' ? socialDay1 : activeStep === 'day3' ? socialDay3 : activeStep === 'day5' ? socialDay5 : socialDay7
 
   const telUrl = buildTelUrl(phone)
-  const waUrl = buildWhatsAppOpenerUrl(phone, currentWhatsAppCopy)
+  const waUrl = phoneInfo.isWhatsAppViable ? buildWhatsAppOpenerUrl(phone, currentWhatsAppCopy) : null
+  const mailtoUrl = buildMailtoHref(pack?.email || '', currentEmailSubject, currentEmailBody)
 
   // Copy helper
   const handleCopy = (text: string, key: string) => {
@@ -307,7 +284,7 @@ export function CallingCockpit({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 backdrop-blur-md p-2 sm:p-4 md:p-6 animate-in fade-in duration-200">
       {/* COCKPIT CONTAINER */}
-      <div className="relative w-full max-w-[1500px] h-[94vh] max-h-[960px] bg-[#09090B] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-white">
+      <div className="relative w-full max-w-[1500px] h-[94dvh] max-h-[960px] bg-[#09090B] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-white">
 
         {/* ── TOP HEADER BAR ── */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3.5 border-b border-white/10 bg-[#141417]/90 shrink-0">
@@ -753,16 +730,25 @@ export function CallingCockpit({
                         <button
                           type="button"
                           onClick={() => setActiveStep('day5')}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
                             activeStep === 'day5' ? 'bg-emerald-500 text-black shadow-sm' : 'text-white/60 hover:text-white'
                           }`}
                         >
-                          Day 5 (Decision)
+                          Day 5 (FU #2)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveStep('day7')}
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
+                            activeStep === 'day7' ? 'bg-emerald-500 text-black shadow-sm' : 'text-white/60 hover:text-white'
+                          }`}
+                        >
+                          Day 7 (Yes/No)
                         </button>
                       </div>
                     </div>
 
-                    <div className="p-4 bg-black/40 rounded-xl border border-white/10 text-sm sm:text-base text-white/90 leading-relaxed font-mono">
+                    <div className="p-4 bg-black/40 rounded-xl border border-white/10 text-sm text-white/95 leading-relaxed whitespace-pre-wrap">
                       {currentWhatsAppCopy}
                     </div>
 
@@ -819,13 +805,37 @@ export function CallingCockpit({
                         <button
                           type="button"
                           onClick={() => setActiveStep('day5')}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
                             activeStep === 'day5' ? 'bg-blue-500 text-white shadow-sm' : 'text-white/60 hover:text-white'
                           }`}
                         >
-                          Day 5 (Decision)
+                          Day 5 (FU #2)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveStep('day7')}
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
+                            activeStep === 'day7' ? 'bg-blue-500 text-white shadow-sm' : 'text-white/60 hover:text-white'
+                          }`}
+                        >
+                          Day 7 (Yes/No)
                         </button>
                       </div>
+                    </div>
+
+                    {pack?.verificationStatus === 'disqualified_misclassified' && (
+                      <div className="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-start gap-2">
+                        <AlertTriangle size={15} className="text-rose-400 shrink-0 mt-0.5" />
+                        <span>
+                          <strong>CSV Warning:</strong> {pack.verificationNote}
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="p-3 rounded-xl bg-black/40 border border-[#DCAE53]/25 text-xs space-y-1">
+                      <p className="text-zinc-200"><strong className="text-rose-400">Issue:</strong> {observableFlaw}</p>
+                      <p className="text-zinc-300"><strong className="text-amber-400">Cost:</strong> {commercialOutcome}</p>
+                      <p className="text-emerald-300"><strong className="text-emerald-400">Prototype:</strong> {concreteFix}</p>
                     </div>
 
                     <div>
@@ -836,7 +846,7 @@ export function CallingCockpit({
                         type="text"
                         readOnly
                         value={currentEmailSubject}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-xs font-mono text-white/90"
+                        className="w-full px-3 py-2.5 bg-black/40 border border-white/10 rounded-lg text-base sm:text-xs font-mono text-white/90"
                       />
                     </div>
 
@@ -845,10 +855,10 @@ export function CallingCockpit({
                         Body Copy
                       </label>
                       <textarea
-                        rows={7}
+                        rows={8}
                         readOnly
                         value={currentEmailBody}
-                        className="w-full px-3 py-2 bg-black/40 border border-white/10 rounded-lg text-xs font-mono text-white/90 leading-relaxed"
+                        className="w-full px-3 py-2.5 bg-black/40 border border-white/10 rounded-lg text-base sm:text-xs text-white/95 leading-relaxed"
                       />
                     </div>
 
@@ -856,15 +866,15 @@ export function CallingCockpit({
                       <button
                         type="button"
                         onClick={() => handleCopy(`${currentEmailSubject}\n\n${currentEmailBody}`, 'email')}
-                        className="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer shadow-md"
+                        className="px-5 py-3 min-h-[44px] rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer shadow-md"
                       >
                         {copiedKey === 'email' ? <Check size={16} className="text-emerald-400" /> : <Copy size={16} />}
                         Copy Subject & Body
                       </button>
                       {currentLead.email ? (
                         <a
-                          href={`mailto:${currentLead.email}?subject=${encodeURIComponent(currentEmailSubject)}&body=${encodeURIComponent(currentEmailBody)}`}
-                          className="px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-medium text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
+                          href={mailtoUrl}
+                          className="px-4 py-3 min-h-[44px] rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black font-bold text-sm inline-flex items-center gap-2 transition-colors cursor-pointer"
                         >
                           <Send size={16} /> Open in Mail App ({currentLead.email})
                         </a>
@@ -905,11 +915,20 @@ export function CallingCockpit({
                         <button
                           type="button"
                           onClick={() => setActiveStep('day5')}
-                          className={`px-2.5 py-1 rounded text-[11px] font-bold transition-all cursor-pointer ${
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
                             activeStep === 'day5' ? 'bg-purple-500 text-white shadow-sm' : 'text-white/60 hover:text-white'
                           }`}
                         >
-                          Day 5 (Decision)
+                          Day 5 (FU #2)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setActiveStep('day7')}
+                          className={`px-2.5 py-1.5 min-h-[34px] rounded text-[11px] font-bold transition-all cursor-pointer ${
+                            activeStep === 'day7' ? 'bg-purple-500 text-white shadow-sm' : 'text-white/60 hover:text-white'
+                          }`}
+                        >
+                          Day 7 (Yes/No)
                         </button>
                       </div>
                     </div>

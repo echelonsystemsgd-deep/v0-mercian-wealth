@@ -12,6 +12,11 @@
 >   - Zero invented/fictional business names (*Vance & Partners*, *Thornton*, *Aurelia*, *Vanguard*, etc.) and zero fabricated metrics or Google reviews anywhere on the site.
 >   - Public showcase cards on Homepage SEC 06 and `/portfolio` display Mercian Wealth's **4 verified real live builds** (`UK Accountancy OS`, `VEYRA 3D Jewellery`, `Niraj Jewellers`, `ChitramTV UK`) backed by live Supabase `portfolio_items`, real Desktop/Mobile captures, and interactive `ProjectShowcaseModal` access.
 > - **Companion Master Plans:** See `docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.1 3D Liquid-Obsidian World), `Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.1 Real Portfolio Modals, Scope Bands & Live SSR CMS), and `Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (v2.1 Marketing Manager CMS Overhaul + Strict Untouched Operational Modules).
+>
+> **December 2026 Addendum (v2.2 — CSV Prospect Drop Engine & Unified 1-Week Outreach Modals):**
+> - Upgraded `/admin/leads` with a native drag-and-drop **CSV File Uploader** (`components/admin/google-sheet-sync-modal.tsx` + authenticated `app/api/admin/leads/sync-sheets/route.ts`) supporting `Niche/Market,Country,Size,Business Type,Company,Contact,Email,Phone,Website`, live preview & hygiene flagging (non-Wealth, non-UK, role/charity inboxes), and optional full reset-to-0 before import.
+> - Added single-source-of-truth outreach engine (`lib/outreach-sequences.ts`) powering all 4 `/admin/leads` modals (`CallingCockpit`, `OutreachModal`, `OutreachSprintRunner`, `AntigravityPromptModal`) and the Follow-Up Cadence drawer with verified audit friction → commercial cost → tailored pre-built prototype solution → Yes/No micro-yes across complete **1-Week 4-Touch Sequences (`Day 1 / Day 3 / Day 5 / Day 7`)** for both **Email** (with 1-click `mailto:`) and **WhatsApp** (for direct UK mobile numbers).
+> - Reset live CRM from 179 legacy scraper rows to `0` and seeded all 20 factually audited prospects from `prospect-drops.csv` + `prospect-drops1.csv` with full 1-week Email & WhatsApp sequences and clear verification/disqualification badges.
 
 **Target Domain**: mercianwealth.com  
 **Brand Architecture**: Official MW Crest (`/NewLogo.png`) · Obsidian (`#030206`) & Midnight Purple (`#0a0614`) · Champagne Gold (`#d4af37`) & Soft Amethyst (`#b794f6`)  
