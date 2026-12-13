@@ -2,6 +2,7 @@ import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { CommandCenterCockpit } from '@/components/admin/command-center-cockpit'
 import { calculateWealthMilestone } from '@/lib/wealth-milestones'
+import { getHistoricalLeadStatusBaseline } from '@/lib/historical-lead-metrics'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -35,7 +36,7 @@ export default async function AdminDashboardPage() {
   ] = await Promise.allSettled([
     db
       .from('leads')
-      .select('status, created_at')
+      .select('id, status, created_at')
       .eq('is_archived', false)
       .neq('status', 'Spam'),
     db
@@ -99,13 +100,20 @@ export default async function AdminDashboardPage() {
   const rawFreshLeads = rawFreshLeadsRes.status === 'fulfilled' ? (rawFreshLeadsRes.value.data || []) : []
   const recentLeadsPreview = recentLeadsPreviewRes.status === 'fulfilled' ? (recentLeadsPreviewRes.value.data || []) : []
 
-  // Derived lead & session counts (eliminates 3 extra DB count round-trips)
+  // Derived lead & session counts + lifetime historical baseline from activity_logs
+  const historicalBaseline = await getHistoricalLeadStatusBaseline(
+    db,
+    funnelLeads.map((l: any) => String(l.id))
+  )
   const leadsCount = funnelLeads.length
   const sessionsCount = allScheduledSessions.length
   const freshLeadsCount = funnelLeads.filter((l) => l.status === 'New').length
-  const contactedCount = funnelLeads.filter((l) => l.status === 'Contacted').length
-  const bookedCount = sessionsCount
-  const proposalCount = funnelLeads.filter((l) => l.status === 'Proposal Sent').length
+  const contactedCount =
+    funnelLeads.filter((l) => l.status === 'Contacted').length + (historicalBaseline.Contacted || 0)
+  const bookedCount = sessionsCount + (historicalBaseline['Call Booked'] || 0)
+  const proposalCount =
+    funnelLeads.filter((l) => l.status === 'Proposal Sent').length +
+    (historicalBaseline['Proposal Sent'] || 0)
   const coldLeadsCount = funnelLeads.filter(
     (l) => l.status === 'New' && l.created_at && l.created_at < fortyEightHoursAgo
   ).length
@@ -113,7 +121,11 @@ export default async function AdminDashboardPage() {
     (s) => s.scheduled_at && s.scheduled_at >= now.toISOString() && s.scheduled_at <= oneHourFromNow
   ).length
 
-  const wonCount = funnelLeads.filter((l) => l.status === 'Won').length || projectsFinancials.length
+  const wonCount =
+    Math.max(
+      funnelLeads.filter((l) => l.status === 'Won').length + (historicalBaseline.Won || 0),
+      projectsFinancials.length
+    )
   const totalOutreachPipeline = Math.max(freshLeadsCount + contactedCount + bookedCount + proposalCount + wonCount, 1)
 
   const funnelStages = [

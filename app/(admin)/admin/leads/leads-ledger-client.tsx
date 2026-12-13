@@ -251,11 +251,13 @@ function isInboundLead(lead: Lead): boolean {
 export interface LeadsLedgerClientProps {
   initialLeads?: Lead[]
   initialError?: string | null
+  historicalStatusCounts?: Record<string, number>
 }
 
 export function LeadsLedgerClient({
   initialLeads = [],
   initialError = null,
+  historicalStatusCounts = {},
 }: LeadsLedgerClientProps) {
   const supabase = useMemo(() => createClient(), [])
   const router = useRouter()
@@ -1319,7 +1321,9 @@ export function LeadsLedgerClient({
           { key: 'Lost', label: 'Lost', dot: 'bg-rose-500', icon: XCircle, iconColor: 'text-rose-400', iconBg: 'bg-rose-500/10', trend: 'Disqualified' },
         ].map((item) => {
           const Icon = item.icon
-          const count = statusCounts[item.key] || 0
+          const activeCount = statusCounts[item.key] || 0
+          const historicalCount = item.key === 'New' ? 0 : (historicalStatusCounts[item.key] || 0)
+          const count = activeCount + historicalCount
           const isSelected = statusFilter.includes(item.key)
           return (
             <button
@@ -1338,10 +1342,15 @@ export function LeadsLedgerClient({
                   <Icon size={13} />
                 </div>
               </div>
-              <div className="my-1">
+              <div className="my-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-white font-sans tracking-tight">
                   {count}
                 </span>
+                {historicalCount > 0 && (
+                  <span className="text-[10px] font-mono text-zinc-500">
+                    ({activeCount} active)
+                  </span>
+                )}
               </div>
               <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/5 w-full min-w-0">
                 <span className="inline-flex items-center gap-1.5 text-[10px] font-mono text-zinc-400 truncate min-w-0">

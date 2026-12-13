@@ -2,20 +2,12 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { isAuthorizedAdminEmail } from '@/lib/admin-auth'
+import { getHistoricalLeadStatusBaseline } from '@/lib/historical-lead-metrics'
 import { LeadsLedgerClient } from './leads-ledger-client'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
-
-function isAuthorizedAdminEmail(email?: string | null): boolean {
-  if (!email) return false
-  const normalized = email.toLowerCase()
-  return (
-    normalized === 'deepgurtej28@gmail.com' ||
-    normalized === 'gslegacywealth@gmail.com' ||
-    normalized.endsWith('@mercianwealth.com')
-  )
-}
 
 export default async function LeadsPage() {
   const supabase = await createClient()
@@ -47,6 +39,12 @@ export default async function LeadsPage() {
     .neq('status', 'Spam')
     .order('created_at', { ascending: false })
 
+  const activeLeads = (initialLeads as any[]) ?? []
+  const historicalStatusCounts = await getHistoricalLeadStatusBaseline(
+    db,
+    activeLeads.map((l) => String(l.id))
+  )
+
   return (
     <Suspense
       fallback={
@@ -58,8 +56,9 @@ export default async function LeadsPage() {
       }
     >
       <LeadsLedgerClient
-        initialLeads={(initialLeads as any[]) ?? []}
+        initialLeads={activeLeads}
         initialError={error?.message ?? null}
+        historicalStatusCounts={historicalStatusCounts}
       />
     </Suspense>
   )
