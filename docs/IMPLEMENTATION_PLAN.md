@@ -351,3 +351,19 @@ Any human-facing surface built for reviewing or managing scraped leads (such as 
 - **Brand Mark**: Geometric Bowtie/Hourglass "MW" SVG icon (`/public/logo1.png` / `/public/logo2.png`) anchored in the header.
 - **Zero Third-Party Bleed**: No un-styled n8n or generic UI elements exposed to operators or clients.
 
+
+
+---
+
+## v2.3 Addendum — Serverless Forensic Auto-Audit Engine & Automatic CSV Auditing (2026-12-13)
+
+### Fixes Delivered
+1. **Rebuilt `/api/audit` (`GET` + `POST`) & `lib/auditor/live-site-auditor.ts`:**
+   - Replaced broken Playwright/Chromium + read-only disk screenshot crawler with a zero-dependency, Vercel-serverless-native forensic auditor (eliminates Turbopack NFT warnings and serverless crashes).
+   - Added missing `GET /api/audit?leadId=...` handler and unified the JSON response (`{ success, report, lead }`) with `IntelligenceTab` and `getLeadOutreachPack()`.
+   - Fixed silent Supabase `PGRST204` update failures by persisting all audit telemetry, findings, evidence, and 1-week Email/WhatsApp sequences strictly inside `leads.scraped_metadata` and `leads.notes`.
+2. **Automatic Post-CSV Auto-Audit + Batch Runner:**
+   - `GoogleSheetSyncModal` automatically audits every newly uploaded CSV prospect (3 concurrent with live progress) immediately after import and updates all modals (`1-Week Seq`, `Calling Cockpit`, `Sprint`, `Prototype Build Prompt`, and Lead Dossier).
+   - Added 1-click `Auto-Audit (N)` action in `/admin/leads` for any remaining unaudited leads.
+3. **Daily 10-Prospect Visual & Forensic Audit:**
+   - All 10 new CSV prospects (30 total active leads) audited live at Desktop (`1440×900`) and Mobile (`390×844`) with factual site frictions, commercial cost mechanics, pre-built prototype solutions, and full 4-touch Email + 4-touch WhatsApp sequences persisted cleanly.

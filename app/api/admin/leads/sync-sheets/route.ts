@@ -329,6 +329,11 @@ export async function POST(req: Request) {
         inserted_count: insertedCount,
         updated_count: updatedCount,
         total_processed: rawLeads.length,
+        inserted_leads: insertedRecords.map((r) => ({
+          id: r.id,
+          business_name: r.business_name || r.name,
+          website: r.website || null,
+        })),
       })
     }
 

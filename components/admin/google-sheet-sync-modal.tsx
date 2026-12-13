@@ -36,7 +36,9 @@ export function GoogleSheetSyncModal({
   const [fileName, setFileName] = useState<string>('')
   const [pastedData, setPastedData] = useState('')
   const [replaceAll, setReplaceAll] = useState(false)
+  const [autoAuditAfterImport, setAutoAuditAfterImport] = useState(true)
   const [isImporting, setIsImporting] = useState(false)
+  const [auditProgress, setAuditProgress] = useState<{ done: number; total: number } | null>(null)
   const [isClearing, setIsClearing] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [liveDbCount, setLiveDbCount] = useState<number>(currentCount)
@@ -122,6 +124,7 @@ export function GoogleSheetSyncModal({
     }
 
     setIsImporting(true)
+    setAuditProgress(null)
     setFeedback(null)
     try {
       const res = await fetch('/api/admin/leads/sync-sheets', {
@@ -138,9 +141,44 @@ export function GoogleSheetSyncModal({
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || `Import failed (${res.status})`)
 
+      const insertedLeads: Array<{ id: string; business_name: string; website: string | null }> =
+        Array.isArray(data.inserted_leads) ? data.inserted_leads : []
+      const auditable = insertedLeads.filter((l) => l.id && l.website)
+
+      let auditedCount = 0
+      if (autoAuditAfterImport && auditable.length > 0) {
+        setAuditProgress({ done: 0, total: auditable.length })
+        const CONCURRENCY = 3
+        for (let i = 0; i < auditable.length; i += CONCURRENCY) {
+          const slice = auditable.slice(i, i + CONCURRENCY)
+          await Promise.all(
+            slice.map(async (lead) => {
+              try {
+                const auditRes = await fetch('/api/audit', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  credentials: 'same-origin',
+                  body: JSON.stringify({ leadId: lead.id, url: lead.website }),
+                })
+                if (auditRes.ok) auditedCount++
+              } catch {
+                // non-blocking per-site failure
+              } finally {
+                setAuditProgress((prev) =>
+                  prev ? { ...prev, done: Math.min(prev.total, prev.done + 1) } : null
+                )
+              }
+            })
+          )
+        }
+      }
+
       setFeedback({
         type: 'success',
-        message: data.message || `Imported ${rowsToImport.length} prospects cleanly.`,
+        message:
+          auditedCount > 0
+            ? `${data.message || `Imported ${rowsToImport.length} prospects.`} Auto-audited ${auditedCount}/${auditable.length} live websites & generated 1-week sequences.`
+            : data.message || `Imported ${rowsToImport.length} prospects cleanly.`,
       })
       setParsedRows([])
       setFileName('')
@@ -149,6 +187,7 @@ export function GoogleSheetSyncModal({
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Import failed.' })
     } finally {
+      setAuditProgress(null)
       setIsImporting(false)
     }
   }
@@ -462,6 +501,18 @@ export function GoogleSheetSyncModal({
                 </div>
               </div>
 
+              <label className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/5 border border-emerald-500/20 text-xs text-emerald-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={autoAuditAfterImport}
+                  onChange={(e) => setAutoAuditAfterImport(e.target.checked)}
+                  className="accent-emerald-400 w-4 h-4"
+                />
+                <span>
+                  <strong>Auto-audit every live website immediately</strong> (extracts verified HTTPS/mobile/form/contact issues &amp; builds 1-week Email + WhatsApp sequences automatically)
+                </span>
+              </label>
+
               <label className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/5 border border-amber-500/20 text-xs text-amber-200 cursor-pointer">
                 <input
                   type="checkbox"
@@ -495,11 +546,19 @@ export function GoogleSheetSyncModal({
           >
             {isImporting ? (
               <>
-                <RefreshCw size={14} className="animate-spin" /> Importing Prospects…
+                <RefreshCw size={14} className="animate-spin" />
+                {auditProgress
+                  ? `Auto-Auditing Sites (${auditProgress.done}/${auditProgress.total})…`
+                  : 'Importing Prospects…'}
               </>
             ) : (
               <>
-                <UploadCloud size={14} /> Import {selectedCount > 0 ? `${selectedCount} Prospects` : 'CSV'} to CRM
+                <UploadCloud size={14} />{' '}
+                {selectedCount > 0
+                  ? autoAuditAfterImport
+                    ? `Import & Auto-Audit ${selectedCount} Prospects`
+                    : `Import ${selectedCount} Prospects to CRM`
+                  : 'Import CSV to CRM'}
               </>
             )}
           </button>

@@ -317,8 +317,63 @@ export function LeadsLedgerClient({
   const [promptLead, setPromptLead] = useState<Lead | null>(null)
   const [isPromptOpen, setIsPromptOpen] = useState(false)
 
-  // Dedicated Google Sheets Sync Modal State
+  // Dedicated Google Sheets / CSV Sync Modal & Auto-Audit Batch Runner State
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
+  const [isBatchAuditing, setIsBatchAuditing] = useState(false)
+  const [batchAuditProgress, setBatchAuditProgress] = useState<{ done: number; total: number } | null>(null)
+
+  const unauditedLeads = useMemo(
+    () =>
+      leads.filter((l) => {
+        const web = (l.website || '').trim()
+        const hasWeb = web !== '' && web !== 'None' && web !== 'NO WEBSITE'
+        return hasWeb && !(l.scraped_metadata as any)?.audited_at
+      }),
+    [leads]
+  )
+
+  const handleBatchAutoAudit = async () => {
+    const targets = selectedIds.length > 0
+      ? leads.filter((l) => selectedIds.includes(l.id) && l.website)
+      : unauditedLeads
+    if (targets.length === 0) {
+      triggerToast('All leads with websites are already audited!')
+      return
+    }
+    setIsBatchAuditing(true)
+    setBatchAuditProgress({ done: 0, total: targets.length })
+    let okCount = 0
+    try {
+      const CONCURRENCY = 3
+      for (let i = 0; i < targets.length; i += CONCURRENCY) {
+        const slice = targets.slice(i, i + CONCURRENCY)
+        await Promise.all(
+          slice.map(async (lead) => {
+            try {
+              const res = await fetch('/api/audit', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
+                body: JSON.stringify({ leadId: lead.id, url: lead.website }),
+              })
+              if (res.ok) okCount++
+            } catch {
+              // continue batch
+            } finally {
+              setBatchAuditProgress((prev) =>
+                prev ? { ...prev, done: Math.min(prev.total, prev.done + 1) } : null
+              )
+            }
+          })
+        )
+      }
+      await fetchLeads()
+      triggerToast(`✓ Auto-audited ${okCount}/${targets.length} live sites & updated 1-week sequences!`)
+    } finally {
+      setIsBatchAuditing(false)
+      setBatchAuditProgress(null)
+    }
+  }
 
   const handleOpenPrompt = (lead: Lead) => {
     setPromptLead(lead)
@@ -1083,6 +1138,25 @@ export function LeadsLedgerClient({
               {selectedIds.length > 0
                 ? `Sprint Selected (${selectedIds.length})`
                 : `Sprint (${displayedLeads.length})`}
+            </span>
+          </button>
+          <button
+            onClick={handleBatchAutoAudit}
+            disabled={isBatchAuditing || (selectedIds.length === 0 && unauditedLeads.length === 0)}
+            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+              unauditedLeads.length > 0 || selectedIds.length > 0
+                ? 'bg-sky-500/15 border-sky-500/35 text-sky-300 hover:bg-sky-500/25'
+                : 'bg-[#141417] border-white/10 text-zinc-400'
+            }`}
+            title="Run live forensic website audit and build verified 1-week Email & WhatsApp sequences"
+          >
+            <RefreshCw size={14} className={isBatchAuditing ? 'animate-spin text-sky-300' : 'text-sky-400'} />
+            <span>
+              {isBatchAuditing && batchAuditProgress
+                ? `Auditing (${batchAuditProgress.done}/${batchAuditProgress.total})…`
+                : selectedIds.length > 0
+                ? `Audit Selected (${selectedIds.length})`
+                : `Auto-Audit (${unauditedLeads.length})`}
             </span>
           </button>
           <button

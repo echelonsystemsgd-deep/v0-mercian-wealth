@@ -44,7 +44,7 @@ export function IntelligenceTab({
   // Fetch existing audit on load if lead has one
   useEffect(() => {
     if (leadId) {
-      fetch(`/api/audit?leadId=${leadId}`)
+      fetch(`/api/audit?leadId=${leadId}`, { credentials: 'same-origin' })
         .then((res) => res.json())
         .then((data) => {
           if (data.found && data.audit) {
@@ -65,15 +65,17 @@ export function IntelligenceTab({
       const res = await fetch('/api/audit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
         body: JSON.stringify({ leadId, url: websiteUrl }),
       })
 
       const data = await res.json()
-      if (data.success && data.report) {
-        setAudit(data.report)
+      const resolvedReport = data.report || data.analysis
+      if (res.ok && data.success && resolvedReport) {
+        setAudit(resolvedReport)
         setStatus('complete')
-        if (data.report.contactEmail && onEmailUpdated && !leadEmail) {
-          onEmailUpdated(data.report.contactEmail)
+        if (resolvedReport.contactEmail && onEmailUpdated && !leadEmail) {
+          onEmailUpdated(resolvedReport.contactEmail)
         }
       } else {
         setStatus('failed')
@@ -146,12 +148,12 @@ export function IntelligenceTab({
             Auditing {websiteUrl?.replace(/^https?:\/\//, '')}
           </p>
           <p className="text-xs text-zinc-400 max-w-xs mx-auto leading-relaxed">
-            Crawling navigation · Checking forms & mobile viewports · Groq simulating customer journeys...
+            Checking HTTPS redirect · Mobile viewport · Tap-to-call &amp; forms on homepage + contact page…
           </p>
         </div>
         <div className="flex items-center gap-2 text-[11px] text-zinc-500 font-mono">
           <span className="w-2 h-2 rounded-full bg-[#DAA640] animate-pulse" />
-          Powered by Groq Llama 3.3 · 100% Free
+          Live Serverless Forensic Auditor · 100% Factual
         </div>
       </div>
     )
@@ -198,12 +200,12 @@ export function IntelligenceTab({
 
           <button
             onClick={handleRunAudit}
-            className="w-full sm:w-auto px-8 py-3 rounded-xl bg-[#DAA640] hover:bg-[#C4932C] text-black font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg mx-auto"
+            className="w-full sm:w-auto px-8 py-3 min-h-[44px] rounded-xl bg-[#DAA640] hover:bg-[#C4932C] text-black font-bold text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-lg mx-auto"
           >
-            <Zap size={15} /> Run Website Audit
+            <Zap size={15} /> Run Live Forensic Audit
           </button>
-          <p className="text-[10px] text-zinc-600">
-            Takes ~15–30 seconds · No browser automation costs
+          <p className="text-[10px] text-zinc-500">
+            Takes ~3–6 seconds · Updates all 1-Week Email &amp; WhatsApp modals automatically
           </p>
         </div>
       </div>
