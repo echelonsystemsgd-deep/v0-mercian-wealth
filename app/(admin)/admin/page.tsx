@@ -110,10 +110,9 @@ export default async function AdminDashboardPage() {
   const freshLeadsCount = funnelLeads.filter((l) => l.status === 'New').length
   const contactedCount =
     funnelLeads.filter((l) => l.status === 'Contacted').length + (historicalBaseline.Contacted || 0)
-  const bookedCount = sessionsCount + (historicalBaseline['Call Booked'] || 0)
-  const proposalCount =
-    funnelLeads.filter((l) => l.status === 'Proposal Sent').length +
-    (historicalBaseline['Proposal Sent'] || 0)
+  const activeCallBookedLeads = funnelLeads.filter((l) => l.status === 'Call Booked').length
+  const bookedCount = Math.max(sessionsCount, activeCallBookedLeads)
+  const proposalCount = funnelLeads.filter((l) => l.status === 'Proposal Sent').length
   const coldLeadsCount = funnelLeads.filter(
     (l) => l.status === 'New' && l.created_at && l.created_at < fortyEightHoursAgo
   ).length

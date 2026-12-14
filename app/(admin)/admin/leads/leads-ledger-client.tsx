@@ -526,6 +526,43 @@ export function LeadsLedgerClient({
         .eq('id', id)
       if (error) throw error
 
+      // 2-way sync with strategy_sessions so /admin Booked Calls & /admin/bookings auto-reflect immediately
+      if (status === 'Call Booked' && targetLead) {
+        try {
+          const { data: existingSession } = await supabase
+            .from('strategy_sessions')
+            .select('id')
+            .eq('lead_id', id)
+            .eq('status', 'Scheduled')
+            .maybeSingle()
+
+          if (!existingSession) {
+            const defaultSlot = new Date()
+            defaultSlot.setDate(defaultSlot.getDate() + 1)
+            defaultSlot.setHours(10, 0, 0, 0)
+            await supabase.from('strategy_sessions').insert({
+              lead_id: id,
+              scheduled_at: defaultSlot.toISOString(),
+              status: 'Scheduled',
+              notes: `Booked from Lead Outreach Ledger for ${targetLead.business_name || targetLead.name}. Amend exact date, time, and agenda in Bookings.`,
+            })
+          }
+        } catch {
+          // non-blocking sync fallback
+        }
+      } else if (targetLead?.status === 'Call Booked' && status !== 'Call Booked') {
+        try {
+          const nextSessionStatus = ['Proposal Sent', 'Won'].includes(status) ? 'Completed' : 'Canceled'
+          await supabase
+            .from('strategy_sessions')
+            .update({ status: nextSessionStatus })
+            .eq('lead_id', id)
+            .eq('status', 'Scheduled')
+        } catch {
+          // non-blocking sync fallback
+        }
+      }
+
       if (['Call Booked', 'Proposal Sent', 'Won'].includes(status) && targetLead) {
         fetch('/api/admin/telegram/notify', {
           method: 'POST',
@@ -541,6 +578,8 @@ export function LeadsLedgerClient({
           }),
         }).catch(() => {})
       }
+
+      router.refresh()
 
       if (status === 'STOP' && targetLead?.phone) {
         try {
@@ -2230,6 +2269,13 @@ export function LeadsLedgerClient({
                         >
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                           <span>Mark as Contacted</span>
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          onClick={() => handleUpdateLeadStatus(lead.id, 'Call Booked')}
+                          className="cursor-pointer text-xs flex items-center gap-2 focus:bg-white/10 focus:text-white"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#DAA640]" />
+                          <span>Mark as Call Booked</span>
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleUpdateLeadStatus(lead.id, 'Won')}

@@ -101,8 +101,53 @@ export default function BookingsPage() {
     categoryId: '',
     date: '',
     time: '',
+    status: 'Scheduled' as StrategySession['status'],
     notes: ''
   })
+
+  const handleOpenEditBooking = (session: StrategySession) => {
+    const dt = new Date(session.scheduled_at)
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const dateStr = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`
+    const timeStr = `${pad(dt.getHours())}:${pad(dt.getMinutes())}`
+    setBookingForm({
+      id: session.id,
+      targetType: session.lead_id ? 'lead' : 'client',
+      targetId: session.lead_id || session.client_id || '',
+      categoryId: session.category_id || '',
+      date: dateStr,
+      time: timeStr,
+      status: session.status,
+      notes: session.notes || '',
+    })
+    setShowViewModal(false)
+    setShowBookingModal(true)
+  }
+
+  const syncLeadStatusFromSession = async (leadId: string | null | undefined, sessionStatus: StrategySession['status']) => {
+    if (!leadId) return
+    try {
+      if (sessionStatus === 'Scheduled') {
+        await supabase.from('leads').update({ status: 'Call Booked' }).eq('id', leadId)
+      } else if (sessionStatus === 'Canceled' || sessionStatus === 'No Show') {
+        const { data: otherScheduled } = await supabase
+          .from('strategy_sessions')
+          .select('id')
+          .eq('lead_id', leadId)
+          .eq('status', 'Scheduled')
+          .limit(1)
+        if (!otherScheduled || otherScheduled.length === 0) {
+          await supabase
+            .from('leads')
+            .update({ status: 'Contacted' })
+            .eq('id', leadId)
+            .eq('status', 'Call Booked')
+        }
+      }
+    } catch {
+      // non-blocking sync
+    }
+  }
 
   // Initialize booking form and status filters from query parameters
   useEffect(() => {
@@ -354,7 +399,7 @@ export default function BookingsPage() {
 
   const handleCloseBookingModal = () => {
     setShowBookingModal(false)
-    setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', notes: '' })
+    setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', status: 'Scheduled', notes: '' })
     if (searchParams.get('schedule') === 'true') {
       const redirectTo = searchParams.get('redirect')
       if (redirectTo) {
@@ -365,11 +410,11 @@ export default function BookingsPage() {
     }
   }
 
-  // CRUD Booking
+  // CRUD Booking (Create & Amend/Reschedule with automatic 2-way Lead & Dashboard KPI sync)
   const handleSaveBooking = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!bookingForm.targetId || !bookingForm.categoryId || !bookingForm.date || !bookingForm.time) {
-      triggerToast('Please fill in all booking fields.')
+    if (!bookingForm.targetId || !bookingForm.date || !bookingForm.time) {
+      triggerToast('Please select contact, date, and time.')
       return
     }
 
@@ -377,30 +422,35 @@ export default function BookingsPage() {
 
     // Live Database Save
     setLoading(true)
+    const leadIdVal = bookingForm.targetType === 'lead' ? bookingForm.targetId : null
     const payload = {
-      lead_id: bookingForm.targetType === 'lead' ? bookingForm.targetId : null,
+      lead_id: leadIdVal,
       client_id: bookingForm.targetType === 'client' ? bookingForm.targetId : null,
-      category_id: bookingForm.categoryId,
+      category_id: bookingForm.categoryId || null,
       scheduled_at: scheduledAt,
-      status: 'Scheduled' as const,
+      status: bookingForm.id ? bookingForm.status : ('Scheduled' as const),
       notes: bookingForm.notes || null
     }
 
     try {
-      const { error } = await supabase
+      let error
+      if (bookingForm.id) {
+        ({ error } = await supabase
           .from('strategy_sessions')
-          .insert(payload)
+          .update(payload)
+          .eq('id', bookingForm.id))
+      } else {
+        ({ error } = await supabase
+          .from('strategy_sessions')
+          .insert(payload))
+      }
 
       if (error) throw error
 
-      if (bookingForm.targetType === 'lead' && bookingForm.targetId) {
-        await supabase
-          .from('leads')
-          .update({ status: 'Call Booked' })
-          .eq('id', bookingForm.targetId)
-      }
+      await syncLeadStatusFromSession(leadIdVal, payload.status)
+      router.refresh()
 
-      triggerToast('Booking scheduled successfully.')
+      triggerToast(bookingForm.id ? 'Booking amended & dashboard synced.' : 'Booking scheduled & dashboard synced.')
       handleCloseBookingModal()
       fetchData()
     } catch (err: any) {
@@ -417,6 +467,7 @@ export default function BookingsPage() {
     // Live Database Update
     setLoading(true)
     try {
+      const targetSession = sessions.find((s) => s.id === outcomeForm.sessionId)
       const { error } = await supabase
           .from('strategy_sessions')
           .update({
@@ -427,7 +478,9 @@ export default function BookingsPage() {
           .eq('id', outcomeForm.sessionId)
 
       if (error) throw error
-      triggerToast('Outcomes and status logged.')
+      await syncLeadStatusFromSession(targetSession?.lead_id, outcomeForm.status)
+      router.refresh()
+      triggerToast('Outcomes and status synced.')
       setShowOutcomeModal(false)
       fetchData()
     } catch (err: any) {
@@ -447,6 +500,8 @@ export default function BookingsPage() {
           .eq('id', selectedBooking.id)
 
       if (error) throw error
+      await syncLeadStatusFromSession(selectedBooking.lead_id, status)
+      router.refresh()
       triggerToast(`Meeting status updated to ${status}.`)
       setSelectedBooking({ ...selectedBooking, status })
       fetchData()
@@ -494,13 +549,16 @@ export default function BookingsPage() {
 
     setLoading(true)
     try {
+      const targetSession = sessions.find((s) => s.id === id)
       const { error } = await supabase
           .from('strategy_sessions')
           .delete()
           .eq('id', id)
 
       if (error) throw error
-      triggerToast('Booking deleted permanently.')
+      await syncLeadStatusFromSession(targetSession?.lead_id, 'Canceled')
+      router.refresh()
+      triggerToast('Booking deleted & dashboard synced.')
       fetchData()
     } catch (err: any) {
       triggerToast(`Deletion failed: ${err.message}`)
@@ -588,7 +646,7 @@ export default function BookingsPage() {
           <div className="flex items-center gap-2 flex-wrap self-end sm:self-center">
             <button
                 onClick={() => {
-                  setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', notes: '' })
+                  setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', status: 'Scheduled', notes: '' })
                   setShowBookingModal(true)
                 }}
                 className="flex items-center gap-2 px-4 py-2.5 text-xs font-bold rounded-xl bg-gradient-to-r from-gold to-gold-light text-background shadow-[0_0_16px_rgba(212,175,55,0.2)] hover:shadow-[0_0_24px_rgba(212,175,55,0.4)] transition-all cursor-pointer"
@@ -755,7 +813,7 @@ export default function BookingsPage() {
                   </div>
                   <button
                     onClick={() => {
-                      setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', notes: '' })
+                      setBookingForm({ id: '', targetType: 'lead', targetId: '', categoryId: '', date: '', time: '', status: 'Scheduled', notes: '' })
                       setShowBookingModal(true)
                     }}
                     className="px-4 py-2 text-xxs font-bold uppercase tracking-wider rounded-lg bg-gold text-background hover:bg-gold-light transition-all cursor-pointer font-bold"
@@ -909,6 +967,13 @@ export default function BookingsPage() {
                                 </td>
                                 <td className="py-4 px-5 text-right" onClick={(e) => e.stopPropagation()}>
                                   <div className="flex items-center justify-end gap-2">
+                                    <button
+                                      onClick={() => handleOpenEditBooking(session)}
+                                      className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-zinc-300 hover:text-gold hover:border-gold/30 transition-all cursor-pointer"
+                                      title="Amend / Reschedule Booking"
+                                    >
+                                      <Edit2 size={12} />
+                                    </button>
                                     <button
                                       onClick={() => {
                                         setSelectedBooking(session)
@@ -1425,14 +1490,13 @@ export default function BookingsPage() {
 
               {/* Category Selector */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Session Package</label>
+                <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Session Package (Optional)</label>
                 <select
-                  required
                   value={bookingForm.categoryId}
                   onChange={(e) => setBookingForm({ ...bookingForm, categoryId: e.target.value })}
-                  className="w-full bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none cursor-pointer focus:ring-2 focus:ring-gold/30 transition-all"
+                  className="w-full min-h-[44px] bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none cursor-pointer focus:ring-2 focus:ring-gold/30 transition-all"
                 >
-                  <option value="" className="bg-bg-tertiary text-foreground">-- Select Package Type --</option>
+                  <option value="" className="bg-bg-tertiary text-foreground">-- General Strategy Call --</option>
                   {categories.map((c) => (
                     <option key={c.id} value={c.id} className="bg-bg-tertiary text-foreground">
                       {c.name} ({c.duration_minutes}m)
@@ -1440,6 +1504,22 @@ export default function BookingsPage() {
                   ))}
                 </select>
               </div>
+
+              {bookingForm.id && (
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Booking Status</label>
+                  <select
+                    value={bookingForm.status}
+                    onChange={(e) => setBookingForm({ ...bookingForm, status: e.target.value as StrategySession['status'] })}
+                    className="w-full min-h-[44px] bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none cursor-pointer focus:ring-2 focus:ring-gold/30 transition-all"
+                  >
+                    <option value="Scheduled" className="bg-bg-tertiary text-foreground">Scheduled</option>
+                    <option value="Completed" className="bg-bg-tertiary text-foreground">Completed</option>
+                    <option value="Canceled" className="bg-bg-tertiary text-foreground">Canceled</option>
+                    <option value="No Show" className="bg-bg-tertiary text-foreground">No Show</option>
+                  </select>
+                </div>
+              )}
 
               {/* Date & Time */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
@@ -1450,7 +1530,7 @@ export default function BookingsPage() {
                     required
                     value={bookingForm.date}
                     onChange={(e) => setBookingForm({ ...bookingForm, date: e.target.value })}
-                    className="w-full bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all cursor-pointer"
+                    className="w-full min-h-[44px] bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all cursor-pointer"
                   />
                 </div>
 
@@ -1461,7 +1541,7 @@ export default function BookingsPage() {
                     required
                     value={bookingForm.time}
                     onChange={(e) => setBookingForm({ ...bookingForm, time: e.target.value })}
-                    className="w-full bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all cursor-pointer"
+                    className="w-full min-h-[44px] bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all cursor-pointer"
                   />
                 </div>
               </div>
@@ -1474,7 +1554,7 @@ export default function BookingsPage() {
                   onChange={(e) => setBookingForm({ ...bookingForm, notes: e.target.value })}
                   placeholder="Meeting agenda details..."
                   rows={2}
-                  className="w-full bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all resize-none"
+                  className="w-full bg-background/60 border border-gold/15 hover:border-gold/30 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-foreground outline-none focus:ring-2 focus:ring-gold/30 transition-all resize-none"
                 />
               </div>
 
@@ -1490,9 +1570,11 @@ export default function BookingsPage() {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2.5 text-xs font-bold bg-gradient-to-r from-gold to-gold-light text-background rounded-xl shadow-lg hover:shadow-[0_0_16px_rgba(212,175,55,0.3)] transition-all cursor-pointer"
+                  className="px-5 py-2.5 min-h-[44px] text-xs font-bold bg-gradient-to-r from-gold to-gold-light text-background rounded-xl shadow-lg hover:shadow-[0_0_16px_rgba(212,175,55,0.3)] transition-all cursor-pointer"
                 >
-                  {loading ? 'Scheduling...' : 'Schedule call'}
+                  {loading
+                    ? bookingForm.id ? 'Saving Changes...' : 'Scheduling...'
+                    : bookingForm.id ? 'Save Amended Booking' : 'Schedule Call'}
                 </button>
               </div>
             </form>
@@ -1742,7 +1824,15 @@ export default function BookingsPage() {
                   <Trash2 size={12} /> Delete Booking
                 </button>
 
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  {/* Amend / Reschedule */}
+                  <button
+                    onClick={() => handleOpenEditBooking(selectedBooking)}
+                    className="px-3.5 py-1.5 text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-white rounded-lg transition-all cursor-pointer flex items-center gap-1.5"
+                  >
+                    <Edit2 size={12} /> Amend / Reschedule
+                  </button>
+
                   {/* Convert Prospect to Client */}
                   {(!selectedBooking.client_id && selectedBooking.status === 'Completed') && (
                     <button

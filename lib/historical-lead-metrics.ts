@@ -9,10 +9,10 @@ export async function getHistoricalLeadStatusBaseline(
   db: any,
   activeLeadIds: Iterable<string>
 ): Promise<HistoricalStatusBaseline> {
+  // Only cumulative lifetime counters (Contacted / Won / Lost) carry historical deleted totals.
+  // Call Booked & Proposal Sent stay strictly live against active pipeline & strategy_sessions.
   const baseline: HistoricalStatusBaseline = {
     Contacted: 0,
-    'Call Booked': 0,
-    'Proposal Sent': 0,
     Won: 0,
     Lost: 0,
   }
