@@ -314,41 +314,41 @@ function buildSequencesFromAudit(params: {
     day1_subject: subject,
     day1_body:
       `Hi ${firstName},\n\n` +
-      `I was looking at ${businessName}'s website on my phone earlier and spotted a specific issue: ${observableProblem}.\n\n` +
+      `I was looking at ${businessName}'s website on my phone earlier and spotted a quick issue: ${observableProblem}.\n\n` +
       `Right now, ${commercialCost}.\n\n` +
-      `To show you the exact fix without any guesswork, we have put together ${prototypeSolution}.\n\n` +
-      `It takes under two minutes to glance through. Would you like me to send the link over — yes or no is totally fine?\n\n` +
-      `Gurtej`,
+      `To show you the exact fix without any guesswork, we put together ${prototypeSolution}.\n\n` +
+      `Takes under two minutes to look over. Would you like me to send the link over? Yes or no is totally fine.\n\n` +
+      `Gurtej\nMercian Wealth`,
     day3_subject: `Re: ${subject}`,
     day3_body:
       `Hi ${firstName},\n\n` +
       `Following on from my note about ${frictionTitle.toLowerCase()} on ${businessName}'s site.\n\n` +
-      `Most prospective clients comparing firms on their phone decide within seconds whether to reach out or move to the next option — removing that single point of friction stops warm enquiries leaking out quietly.\n\n` +
-      `The tailored prototype for ${businessName} is view-only and takes under two minutes to inspect. Want me to send the link across — yes or no?\n\n` +
-      `Gurtej`,
+      `Most prospective clients comparing firms on their phone decide within seconds whether to reach out or move to the next option, so removing that single point of friction stops warm enquiries slipping away.\n\n` +
+      `The tailored prototype for ${businessName} is view-only and takes under two minutes to look over. Want me to send the link across? Yes or no is totally fine.\n\n` +
+      `Gurtej\nMercian Wealth`,
     day5_subject: `Re: ${subject}`,
     day5_body:
       `Hi ${firstName},\n\n` +
-      `Keeping this brief — the pre-built prototype for ${businessName} focuses strictly on fixing ${frictionTitle.toLowerCase()} so mobile enquiries reach your team cleanly.\n\n` +
+      `Keeping this brief. The tailored prototype for ${businessName} focuses strictly on fixing ${frictionTitle.toLowerCase()} so mobile enquiries reach your team cleanly.\n\n` +
       `Takes under two minutes to look over, and I will wrap up my follow-ups after this week if it is not a priority right now.\n\n` +
-      `Should I send the prototype link over — yes or no?\n\n` +
-      `Gurtej`,
+      `Should I send the prototype link over? Yes or no is totally fine.\n\n` +
+      `Gurtej\nMercian Wealth`,
     day7_subject: `Re: ${subject}`,
     day7_body:
       `Hi ${firstName},\n\n` +
       `Should I send across the tailored prototype for ${businessName}, or pass for now? A quick yes or no is totally fine.\n\n` +
-      `Gurtej`,
+      `Gurtej\nMercian Wealth`,
   }
 
   const whatsappSequence: WhatsAppSequence1Week = {
     day1:
-      `Hi ${firstName}, was looking at ${businessName}'s site on my phone earlier and noticed ${observableProblem} — which ${commercialCost}. We put together ${prototypeSolution} so you can see the fix live. Want me to send the link over — yes or no? (If you'd rather not hear from us, just say stop.)`,
+      `Hi ${firstName}, was looking at ${businessName}'s site on my phone earlier and noticed ${observableProblem}, which ${commercialCost}. We put together ${prototypeSolution} so you can see the fix live. Want me to send the link over? Yes or no is totally fine. (If you'd rather not hear from us, just say stop.)`,
     day3:
-      `Hi ${firstName}, quick follow-up on ${frictionTitle.toLowerCase()} on ${businessName}'s site. The tailored prototype is view-only and takes under 2 minutes to glance through — want me to send it across, yes or no?`,
+      `Hi ${firstName}, quick follow-up on ${frictionTitle.toLowerCase()} on ${businessName}'s site. The tailored prototype is view-only and takes under 2 minutes to glance through. Want me to send it across, yes or no?`,
     day5:
-      `Hi ${firstName}, keeping this short — the prototype for ${businessName} focuses strictly on fixing ${frictionTitle.toLowerCase()}. Takes under 2 minutes to view, and I will stop following up after this week if it is not a priority. Yes or no?`,
+      `Hi ${firstName}, keeping this short. The prototype for ${businessName} focuses strictly on fixing ${frictionTitle.toLowerCase()}. Takes under 2 minutes to view, and I will stop following up after this week if it is not a priority. Yes or no?`,
     day7:
-      `Hi ${firstName}, final check — should I send across the tailored prototype for ${businessName}, or pass for now? Quick yes or no is totally fine.`,
+      `Hi ${firstName}, final check. Should I send across the tailored prototype for ${businessName}, or pass for now? Quick yes or no is totally fine.`,
   }
 
   return { emailSequence, whatsappSequence }
@@ -782,7 +782,7 @@ export async function auditLiveWebsite(
         subjectLine: emailSequence.day1_subject,
         fullEmailText: `Subject: ${emailSequence.day1_subject}\n\n${emailSequence.day1_body}`,
       },
-      coldCallOpener: `Hi ${firstName}, Gurtej here from Mercian Wealth. I was looking at ${businessName}'s website on my phone earlier and noticed ${observableProblem}. Because ${commercialCost}, we put together ${prototypeSolution}. Want me to email that 2-minute link over — yes or no?`,
+      coldCallOpener: `Hi ${firstName}, Gurtej here from Mercian Wealth. I was looking at ${businessName}'s website on my phone earlier and noticed ${observableProblem}. Because ${commercialCost}, we put together ${prototypeSolution}. Want me to email that 2-minute link over? Yes or no is totally fine.`,
       whatsappOpener: whatsappSequence.day1,
     },
     deterministicChecks: {

@@ -324,7 +324,7 @@ export function getLeadOutreachPack(lead: Record<string, any>): LeadOutreachPack
 
   const microYes = (
     meta.micro_yes ||
-    'Want me to send the prototype link across — yes or no is totally fine?'
+    'Want me to send the link across? Yes or no is totally fine.'
   ).trim()
 
   const storedEmail = (meta.email_sequence || {}) as Partial<EmailSequence1Week>
@@ -337,44 +337,44 @@ export function getLeadOutreachPack(lead: Record<string, any>): LeadOutreachPack
     day1_subject: day1Subject,
     day1_body:
       storedEmail.day1_body ||
-      `Hi ${firstName},\n\nI was looking at ${businessName}'s website on my phone earlier and spotted a quick issue: ${observableProblem}.\n\nRight now, ${commercialCost}.\n\nWe have already mapped out ${prototypeSolution} so you can see the exact fix without any guesswork.\n\nTakes under two minutes to look over. ${microYes}\n\nGurtej`,
+      `Hi ${firstName},\n\nI was looking at ${businessName}'s website on my phone earlier and spotted a quick issue: ${observableProblem}.\n\nRight now, ${commercialCost}.\n\nTo show you the exact fix without any guesswork, we put together ${prototypeSolution}.\n\nTakes under two minutes to look over. ${microYes}\n\nGurtej\nMercian Wealth`,
     day3_subject: storedEmail.day3_subject || `Re: ${day1Subject}`,
     day3_body:
       storedEmail.day3_body ||
-      `Hi ${firstName},\n\nFollowing on from my note about ${businessName}'s mobile enquiry flow.\n\nMost buyers searching on their phone decide within seconds whether to reach out or move to the next firm, which is why removing that single point of friction pays off fast.\n\nThe tailored prototype for ${businessName} is view-only and takes under two minutes to inspect.\n\n${microYes}\n\nGurtej`,
+      `Hi ${firstName},\n\nFollowing on from my note about ${businessName}'s mobile enquiry flow.\n\nMost buyers searching on their phone decide within seconds whether to reach out or move to the next firm, so removing that single point of friction pays off fast.\n\nThe tailored prototype for ${businessName} is view-only and takes under two minutes to look over.\n\n${microYes}\n\nGurtej\nMercian Wealth`,
     day5_subject: storedEmail.day5_subject || `Re: ${day1Subject}`,
     day5_body:
       storedEmail.day5_body ||
-      `Hi ${firstName},\n\nKeeping this brief — the tailored prototype focuses strictly on fixing ${observableProblem} so mobile enquiries reach your team cleanly.\n\nTakes under two minutes to check, and I will wrap up my follow-ups after this week if it is not a priority right now.\n\nWant me to send the link over — yes or no?\n\nGurtej`,
+      `Hi ${firstName},\n\nKeeping this brief. The tailored prototype focuses strictly on fixing ${observableProblem} so mobile enquiries reach your team cleanly.\n\nTakes under two minutes to check, and I will wrap up my follow-ups after this week if it is not a priority right now.\n\nWant me to send the link over? Yes or no is totally fine.\n\nGurtej\nMercian Wealth`,
     day7_subject: storedEmail.day7_subject || `Re: ${day1Subject}`,
     day7_body:
       storedEmail.day7_body ||
-      `Hi ${firstName},\n\nShould I send across the tailored prototype for ${businessName}, or pass for now? A quick yes or no is totally fine.\n\nGurtej`,
+      `Hi ${firstName},\n\nShould I send across the tailored prototype for ${businessName}, or pass for now? A quick yes or no is totally fine.\n\nGurtej\nMercian Wealth`,
   }
 
   const whatsappSequence: WhatsAppSequence1Week = {
     day1:
       storedWa.day1 ||
-      `Hi ${firstName}, was looking at ${businessName}'s site on mobile earlier and noticed ${observableProblem} — which is costing you warm enquiries when clients browse on their phone. We put together a tailored prototype for ${businessName} showing the exact fix. Want me to send the link across — yes or no? (If you'd rather not hear from us, just say stop.)`,
+      `Hi ${firstName}, was looking at ${businessName}'s site on my phone earlier and noticed ${observableProblem}, which is costing you warm enquiries when clients browse on mobile. We put together a tailored prototype for ${businessName} showing the exact fix. Want me to send the link across? Yes or no is totally fine. (If you'd rather not hear from us, just say stop.)`,
     day3:
       storedWa.day3 ||
-      `Hi ${firstName}, quick follow-up on the mobile issue I spotted on ${businessName}'s site. The tailored prototype is view-only and takes under 2 minutes to look over — want me to send it across, yes or no?`,
+      `Hi ${firstName}, quick follow-up on the mobile issue I spotted on ${businessName}'s site. The tailored prototype is view-only and takes under 2 minutes to look over. Want me to send it across, yes or no?`,
     day5:
       storedWa.day5 ||
-      `Hi ${firstName}, keeping this short — the prototype for ${businessName} focuses strictly on fixing that mobile enquiry leak. Takes under 2 minutes to check, and I will stop following up after this week if it's not a priority. Yes or no?`,
+      `Hi ${firstName}, keeping this short. The prototype for ${businessName} focuses strictly on fixing that mobile enquiry leak. Takes under 2 minutes to check, and I will stop following up after this week if it's not a priority. Yes or no?`,
     day7:
       storedWa.day7 ||
-      `Hi ${firstName}, final check — should I send across the tailored prototype for ${businessName}, or close the loop for now? Quick yes or no is totally fine.`,
+      `Hi ${firstName}, final check. Should I send across the tailored prototype for ${businessName}, or close the loop for now? Quick yes or no is totally fine.`,
   }
 
   const callScript = {
     gatekeeper:
       contactFullName !== 'Team'
-        ? `Good morning — could you put me through to ${contactFullName}, please?`
-        : `Good morning — could you connect me with the director handling new client enquiries at ${businessName}, please?`,
-    opener: `Hi ${firstName}, Gurtej here from Mercian Wealth. I'll be very brief — I was looking at ${businessName}'s website on my phone earlier and noticed ${observableProblem}. Because ${commercialCost}, we put together a tailored prototype showing the exact fix. Would it be useful if I emailed that 2-minute link across — yes or no?`,
+        ? `Good morning, could you put me through to ${contactFullName}, please?`
+        : `Good morning, could you connect me with the director handling new client enquiries at ${businessName}, please?`,
+    opener: `Hi ${firstName}, Gurtej here from Mercian Wealth. I'll be very brief. I was looking at ${businessName}'s website on my phone earlier and noticed ${observableProblem}. Because ${commercialCost}, we put together a tailored prototype showing the exact fix. Would it be useful if I emailed that 2-minute link across? Yes or no is totally fine.`,
     bridge: `Makes total sense. It's completely view-only, no login or commitment, and takes under two minutes to glance through. Should I send it to ${email || 'your email'} now so you can see how it looks for ${businessName}?`,
-    voicemail: `Hi ${firstName}, Gurtej here from Mercian Wealth. I spotted an issue on ${businessName}'s mobile site where ${observableProblem} and put together a tailored prototype showing the fix. Just dropped a short email to ${email || 'your inbox'} — feel free to reply yes or no whenever suits. My number is 07851 055929.`,
+    voicemail: `Hi ${firstName}, Gurtej here from Mercian Wealth. I spotted an issue on ${businessName}'s mobile site where ${observableProblem} and put together a tailored prototype showing the fix. Just dropped a short email to ${email || 'your inbox'}, feel free to reply yes or no whenever suits. My number is 07851 055929.`,
   }
 
   return {
