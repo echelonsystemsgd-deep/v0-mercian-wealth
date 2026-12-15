@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/admin-auth'
-import { notifyTelegramCsvImport, notifyTelegramQualifiedProspect } from '@/lib/telegram'
+import {
+  isTelegramConfigured,
+  notifyTelegramCsvImport,
+  notifyTelegramQualifiedProspect,
+  notifyTelegramSystemEvent,
+} from '@/lib/telegram'
 import {
   cleanBusinessNicheLabel,
   cleanCsvPhone,
@@ -100,9 +105,16 @@ export async function POST(req: Request) {
     // Mode 0: Full Clean Reset (resets CRM to 0)
     if (body.action === 'clear_all_leads') {
       await clearAllLeadsSafely(db)
+      const tgReset = await notifyTelegramSystemEvent({
+        title: 'CRM RESET TO 0',
+        details: [`Triggered by: ${auth.user.email || 'Admin'}`, 'All leads cleared cleanly for a fresh prospect drop.'],
+        linkPath: '/admin/leads',
+        linkLabel: 'Open Lead Outreach Ledger',
+      }).catch((err) => ({ ok: false, error: err?.message }))
       return NextResponse.json({
         success: true,
         total_leads: 0,
+        telegram: { ok: Boolean(tgReset?.ok), error: tgReset?.error || null },
         message: 'All leads cleared cleanly. Dashboard reset to 0.',
       })
     }
@@ -291,37 +303,56 @@ export async function POST(req: Request) {
         .eq('is_archived', false)
 
       // Ping Telegram for each newly added qualified prospect (skip misclassified/junk rows, cap at 30 per batch)
-      const qualifiedInserted = insertedRecords
-        .filter((r) => r?.scraped_metadata?.verification_status !== 'disqualified_misclassified')
-        .slice(0, 30)
+      const tgConfig = isTelegramConfigured()
+      let tgSentCount = 0
+      let tgLastError: string | null = tgConfig.configured
+        ? null
+        : 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID in Vercel Environment Variables'
 
-      for (const rec of qualifiedInserted) {
-        const m = rec.scraped_metadata || {}
-        await notifyTelegramQualifiedProspect({
-          id: rec.id,
-          businessName: rec.business_name || rec.name,
-          contactName: rec.name,
-          email: rec.email,
-          phone: rec.phone,
-          website: rec.website,
-          niche: rec.local_business_niche || m.trade,
-          grade: m.grade || 'B',
-          isMobile: Boolean(rec.whatsapp_direct_url),
-          observableProblem: m.observable_problem || null,
-          commercialCost: m.commercial_cost || null,
-        }).catch(() => {})
-        await new Promise((resolve) => setTimeout(resolve, 120))
+      if (tgConfig.configured) {
+        const qualifiedInserted = insertedRecords
+          .filter((r) => r?.scraped_metadata?.verification_status !== 'disqualified_misclassified')
+          .slice(0, 30)
+
+        for (const rec of qualifiedInserted) {
+          const m = rec.scraped_metadata || {}
+          const r = await notifyTelegramQualifiedProspect({
+            id: rec.id,
+            businessName: rec.business_name || rec.name,
+            contactName: rec.name,
+            email: rec.email,
+            phone: rec.phone,
+            website: rec.website,
+            niche: rec.local_business_niche || m.trade,
+            grade: m.grade || 'B',
+            isMobile: Boolean(rec.whatsapp_direct_url),
+            observableProblem: m.observable_problem || null,
+            commercialCost: m.commercial_cost || null,
+          }).catch((err) => ({ ok: false, error: err?.message || 'Send failed' }))
+          if (r.ok) {
+            tgSentCount++
+          } else if (r.error) {
+            tgLastError = r.error
+          }
+          await new Promise((resolve) => setTimeout(resolve, 120))
+        }
+
+        const summaryRes = await notifyTelegramCsvImport({
+          inserted: insertedCount,
+          updated: updatedCount,
+          total: totalActiveCount ?? insertedCount + updatedCount,
+          verified: verifiedBatch,
+          flagged: flaggedBatch,
+          mobiles: mobileBatch,
+          replacedAll: body.replaceAll === true,
+        }).catch((err) => ({ ok: false, error: err?.message || 'Summary send failed' }))
+
+        if (summaryRes.ok) {
+          tgSentCount++
+        } else if (summaryRes.error) {
+          tgLastError = summaryRes.error
+        }
       }
-
-      await notifyTelegramCsvImport({
-        inserted: insertedCount,
-        updated: updatedCount,
-        total: totalActiveCount ?? insertedCount + updatedCount,
-        verified: verifiedBatch,
-        flagged: flaggedBatch,
-        mobiles: mobileBatch,
-        replacedAll: body.replaceAll === true,
-      }).catch((err) => console.error('[CSV Import] Telegram summary failed:', err))
 
       return NextResponse.json({
         success: true,
@@ -329,6 +360,12 @@ export async function POST(req: Request) {
         inserted_count: insertedCount,
         updated_count: updatedCount,
         total_processed: rawLeads.length,
+        telegram: {
+          ok: tgConfig.configured && tgSentCount > 0,
+          configured: tgConfig.configured,
+          sent: tgSentCount,
+          error: tgLastError,
+        },
         inserted_leads: insertedRecords.map((r) => ({
           id: r.id,
           business_name: r.business_name || r.name,

@@ -448,6 +448,24 @@ export default function BookingsPage() {
       if (error) throw error
 
       await syncLeadStatusFromSession(leadIdVal, payload.status)
+
+      const matchedLead = leadIdVal ? leads.find((l) => l.id === leadIdVal) : null
+      const matchedClient = !leadIdVal ? clients.find((c) => c.id === bookingForm.targetId) : null
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'booking_event',
+          event_type: bookingForm.id ? 'amended' : 'booked',
+          business_name: matchedLead?.business_name || null,
+          name: matchedLead?.name || matchedClient?.full_name || null,
+          email: matchedLead?.email || matchedClient?.email || null,
+          scheduled_at: `${bookingForm.date} ${bookingForm.time}`,
+          notes: bookingForm.notes || null,
+        }),
+      }).catch(() => {})
+
       router.refresh()
 
       triggerToast(bookingForm.id ? 'Booking amended & dashboard synced.' : 'Booking scheduled & dashboard synced.')
@@ -479,6 +497,28 @@ export default function BookingsPage() {
 
       if (error) throw error
       await syncLeadStatusFromSession(targetSession?.lead_id, outcomeForm.status)
+
+      const outcomeEventMap: Record<StrategySession['status'], string> = {
+        Scheduled: 'amended',
+        Completed: 'completed',
+        'No Show': 'no_show',
+        Canceled: 'canceled',
+      }
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'booking_event',
+          event_type: outcomeEventMap[outcomeForm.status] || 'amended',
+          business_name: targetSession?.leads?.business_name || null,
+          name: targetSession?.leads?.name || targetSession?.profiles?.full_name || outcomeForm.clientName || null,
+          email: targetSession?.leads?.email || targetSession?.profiles?.email || null,
+          scheduled_at: targetSession?.scheduled_at || null,
+          notes: outcomeForm.outcomes || outcomeForm.notes || null,
+        }),
+      }).catch(() => {})
+
       router.refresh()
       triggerToast('Outcomes and status synced.')
       setShowOutcomeModal(false)
@@ -501,6 +541,27 @@ export default function BookingsPage() {
 
       if (error) throw error
       await syncLeadStatusFromSession(selectedBooking.lead_id, status)
+
+      const statusEventMap: Record<StrategySession['status'], string> = {
+        Scheduled: 'amended',
+        Completed: 'completed',
+        'No Show': 'no_show',
+        Canceled: 'canceled',
+      }
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'booking_event',
+          event_type: statusEventMap[status] || 'amended',
+          business_name: selectedBooking.leads?.business_name || null,
+          name: selectedBooking.leads?.name || selectedBooking.profiles?.full_name || null,
+          email: selectedBooking.leads?.email || selectedBooking.profiles?.email || null,
+          scheduled_at: selectedBooking.scheduled_at || null,
+        }),
+      }).catch(() => {})
+
       router.refresh()
       triggerToast(`Meeting status updated to ${status}.`)
       setSelectedBooking({ ...selectedBooking, status })
@@ -557,6 +618,21 @@ export default function BookingsPage() {
 
       if (error) throw error
       await syncLeadStatusFromSession(targetSession?.lead_id, 'Canceled')
+
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'booking_event',
+          event_type: 'deleted',
+          business_name: targetSession?.leads?.business_name || null,
+          name: targetSession?.leads?.name || targetSession?.profiles?.full_name || null,
+          email: targetSession?.leads?.email || targetSession?.profiles?.email || null,
+          scheduled_at: targetSession?.scheduled_at || null,
+        }),
+      }).catch(() => {})
+
       router.refresh()
       triggerToast('Booking deleted & dashboard synced.')
       fetchData()

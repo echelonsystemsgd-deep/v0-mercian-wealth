@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateInvoiceNumber, MERCIAN_BANK_DETAILS } from '@/lib/quotes'
+import { notifyTelegramQuoteEvent } from '@/lib/telegram'
 
 export async function POST(
   req: NextRequest,
@@ -76,6 +77,18 @@ export async function POST(
       invoiceRecord = newInv
     }
   }
+
+  await notifyTelegramQuoteEvent({
+    eventType: 'accepted',
+    quoteNumber: quote.quote_number,
+    clientName: quote.client_name,
+    clientBusiness: quote.client_business,
+    clientEmail: quote.client_email,
+    totalAmount: Number(quote.one_time_subtotal) || 0,
+    monthlyAmount: Number(quote.monthly_subtotal) || 0,
+    depositAmount: Number(quote.deposit_required) || Number(quote.one_time_subtotal) || 0,
+    invoiceNumber: invoiceRecord?.invoice_number || null,
+  }).catch((err) => console.error('[QuoteAccept] Telegram alert failed:', err))
 
   return NextResponse.json({
     success: true,

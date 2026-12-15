@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { notifyTelegramInboundLead } from '@/lib/telegram'
 
 export async function POST(request: Request) {
   try {
@@ -155,6 +156,18 @@ export async function POST(request: Request) {
         }
       }
     }
+
+    // 3. Instant Telegram Owner Alert for Qualification Survey
+    await notifyTelegramInboundLead({
+      source: `Qualification Survey (${tier})`,
+      name: updatedLead?.name || null,
+      businessName: updatedLead?.business_name || null,
+      email,
+      phone: updatedLead?.phone || null,
+      website: updatedLead?.website || null,
+      service: primary_interest || tier,
+      notes: `Has Website: ${has_website || 'N/A'} | Monthly Revenue: ${monthly_revenue || 'N/A'} | Interest: ${primary_interest || 'N/A'}`,
+    }).catch((err) => console.error('[API/Qualify] Telegram alert failed:', err))
 
     return NextResponse.json({
       success: true,

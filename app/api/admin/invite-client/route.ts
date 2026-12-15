@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { Resend } from 'resend'
 import { generateClientInviteEmail } from '@/lib/email-templates'
+import { notifyTelegramSystemEvent } from '@/lib/telegram'
 
 const resendApiKey = process.env.RESEND_API_KEY
 const resend = resendApiKey ? new Resend(resendApiKey) : null
@@ -43,6 +44,17 @@ export async function POST(request: Request) {
         .eq('id', existingProfile.id)
 
       if (updateError) throw updateError
+      await notifyTelegramSystemEvent({
+        title: 'CLIENT ROLE UPDATED',
+        details: [
+          `Member: ${fullName || existingProfile.full_name || email}`,
+          `Email: ${email}`,
+          company ? `Company: ${company}` : null,
+          `Role: ${role}`,
+        ],
+        linkPath: '/admin/clients',
+        linkLabel: 'Open Clients',
+      }).catch(() => {})
       return NextResponse.json({ success: true, message: `Existing member updated to ${role}.`, profile: existingProfile })
     }
 
@@ -120,6 +132,18 @@ export async function POST(request: Request) {
         console.error('Failed to send Resend client invite email:', emailErr.message || emailErr)
       }
     }
+
+    await notifyTelegramSystemEvent({
+      title: 'NEW CLIENT PORTAL INVITE SENT',
+      details: [
+        `Client: ${fullName || 'Client Partner'}`,
+        `Email: ${email}`,
+        company ? `Company: ${company}` : null,
+        `Role: ${role}`,
+      ],
+      linkPath: '/admin/clients',
+      linkLabel: 'Open Clients',
+    }).catch(() => {})
 
     return NextResponse.json({ success: true, message: `Invitation dispatched for role ${role}.`, user: inviteData?.user })
   } catch (err: any) {

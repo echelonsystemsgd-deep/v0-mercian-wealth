@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateInvoiceNumber, MERCIAN_BANK_DETAILS } from '@/lib/quotes'
+import { notifyTelegramInvoiceEvent } from '@/lib/telegram'
 
 export async function GET() {
   const supabase = await createClient()
@@ -110,6 +111,16 @@ export async function POST(req: NextRequest) {
         .update({ status: 'invoiced', updated_at: new Date().toISOString() })
         .eq('id', quote_id)
     }
+
+    await notifyTelegramInvoiceEvent({
+      eventType: 'issued',
+      invoiceNumber: invoice.invoice_number,
+      clientName: invoice.client_name,
+      clientBusiness: invoice.client_business,
+      status: invoice.status,
+      totalAmount: total,
+      balanceDue,
+    }).catch(() => {})
 
     return NextResponse.json({ invoice, success: true }, { status: 201 })
   } catch (err: any) {

@@ -323,6 +323,29 @@ export function LeadsLedgerClient({
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
   const [isBatchAuditing, setIsBatchAuditing] = useState(false)
   const [batchAuditProgress, setBatchAuditProgress] = useState<{ done: number; total: number } | null>(null)
+  const [isTestingTelegram, setIsTestingTelegram] = useState(false)
+
+  const handleTestTelegram = async () => {
+    setIsTestingTelegram(true)
+    try {
+      const res = await fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'test' }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (!res.ok || !data?.success) {
+        triggerToast(`Telegram alert failed: ${data?.error || 'Check TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID in Vercel'}`)
+      } else {
+        triggerToast('Telegram ping sent! Check @mercian_lead_alert_bot.')
+      }
+    } catch (err: any) {
+      triggerToast(`Telegram test error: ${err?.message || 'Network error'}`)
+    } finally {
+      setIsTestingTelegram(false)
+    }
+  }
 
   const unauditedLeads = useMemo(
     () =>
@@ -345,6 +368,7 @@ export function LeadsLedgerClient({
     setIsBatchAuditing(true)
     setBatchAuditProgress({ done: 0, total: targets.length })
     let okCount = 0
+    const auditHighlights: Array<{ businessName: string; grade?: string | null; shortIssue?: string | null }> = []
     try {
       const CONCURRENCY = 3
       for (let i = 0; i < targets.length; i += CONCURRENCY) {
@@ -356,9 +380,18 @@ export function LeadsLedgerClient({
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 credentials: 'same-origin',
-                body: JSON.stringify({ leadId: lead.id, url: lead.website }),
+                body: JSON.stringify({ leadId: lead.id, url: lead.website, notifyTelegram: false }),
               })
-              if (res.ok) okCount++
+              if (res.ok) {
+                okCount++
+                const auditJson = await res.json().catch(() => null)
+                const meta = auditJson?.lead?.scraped_metadata || {}
+                auditHighlights.push({
+                  businessName: lead.business_name || lead.name,
+                  grade: meta.grade || auditJson?.report?.grade || 'B',
+                  shortIssue: meta.friction_title || meta.observable_problem || null,
+                })
+              }
             } catch {
               // continue batch
             } finally {
@@ -368,6 +401,20 @@ export function LeadsLedgerClient({
             }
           })
         )
+      }
+      if (okCount > 0) {
+        fetch('/api/admin/telegram/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            action: 'batch_audit_summary',
+            audited_count: okCount,
+            total_count: targets.length,
+            source: 'CRM Batch Auto-Audit',
+            highlights: auditHighlights,
+          }),
+        }).catch(() => {})
       }
       await fetchLeads()
       triggerToast(`✓ Auto-audited ${okCount}/${targets.length} live sites & updated 1-week sequences!`)
@@ -563,14 +610,15 @@ export function LeadsLedgerClient({
         }
       }
 
-      if (['Call Booked', 'Proposal Sent', 'Won'].includes(status) && targetLead) {
+      if (targetLead) {
         fetch('/api/admin/telegram/notify', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           credentials: 'same-origin',
           body: JSON.stringify({
-            action: 'milestone',
+            action: 'lead_status',
             status,
+            previous_status: targetLead.status || null,
             business_name: targetLead.business_name || targetLead.name,
             contact_name: targetLead.name,
             email: targetLead.email,
@@ -636,6 +684,22 @@ export function LeadsLedgerClient({
         .delete()
         .eq('id', id)
       if (error) throw error
+
+      if (leadToDelete) {
+        fetch('/api/admin/telegram/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({
+            action: 'lead_deleted',
+            previous_status: leadToDelete.status || null,
+            business_name: leadToDelete.business_name || leadToDelete.name,
+            contact_name: leadToDelete.name,
+            email: leadToDelete.email,
+            phone: leadToDelete.phone,
+          }),
+        }).catch(() => {})
+      }
 
       // 2-Way Sync: notify Google Sheets webhook to delete the corresponding row
       if (leadToDelete && (leadToDelete.phone || leadToDelete.business_name)) {
@@ -1207,6 +1271,15 @@ export function LeadsLedgerClient({
           >
             <UploadCloud size={14} className="text-emerald-400" />
             <span>Import CSV</span>
+          </button>
+          <button
+            onClick={handleTestTelegram}
+            disabled={isTestingTelegram}
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl bg-[#141417] border border-sky-500/30 text-sky-300 hover:text-white hover:bg-sky-500/10 transition-all cursor-pointer disabled:opacity-50"
+            title="Send a live test notification to @mercian_lead_alert_bot on Telegram"
+          >
+            <Send size={13} className={isTestingTelegram ? 'animate-pulse text-sky-300' : 'text-sky-400'} />
+            <span>{isTestingTelegram ? 'Pinging…' : 'Test Telegram'}</span>
           </button>
           <button
             onClick={() => {

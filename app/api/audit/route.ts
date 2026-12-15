@@ -3,6 +3,7 @@ import { requireAdminSession } from '@/lib/admin-auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { auditLiveWebsite } from '@/lib/auditor/live-site-auditor'
 import { getLeadOutreachPack } from '@/lib/outreach-sequences'
+import { notifyTelegramAuditComplete } from '@/lib/telegram'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -129,7 +130,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json()
-    const { leadId, url: inputUrl } = body
+    const { leadId, url: inputUrl, notifyTelegram = true } = body
 
     let targetUrl = inputUrl
     let leadData: Record<string, any> | null = null
@@ -180,7 +181,7 @@ export async function POST(req: NextRequest) {
         friction_title: result.frictionTitle,
         commercial_cost: result.commercialCost,
         prototype_solution: result.prototypeSolution,
-        micro_yes: 'Want me to send the link over — yes or no is totally fine?',
+        micro_yes: 'Want me to send the link over? Yes or no is totally fine.',
         email_sequence: result.emailSequence,
         whatsapp_sequence: result.whatsappSequence,
         audit_evidence: result.evidence,
@@ -210,6 +211,17 @@ export async function POST(req: NextRequest) {
         throw new Error(updateErr.message)
       }
       updatedLead = saved
+    }
+
+    if (notifyTelegram !== false) {
+      await notifyTelegramAuditComplete({
+        id: leadId || null,
+        businessName: leadData?.business_name || leadData?.name || String(targetUrl),
+        website: result.evidence.finalUrl || String(targetUrl),
+        grade: result.grade,
+        observableProblem: result.observableProblem,
+        commercialCost: result.commercialCost,
+      }).catch(() => {})
     }
 
     return NextResponse.json({

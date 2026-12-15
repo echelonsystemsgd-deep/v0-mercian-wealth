@@ -146,6 +146,7 @@ export function GoogleSheetSyncModal({
       const auditable = insertedLeads.filter((l) => l.id && l.website)
 
       let auditedCount = 0
+      const auditHighlights: Array<{ businessName: string; grade?: string | null; shortIssue?: string | null }> = []
       if (autoAuditAfterImport && auditable.length > 0) {
         setAuditProgress({ done: 0, total: auditable.length })
         const CONCURRENCY = 3
@@ -158,9 +159,18 @@ export function GoogleSheetSyncModal({
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   credentials: 'same-origin',
-                  body: JSON.stringify({ leadId: lead.id, url: lead.website }),
+                  body: JSON.stringify({ leadId: lead.id, url: lead.website, notifyTelegram: false }),
                 })
-                if (auditRes.ok) auditedCount++
+                if (auditRes.ok) {
+                  auditedCount++
+                  const auditJson = await auditRes.json().catch(() => null)
+                  const meta = auditJson?.lead?.scraped_metadata || {}
+                  auditHighlights.push({
+                    businessName: lead.business_name,
+                    grade: meta.grade || auditJson?.report?.grade || 'B',
+                    shortIssue: meta.friction_title || meta.observable_problem || null,
+                  })
+                }
               } catch {
                 // non-blocking per-site failure
               } finally {
@@ -171,14 +181,39 @@ export function GoogleSheetSyncModal({
             })
           )
         }
+
+        if (auditedCount > 0) {
+          await fetch('/api/admin/telegram/notify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+              action: 'batch_audit_summary',
+              audited_count: auditedCount,
+              total_count: auditable.length,
+              source: 'CSV Auto-Audit',
+              highlights: auditHighlights,
+            }),
+          }).catch(() => {})
+        }
       }
+
+      const tgInfo = data?.telegram
+      const tgNote =
+        tgInfo && tgInfo.configured === false
+          ? ' (Telegram not configured on Vercel yet — add TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID in Vercel Settings.)'
+          : tgInfo?.ok
+          ? ` Telegram alerted (${tgInfo.sent} notification${tgInfo.sent === 1 ? '' : 's'}).`
+          : tgInfo?.error
+          ? ` (Telegram warning: ${tgInfo.error})`
+          : ''
 
       setFeedback({
         type: 'success',
         message:
-          auditedCount > 0
+          (auditedCount > 0
             ? `${data.message || `Imported ${rowsToImport.length} prospects.`} Auto-audited ${auditedCount}/${auditable.length} live websites & generated 1-week sequences.`
-            : data.message || `Imported ${rowsToImport.length} prospects cleanly.`,
+            : data.message || `Imported ${rowsToImport.length} prospects cleanly.`) + tgNote,
       })
       setParsedRows([])
       setFileName('')

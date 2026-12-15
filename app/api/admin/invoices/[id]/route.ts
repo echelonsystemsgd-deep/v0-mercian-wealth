@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { notifyTelegramInvoiceEvent } from '@/lib/telegram'
 
 export async function PATCH(
   req: NextRequest,
@@ -40,6 +41,19 @@ export async function PATCH(
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    if (updated) {
+      const normalizedStatus = String(updated.status || '').toLowerCase()
+      await notifyTelegramInvoiceEvent({
+        eventType: normalizedStatus === 'paid' ? 'paid' : 'updated',
+        invoiceNumber: updated.invoice_number,
+        clientName: updated.client_name,
+        clientBusiness: updated.client_business,
+        status: updated.status,
+        totalAmount: updated.total_amount,
+        balanceDue: updated.balance_due,
+      }).catch(() => {})
     }
 
     return NextResponse.json({ invoice: updated, success: true })

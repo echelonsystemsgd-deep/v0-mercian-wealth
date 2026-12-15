@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { generateQuoteNumber } from '@/lib/quotes'
+import { notifyTelegramQuoteEvent } from '@/lib/telegram'
 import crypto from 'crypto'
 
 export async function GET() {
@@ -156,6 +157,17 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: itemsError.message }, { status: 500 })
       }
     }
+
+    await notifyTelegramQuoteEvent({
+      eventType: 'created',
+      quoteNumber: quote.quote_number,
+      clientName: quote.client_name,
+      clientBusiness: quote.client_business,
+      clientEmail: quote.client_email,
+      totalAmount: oneTimeSubtotal,
+      monthlyAmount: monthlySubtotal,
+      depositAmount: depositRequired,
+    }).catch(() => {})
 
     return NextResponse.json({ quote, success: true }, { status: 201 })
   } catch (err: any) {
