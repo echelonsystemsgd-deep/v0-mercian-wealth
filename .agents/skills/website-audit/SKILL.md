@@ -103,7 +103,8 @@ website-audit/
 │   ├── technical-seo-and-schema.md   # Indexability, metadata, Open Graph, Schema.org JSON-LD
 │   ├── security-and-headers.md       # HSTS, CSP, X-Frame-Options, cookie flags, GDPR/ePrivacy
 │   ├── mobile-and-ux-ergonomics.md   # Viewport, touch targets, iOS zoom, dvh, thumb zone
-│   └── conversion-and-cro.md         # 5-second test, trust anchors, checkout friction, CTAs
+│   ├── conversion-and-cro.md         # 5-second test, trust anchors, checkout friction, CTAs
+│   └── prospect-audit-ledger.md      # Living audit intelligence ledger (all 55+ audited prospects)
 ├── scripts/                          # Executable automated inspection tools
 │   ├── find_site_flaws.mjs           # Active defect, dead-link & commercial barrier hunter
 │   ├── audit_site.mjs                # Complete automated auditor (Node.js native)
@@ -159,6 +160,13 @@ node skills/website-audit/scripts/check_accessibility.mjs http://localhost:3000
 ---
 
 ## Skill Version & Changelog
+
+### Version 4.0.0 (2026-12-16)
+* **Added Sections P, Q & R + Living Prospect Audit Ledger (`references/prospect-audit-ledger.md`) across 55 Verified UK Wealth & B2B Prospect Audits (`37 Grade A`, `9 Grade B`, `4 Grade C`, `5 Auto-Hold Misclassified`)**:
+  - Extended Master Taxonomy with IDs `153–168` capturing real-world UK Wealth, Mortgage, Property, Insurance, Commercial Finance, and Accountancy defects (`TECH-TEL-LABEL-PREFIX`, `TECH-MAILTO-DEAD-HASH`, `UI-LIVE-DEMO-EMAIL-LEAK`, `UI-INVISIBLE-LOGO-CONTRAST`, `UI-UNFINISHED-TEAM-TBC`, `UI-BRAND-NAME-MISMATCH`, `INTAKE-BLANK-BOOKING-EMBED`, `INTAKE-BROKEN-RECAPTCHA-WALL`, `INTAKE-PDF-APPLICATION-WALL`, `MOBILE-COOKIE-OVERLAY-TRAPS-CTA`, `MOBILE-EMAIL-TEXT-OVERFLOW`, `TECH-BROKEN-STYLESHEET-RENDER`, `UI-GOOGLE-MAPS-BILLING-WATERMARK`, `UX-EMPTY-CONTACT-OR-ABOUT-PAGE`, `QUAL-MISCLASSIFIED-NON-UK-OR-NON-WEALTH`, `UX-HIDDEN-MOBILE-OPPORTUNITY`).
+  - Codified **Zero-False-Positive Automation & Human Outreach Copy Guardrails** (mixed-content only on actual loaded media/scripts, embedded form/Calendly/HubSpot detection, never flag hidden `alt="..."` attributes as visible demo branding, automatic non-UK/non-Wealth `Hold` blocking, zero em/en dashes, zero `"which it"`, zero developer jargon, zero raw URLs in Day-1 outreach, binary Yes/No ask).
+  - Synced serverless forensic auditor (`lib/auditor/live-site-auditor.ts`, `lib/auditor/persist-audit.ts`, `/api/audit`, `/api/cron/outreach-drip`) with this skill's rules.
+  - Established **Mandatory Continuous Knowledge Update Protocol (Section R)**: every future prospect batch audited through this skill MUST append all audited prospects and newly discovered patterns to `references/prospect-audit-ledger.md` and bump the skill changelog.
 
 ### Version 3.0.0 (2026-12-09)
 * **Added Pillar 15 (Anti-Vibecoding, Authentic Domain Craft & Real-Device PWA/WebGL Integrity)** and Extended Taxonomy IDs `135–152`:
@@ -538,3 +546,49 @@ Per site: one-page report readable on a phone (verdict and grade, build fingerpr
 | **Amaan Jewellers** (`amaan-jewellers-prototype-nine.vercel.app`) | Sheffield 22ct Gold Jeweller Prototype | Clean midnight navy (`#0B111E`) + champagne gold (`#DFC16B`) + sharp `0px` corners; `0` console errors. | `45+` `font-mono`, fake `"Interactive 3D Showcase"` (2D `<img>` + `<Sparkles />`), baked `"0.6g/£110"` photo contradicting `"1.0g / £155"` card, dead `"Preview Enquiry Form"`, `14px` inputs, orphan `ANKLETS (2)` row. |
 | **Bhullar Coach** (`marcus-reed-coach-og.vercel.app`) | Mobile-First Coaching Web App / PWA | Native mobile bottom sheets, `>=44px` trainer touch targets, replacing mobile HTML5 drag-and-drop with explicit Reorder mode, collapsible desktop rails. | Real-iPhone KPI desync (`2` → `1` above 3 clients), blank Chat thread whose header scrolled off-screen, empty `0 kcal / 0 ex` plan sent, `Clie...` crushed header, iOS carousel zoom-out leak, unrounded `18:29` booking times. |
 | **Mercian Wealth** (`mercianwealth.com`) | Bespoke Software & AI Engineering Studio | Zero-downgrade WebGL (DPR cap `1.35×/1.0×` + zero-burn tab/modal pause), on-demand ISR (`revalidate = 3600`), SSR `initialLeads` hydration (`0ms` load, immune to client fetch failures), parallel `Promise.allSettled` admin queries. | Never leave admin data pages as client-only mount fetches (`0` leads risk vs SSR `179`); always add `app/(admin)/loading.tsx` for instant route transition feedback. |
+
+---
+
+## P. Extended Taxonomy (IDs 153–168; Verified Across 55 UK Wealth & Property Audits, v4.0.0)
+
+- `153 TECH-TEL-LABEL-PREFIX`: Phone button `href` polluted with words/labels (`tel:Office:...`, `callto:`) or dead `#` anchor instead of valid E.164 digits, causing mobile tap-to-call to fail [L4]
+- `154 TECH-MAILTO-DEAD-HASH`: Visible contact email wrapped in `href="#"` or broken anchor instead of `mailto:`, failing to open the visitor's mail app [L4]
+- `155 UI-LIVE-DEMO-EMAIL-LEAK`: Live site exposing unedited template emails (`yourwebsitename.com`, `yourdomain.com`) or `+1 555` placeholder phone numbers [L4]
+- `156 UI-INVISIBLE-LOGO-CONTRAST`: White/light firm logo rendered onto a white/light header or sticky bar, making branding invisible [L4]
+- `157 UI-UNFINISHED-TEAM-TBC`: Live `/team` or `/about` page displaying unfinished `"TBC - Head of ..."` placeholders or broken asymmetric leadership card gaps [L3]
+- `158 UI-BRAND-NAME-MISMATCH`: Website domain/header displaying a different or legacy company name than the director's active trading firm and email domain [L4]
+- `159 INTAKE-BLANK-BOOKING-EMBED`: Embedded third-party booking/calendar widget (`Calendly`, `ActiveCRM`, iframe) rendering blank/empty or returning `HTTP 403` [L5]
+- `160 INTAKE-BROKEN-RECAPTCHA-WALL`: Contact/enquiry form blocked by broken CAPTCHA configuration or failing submission silently [L5]
+- `161 INTAKE-PDF-APPLICATION-WALL`: Site forces prospects to download/print/email static PDF application forms instead of an online 60-second mobile intake flow [L4]
+- `162 MOBILE-COOKIE-OVERLAY-TRAPS-CTA`: Cookie consent popup or floating banner covering primary hero buttons or phone links on `390px` mobile screens [L4]
+- `163 MOBILE-EMAIL-TEXT-OVERFLOW`: Long email address or contact card overflowing past the `390px` screen edge and triggering horizontal sideways scrolling [L3]
+- `164 TECH-BROKEN-STYLESHEET-RENDER`: Core CSS stylesheet returning `404` or failing to load, rendering broken/unstyled pages [L5]
+- `165 UI-GOOGLE-MAPS-BILLING-WATERMARK`: Contact map displaying `"For development purposes only"` / `"Do you own this website?"` billing error overlay [L4]
+- `166 UX-EMPTY-CONTACT-OR-ABOUT-PAGE`: Linked `/contacts.html` or `/about` page loading with empty body content or broken placeholder shells [L5]
+- `167 QUAL-MISCLASSIFIED-NON-UK-OR-NON-WEALTH`: Prospect CSV row is outside UK/Ireland (e.g. US `+1` / Texas / California agency) or non-commercial / non-Wealth (`.org.uk` church/charity, timber wholesaler, dental clinic) → **MANDATORY `Hold / disqualified_misclassified`** [HOLD]
+- `168 UX-HIDDEN-MOBILE-OPPORTUNITY`: CSV provides only an office landline while a direct UK mobile (`07...` / `+447...` / `wa.me/447...`) is published on the site → auto-extract into `whatsapp_direct_url` while preserving the office landline [OPS]
+
+---
+
+## Q. Mercian Wealth Zero-False-Positive & Human Outreach Copy Guardrails (v4.0.0)
+
+1. **Zero False-Positive Detection Rules**:
+   - **Mixed Content**: Flag ONLY real `http://` loaded assets (`<img>`, `<script>`, `<iframe>`, `<video>`, `<audio>`, `<link rel="stylesheet">`). Never flag `xmlns="http://..."` attributes or outgoing `<a>` links.
+   - **Missing Contact Form**: Always check BOTH root homepage AND `/contact` (even when CSV links to a deep subpage) AND check embedded form/booking widgets (`Calendly`, `Cal.com`, `Typeform`, `Jotform`, `HubSpot`, `ActiveCRM`, `Contact Form 7`, `WPForms`, `Gravity Forms`).
+   - **Visible Demo Branding Only**: Never flag hidden `<img alt="Canvas Logo">` attributes as visible demo branding. Only flag defects a business owner can visibly see or tap on their own phone in 2 seconds.
+   - **Auto-Hold Misclassification Gate**: Always verify UK/Ireland geography and Wealth/B2B relevance before assigning Grade `A`/`B`. Any US/non-UK firm, church/charity, or non-Wealth trade (timber/dental) MUST be marked `grade = 'Hold'` and `verification_status = 'disqualified_misclassified'` so Email Autopilot blocks it automatically.
+   - **Preserve Founder First Names**: Do NOT strip a director's first name when the company is named after them (e.g. `Amy Zhang` at `Amy Zhang Insurance`); only fall back to `"there"` when the entire contact name equals the company name or is generic (`Team`, `Admin`, `Info`).
+2. **Strict Human Outreach Copy Standard (Day 1–7 Email, WhatsApp & Cold Call)**:
+   - **Zero em dashes or en dashes (`—`, `–`)** anywhere in outreach copy.
+   - **Zero grammar glitches** (`"which it"`, double spaces, or awkward `Agents's` instead of `Agents'`).
+   - **Zero developer/marketer jargon** in client-facing outreach: never write `CTA`, `390px`, `HTTP 404`, `404`, `viewport`, `above the fold`, `tel:`, `mailto:`, or raw `https://` URLs in Day-1 messages. Describe every defect in plain English a managing director immediately understands.
+   - **Plain-text binary Yes/No ask**: Always end Day-1 outreach with a low-friction Yes/No offer to send the tailored 2-minute prototype link (`Want me to send the link over? Yes or no is totally fine.`), signed `Gurtej\nMercian Wealth`.
+
+---
+
+## R. Living Prospect Audit Ledger & Mandatory Continuous Self-Update Protocol
+
+- **Full 55-Prospect Intelligence Ledger**: [prospect-audit-ledger.md](./references/prospect-audit-ledger.md) (contains every audited UK Wealth & B2B prospect across Grades `A`, `B`, `C`, and `Hold`, with verified observable friction, prototype angle, direct WhatsApp discovery, and recurring defect frequency analysis).
+- **Mandatory Post-Audit Update Rule (Runs Every Time New Prospects Are Audited)**:
+  1. Whenever new prospects are audited via this skill, **append every newly audited prospect** (business name, domain, niche, grade, verified observable friction, prototype angle, direct WA flag — never personal emails or private phone numbers) into [prospect-audit-ledger.md](./references/prospect-audit-ledger.md) and update its header totals & date.
+  2. If any new defect type, false-positive edge case, or CSV misclassification signature is discovered during a live audit, **add it to `SKILL.md` (next Taxonomy ID)**, **bump the Skill Version & Changelog**, and **sync the new detector/guardrail into `lib/auditor/live-site-auditor.ts`** so both manual audits and automated cloud audits get smarter together after every single drop.
