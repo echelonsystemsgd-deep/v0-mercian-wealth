@@ -1,0 +1,29 @@
+name: Mercian Outreach Safe Email Drip
+
+on:
+  schedule:
+    # Runs every 5 minutes, Mon-Fri 08:00-12:55 UTC (UK morning business window)
+    - cron: '*/5 8-12 * * 1-5'
+  workflow_dispatch:
+
+concurrency:
+  group: mercian-outreach-drip
+  cancel-in-progress: false
+
+jobs:
+  drip:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger single-email safe drip tick
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: https://mercianwealth.com
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET GitHub secret not configured yet — skipping gracefully."
+            exit 0
+          fi
+          curl -sS -f -X POST "${SITE_URL}/api/cron/outreach-drip" \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            -H "Content-Type: application/json"
+          echo ""

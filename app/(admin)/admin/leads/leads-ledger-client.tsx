@@ -77,6 +77,7 @@ import { OutreachSprintRunner } from '@/components/admin/outreach-sprint-runner'
 import { CallingCockpit } from '@/components/admin/outreach/calling-cockpit'
 import { AntigravityPromptModal } from '@/components/admin/antigravity-prompt-modal'
 import { GoogleSheetSyncModal } from '@/components/admin/google-sheet-sync-modal'
+import { OutreachAutomationModal } from '@/components/admin/outreach-automation-modal'
 
 export type Lead = OutreachLead
 
@@ -253,6 +254,7 @@ export function LeadsLedgerClient({
 
   // Dedicated Google Sheets / CSV Sync Modal & Auto-Audit Batch Runner State
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
+  const [isAutopilotOpen, setIsAutopilotOpen] = useState(false)
   const [isBatchAuditing, setIsBatchAuditing] = useState(false)
   const [batchAuditProgress, setBatchAuditProgress] = useState<{ done: number; total: number } | null>(null)
   const [isTestingTelegram, setIsTestingTelegram] = useState(false)
@@ -442,6 +444,34 @@ export function LeadsLedgerClient({
         .update({ scraped_metadata: updatedMeta })
         .eq('id', leadId)
       if (error) throw error
+
+      // Lock manual follow-up receipt in Postgres so Email Autopilot NEVER resends this step
+      if (targetLead.email) {
+        const stepKey = stage === 1 ? 'day3' : stage === 2 ? 'day5' : 'day7'
+        const pack = getLeadOutreachPack(targetLead)
+        const subj =
+          stepKey === 'day3'
+            ? pack.emailSequence.day3_subject
+            : stepKey === 'day5'
+            ? pack.emailSequence.day5_subject
+            : pack.emailSequence.day7_subject
+        await supabase
+          .from('outreach_send_receipts')
+          .upsert(
+            {
+              lead_id: leadId,
+              recipient_email: targetLead.email.trim().toLowerCase(),
+              cycle: Number(updatedMeta.cadence_cycle || 1),
+              step_key: stepKey,
+              status: 'sent',
+              subject: subj,
+              claimed_at: nowIso,
+              sent_at: nowIso,
+            },
+            { onConflict: 'lead_id,cycle,step_key', ignoreDuplicates: true }
+          )
+          .then(() => {})
+      }
 
       fetch('/api/admin/telegram/notify', {
         method: 'POST',
@@ -645,6 +675,27 @@ export function LeadsLedgerClient({
         .update(updatePayload)
         .eq('id', id)
       if (error) throw error
+
+      // Lock manual Day-1 receipt in Postgres so Email Autopilot NEVER resends Day 1
+      if (status === 'Contacted' && targetLead?.email) {
+        const pack = getLeadOutreachPack(targetLead)
+        await supabase
+          .from('outreach_send_receipts')
+          .upsert(
+            {
+              lead_id: id,
+              recipient_email: targetLead.email.trim().toLowerCase(),
+              cycle: Number(nextMeta.cadence_cycle || 1),
+              step_key: 'day1',
+              status: 'sent',
+              subject: pack.emailSequence.day1_subject,
+              claimed_at: nextMeta.contacted_at || nowIso,
+              sent_at: nextMeta.contacted_at || nowIso,
+            },
+            { onConflict: 'lead_id,cycle,step_key', ignoreDuplicates: true }
+          )
+          .then(() => {})
+      }
 
       // 2-way sync with strategy_sessions so /admin Booked Calls & /admin/bookings auto-reflect immediately
       if (status === 'Call Booked' && targetLead) {
@@ -1394,6 +1445,14 @@ export function LeadsLedgerClient({
           >
             <UploadCloud size={14} className="text-emerald-400" />
             <span>Import CSV</span>
+          </button>
+          <button
+            onClick={() => setIsAutopilotOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-purple-500/15 border border-purple-500/35 text-purple-200 hover:text-white hover:bg-purple-500/25 transition-all cursor-pointer"
+            title="Open Email Autopilot Control Center, Dry-Run Preview & Anti-Duplicate Guard"
+          >
+            <ShieldCheck size={14} className="text-purple-300" />
+            <span>Email Autopilot</span>
           </button>
           <button
             onClick={handleTestTelegram}
@@ -3469,6 +3528,13 @@ export function LeadsLedgerClient({
           triggerToast('CSV prospects synced cleanly!')
         }}
         currentCount={leads.length}
+      />
+
+      {/* ── EMAIL AUTOPILOT & ANTI-DUPLICATE GUARD MODAL ── */}
+      <OutreachAutomationModal
+        isOpen={isAutopilotOpen}
+        onClose={() => setIsAutopilotOpen(false)}
+        onLeadsUpdated={() => fetchLeads()}
       />
     </div>
   )
