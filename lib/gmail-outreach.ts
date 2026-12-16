@@ -24,6 +24,14 @@ export function isGmailOutreachConfigured(): GmailConfigStatus {
   }
 }
 
+const AUTO_REPLY_SUBJECT_RE =
+  /^(autoresponse|auto-?reply|automatic reply|out of office|ooo|autoreply|delivery status|undeliverable|read:|not read:)\b/i
+
+function isAutoReplySubject(subject?: string | null): boolean {
+  if (!subject) return false
+  return AUTO_REPLY_SUBJECT_RE.test(subject.trim())
+}
+
 function createSmtpTransport(user: string, pass: string) {
   return nodemailer.createTransport({
     host: 'smtp.gmail.com',
@@ -171,10 +179,11 @@ export async function inspectGmailMailboxForRecipient(
       }
       const replyUids = await client.search(searchCriteria, { uid: true })
       if (Array.isArray(replyUids) && replyUids.length > 0) {
-        empty.hasReply = true
-        const latestReplyUid = replyUids[replyUids.length - 1]
-        for await (const msg of client.fetch([latestReplyUid], { envelope: true }, { uid: true })) {
-          empty.replySubject = msg.envelope?.subject || null
+        for await (const msg of client.fetch(replyUids, { envelope: true }, { uid: true })) {
+          const subj = msg.envelope?.subject || null
+          if (isAutoReplySubject(subj)) continue
+          empty.hasReply = true
+          empty.replySubject = subj
           empty.replyDate = msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null
         }
       }
@@ -242,22 +251,27 @@ export async function scanInboxForReplies(
 
         const uids = await client.search(criteria, { uid: true })
         if (Array.isArray(uids) && uids.length > 0) {
-          const latestUid = uids[uids.length - 1]
-          let subject: string | null = null
-          let date: string | null = null
-          for await (const msg of client.fetch([latestUid], { envelope: true }, { uid: true })) {
-            subject = msg.envelope?.subject || null
-            date = msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null
+          let humanSubject: string | null = null
+          let humanDate: string | null = null
+          let foundHuman = false
+          for await (const msg of client.fetch(uids, { envelope: true }, { uid: true })) {
+            const subj = msg.envelope?.subject || null
+            if (isAutoReplySubject(subj)) continue
+            foundHuman = true
+            humanSubject = subj
+            humanDate = msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null
           }
-          replies.push({
-            leadId: item.leadId,
-            email: cleanEmail,
-            businessName: item.businessName,
-            contactName: item.contactName,
-            subject,
-            date,
-          })
-          continue
+          if (foundHuman) {
+            replies.push({
+              leadId: item.leadId,
+              email: cleanEmail,
+              businessName: item.businessName,
+              contactName: item.contactName,
+              subject: humanSubject,
+              date: humanDate,
+            })
+            continue
+          }
         }
 
         const bounceCriteria: Record<string, any> = { from: 'mailer-daemon', body: cleanEmail }
