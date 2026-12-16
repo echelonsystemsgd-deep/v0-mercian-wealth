@@ -255,6 +255,33 @@ export function LeadsLedgerClient({
   // Dedicated Google Sheets / CSV Sync Modal & Auto-Audit Batch Runner State
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
   const [isAutopilotOpen, setIsAutopilotOpen] = useState(false)
+  const [autopilotEnabled, setAutopilotEnabled] = useState<boolean | null>(null)
+  const [autopilotTodayDay1, setAutopilotTodayDay1] = useState<{ sent: number; cap: number }>({ sent: 0, cap: 10 })
+
+  useEffect(() => {
+    if (searchParams.get('autopilot') === '1') {
+      setIsAutopilotOpen(true)
+    }
+  }, [searchParams])
+
+  useEffect(() => {
+    const loadAutopilotBadge = async () => {
+      try {
+        const res = await fetch('/api/admin/outreach/automation', { cache: 'no-store', credentials: 'same-origin' })
+        if (!res.ok) return
+        const json = await res.json().catch(() => null)
+        if (!json?.settings) return
+        setAutopilotEnabled(Boolean(json.settings.is_enabled))
+        setAutopilotTodayDay1({
+          sent: Number(json.todayDay1Sent || 0),
+          cap: Number(json.settings.daily_day1_cap || 10),
+        })
+      } catch {}
+    }
+    loadAutopilotBadge()
+    window.addEventListener('mercian-autopilot-changed', loadAutopilotBadge)
+    return () => window.removeEventListener('mercian-autopilot-changed', loadAutopilotBadge)
+  }, [])
   const [liveDripState, setLiveDripState] = useState<{ running: boolean; sent: number; countdown: number; stop: () => void }>({
     running: false,
     sent: 0,
@@ -1456,15 +1483,28 @@ export function LeadsLedgerClient({
             onClick={() => setIsAutopilotOpen(true)}
             className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl border transition-all cursor-pointer ${
               liveDripState.running
-                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200 animate-pulse'
+                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100 animate-pulse'
+                : autopilotEnabled
+                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 hover:text-white hover:bg-emerald-500/25'
                 : 'bg-purple-500/15 border-purple-500/35 text-purple-200 hover:text-white hover:bg-purple-500/25'
             }`}
             title="Open Email Autopilot Control Center, Dry-Run Preview & Anti-Duplicate Guard"
           >
-            <ShieldCheck size={14} className={liveDripState.running ? 'text-emerald-300' : 'text-purple-300'} />
+            {liveDripState.running || autopilotEnabled ? (
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+              </span>
+            ) : (
+              <ShieldCheck size={14} className="text-purple-300" />
+            )}
             <span>
               {liveDripState.running
                 ? `Drip Live (${liveDripState.sent} sent${liveDripState.countdown > 0 ? ` · ${Math.floor(liveDripState.countdown / 60)}m ${liveDripState.countdown % 60}s` : ''})`
+                : autopilotEnabled
+                ? `Autopilot ON (${autopilotTodayDay1.sent}/${autopilotTodayDay1.cap})`
+                : autopilotEnabled === false
+                ? 'Autopilot Paused'
                 : 'Email Autopilot'}
             </span>
           </button>

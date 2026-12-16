@@ -9,6 +9,7 @@ import { AdminCommandPalette } from '@/components/admin/command-palette'
 import { InspectorProvider } from '@/hooks/use-inspector'
 import { InspectorPanel } from '@/components/dashboard/inspector-panel'
 import { InspectorToggle } from '@/components/dashboard/inspector-toggle'
+import { AutopilotStatusPill } from '@/components/admin/autopilot-status-pill'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard',
@@ -77,6 +78,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <AdminCommandPalette />
             <div className="flex-1 min-w-0" />
             <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+              <AutopilotStatusPill />
+              <div className="h-5 w-px bg-white/10 hidden sm:block" />
               <InspectorToggle />
               <div className="h-5 w-px bg-white/10" />
               <NotificationCenter />

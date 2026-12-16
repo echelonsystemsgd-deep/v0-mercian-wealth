@@ -138,6 +138,7 @@ export function OutreachAutomationModal({
       if (!res.ok) throw new Error(json.error || 'Failed to toggle switch')
       setData(json)
       syncFormFromPreview(json)
+      window.dispatchEvent(new CustomEvent('mercian-autopilot-changed'))
       setBanner({
         type: nextEnabled ? 'success' : 'info',
         message: nextEnabled
@@ -175,6 +176,7 @@ export function OutreachAutomationModal({
       if (!res.ok) throw new Error(json.error || 'Save failed')
       setData(json)
       syncFormFromPreview(json)
+      window.dispatchEvent(new CustomEvent('mercian-autopilot-changed'))
       setBanner({ type: 'success', message: 'Autopilot caps, UK window & spacing saved.' })
     } catch (err: any) {
       setBanner({ type: 'error', message: err?.message || 'Save failed.' })
@@ -259,6 +261,7 @@ export function OutreachAutomationModal({
       setBanner({ type: json.action === 'sent' ? 'success' : 'info', message: msg })
       if (json.action === 'sent' || json.action === 'skipped_duplicate' || json.action === 'skipped_replied') {
         onLeadsUpdated()
+        window.dispatchEvent(new CustomEvent('mercian-autopilot-changed'))
       }
       const stopDrip = json.action === 'queue_empty' || json.action === 'unconfigured'
       return { sent: json.action === 'sent', stopDrip, message: msg }
