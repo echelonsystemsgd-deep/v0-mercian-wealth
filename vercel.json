@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/cadence-digest",
+      "schedule": "0 8 * * *"
+    }
+  ]
+}

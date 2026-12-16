@@ -2712,6 +2712,11 @@ export function LeadsLedgerClient({
                                       {activeCh === 'email' && pack.email && (
                                         <a
                                           href={buildMailtoHref(pack.email, step.subject, step.body)}
+                                          onClick={() => {
+                                            if (step.markStage && !step.sentAt) {
+                                              handleMarkFollowUpSent(lead.id, step.markStage)
+                                            }
+                                          }}
                                           className="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-semibold flex items-center gap-1"
                                         >
                                           <Mail size={10} /> Open
@@ -2722,6 +2727,11 @@ export function LeadsLedgerClient({
                                           href={`https://wa.me/${phoneInfo.cleanDigits}?text=${encodeURIComponent(step.body)}`}
                                           target="_blank"
                                           rel="noreferrer"
+                                          onClick={() => {
+                                            if (step.markStage && !step.sentAt) {
+                                              handleMarkFollowUpSent(lead.id, step.markStage)
+                                            }
+                                          }}
                                           className="px-2 py-0.5 rounded bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-semibold flex items-center gap-1"
                                         >
                                           <MessageSquare size={10} /> Open WA
