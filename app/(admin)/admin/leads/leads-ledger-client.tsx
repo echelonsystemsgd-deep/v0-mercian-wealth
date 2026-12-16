@@ -58,6 +58,13 @@ import {
   buildMailtoHref,
 } from '@/lib/outreach-sequences'
 import {
+  getLeadFollowUpCadence,
+  buildRestartLoopMetadata,
+  MAX_WEEK2_COLD_CALLS,
+  type FollowUpCadenceState,
+  type FollowUpSubFilter,
+} from '@/lib/outreach-cadence'
+import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
@@ -141,99 +148,7 @@ export function getLeadFollowUps(lead: Lead) {
   }
 }
 
-export interface FollowUpCadenceState {
-  stage: 'cooling_down' | 'due_fu1' | 'waiting_fu2' | 'due_fu2' | 'completed'
-  hoursSinceContact: number
-  hoursUntilFu1: number
-  badgeText: string
-  badgeColor: string
-  isDueNow: boolean
-  activeStep: 1 | 2 | null
-}
-
-export function getLeadFollowUpCadence(lead: Lead): FollowUpCadenceState {
-  if (lead.status !== 'Contacted') {
-    return {
-      stage: 'cooling_down',
-      hoursSinceContact: 0,
-      hoursUntilFu1: 0,
-      badgeText: '',
-      badgeColor: '',
-      isDueNow: false,
-      activeStep: null,
-    }
-  }
-
-  const meta = (lead.scraped_metadata || {}) as Record<string, any>
-  const contactDateStr = meta.contacted_at || (lead as any).updated_at || lead.created_at
-  const contactTime = new Date(contactDateStr).getTime()
-  const now = Date.now()
-  const hoursSinceContact = Math.max(0, Math.round((now - contactTime) / (1000 * 60 * 60)))
-
-  const fu1SentAt = meta.follow_up_1_sent_at
-  const fu2SentAt = meta.follow_up_final_sent_at || meta.follow_up_2_sent_at
-
-  if (fu2SentAt) {
-    return {
-      stage: 'completed',
-      hoursSinceContact,
-      hoursUntilFu1: 0,
-      badgeText: 'Cadence Closed',
-      badgeColor: 'bg-zinc-800 text-zinc-400 border-zinc-700',
-      isDueNow: false,
-      activeStep: null,
-    }
-  }
-
-  if (fu1SentAt) {
-    const fu1Time = new Date(fu1SentAt).getTime()
-    const hoursSinceFu1 = Math.max(0, Math.round((now - fu1Time) / (1000 * 60 * 60)))
-    if (hoursSinceFu1 >= 72 || hoursSinceContact >= 120) {
-      return {
-        stage: 'due_fu2',
-        hoursSinceContact,
-        hoursUntilFu1: 0,
-        badgeText: 'Due Final Close (Day 5+)',
-        badgeColor: 'bg-rose-500/15 text-rose-400 border-rose-500/30',
-        isDueNow: true,
-        activeStep: 2,
-      }
-    }
-    const hoursLeft = Math.max(1, 72 - hoursSinceFu1)
-    return {
-      stage: 'waiting_fu2',
-      hoursSinceContact,
-      hoursUntilFu1: 0,
-      badgeText: `FU1 Sent • Final in ${hoursLeft}h`,
-      badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-      isDueNow: false,
-      activeStep: null,
-    }
-  }
-
-  if (hoursSinceContact >= 48) {
-    return {
-      stage: 'due_fu1',
-      hoursSinceContact,
-      hoursUntilFu1: 0,
-      badgeText: `Due Follow-Up 1 (${hoursSinceContact}h ago)`,
-      badgeColor: 'bg-amber-400/20 text-amber-300 border-amber-400/40',
-      isDueNow: true,
-      activeStep: 1,
-    }
-  }
-
-  const hoursUntilFu1 = Math.max(1, 48 - hoursSinceContact)
-  return {
-    stage: 'cooling_down',
-    hoursSinceContact,
-    hoursUntilFu1,
-    badgeText: `Cooling Down (${hoursUntilFu1}h to FU1)`,
-    badgeColor: 'bg-white/5 text-zinc-400 border-white/10',
-    isDueNow: false,
-    activeStep: null,
-  }
-}
+export { getLeadFollowUpCadence, type FollowUpCadenceState }
 
 type ActionQueue = 'todays_queue' | 'ready_to_whatsapp' | 'due_followup' | 'active_pipeline' | 'needs_review' | 'all'
 
@@ -287,8 +202,25 @@ export function LeadsLedgerClient({
   // Master Stream & Direct 1-Click Quick Filter
   const [masterStream, setMasterStream] = useState<'all' | 'inbound' | 'strike_list' | 'follow_up' | 'scraper_inbox'>('all')
   const [quickFilter, setQuickFilter] = useState<'all' | 'inbound' | 'new' | 'follow_up' | 'contacted' | 'pipeline' | 'landlines' | 'needs_review'>('all')
-  // Dedicated Follow-Up Cadence Sub-Filter: 'all' | 'due_fu1' | 'due_fu2' | 'cooling_down'
-  const [followUpSubFilter, setFollowUpSubFilter] = useState<'all' | 'due_fu1' | 'due_fu2' | 'cooling_down'>('all')
+  // Dedicated 2-Week Loop Cadence Sub-Filter
+  const [followUpSubFilter, setFollowUpSubFilter] = useState<FollowUpSubFilter>('all')
+
+  // Live auto-refresh clock: re-evaluates 44h cadence timers every 60s + on window focus/visibility
+  const [nowTick, setNowTick] = useState<number>(() => Date.now())
+  useEffect(() => {
+    const tick = () => setNowTick(Date.now())
+    const interval = setInterval(tick, 60_000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') tick()
+    }
+    window.addEventListener('focus', tick)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('focus', tick)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 
   // Sub-Category / Niche filter
   const [tradeFilter, setTradeFilter] = useState<string>('All')
@@ -472,35 +404,151 @@ export function LeadsLedgerClient({
     }
   }
 
-  const handleMarkFollowUpSent = async (leadId: string, stage: 1 | 2) => {
+  const handleMarkFollowUpSent = async (leadId: string, stage: 1 | 2 | 3) => {
     const nowIso = new Date().toISOString()
     const targetLead = leads.find((l) => l.id === leadId)
     if (!targetLead) return
 
     const currentMeta = (targetLead.scraped_metadata || {}) as Record<string, any>
+    const stagePatch =
+      stage === 1
+        ? { follow_up_1_sent_at: nowIso }
+        : stage === 2
+        ? { follow_up_2_sent_at: nowIso }
+        : { follow_up_3_sent_at: nowIso, follow_up_final_sent_at: nowIso }
+
     const updatedMeta = {
       ...currentMeta,
-      ...(stage === 1 ? { follow_up_1_sent_at: nowIso } : { follow_up_final_sent_at: nowIso, follow_up_2_sent_at: nowIso }),
+      contacted_at: currentMeta.contacted_at || nowIso,
+      cadence_cycle: Number(currentMeta.cadence_cycle || 1),
+      ...stagePatch,
     }
 
-    // Optimistic local state update
     setLeads((prev) =>
       prev.map((l) => (l.id === leadId ? ({ ...l, scraped_metadata: updatedMeta as any } as OutreachLead) : l))
     )
 
-    triggerToast(
+    const label =
       stage === 1
-        ? '✓ Follow-Up 1 marked sent. Cadence moved to Day 5 countdown.'
-        : '✓ Final Takeaway marked sent. Postcode territory released.'
-    )
+        ? 'Day 3 Follow-Up sent — Day 5 unlocks automatically in 44h.'
+        : stage === 2
+        ? 'Day 5 Follow-Up sent — Day 7 Final unlocks automatically in 44h.'
+        : 'Day 7 Final sent — Week 2 Cold Calling unlocks automatically in 44h.'
+    triggerToast(`✓ ${label}`)
 
-    // Background DB persistence
     try {
       const { error } = await supabase
         .from('leads')
         .update({ scraped_metadata: updatedMeta })
         .eq('id', leadId)
       if (error) throw error
+
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'lead_status',
+          status: stage === 1 ? 'Day 3 Follow-Up Sent' : stage === 2 ? 'Day 5 Follow-Up Sent' : 'Day 7 Final Sent (Entering Week 2 Cold Calls)',
+          business_name: targetLead.business_name || targetLead.name,
+          contact_name: targetLead.name,
+          email: targetLead.email,
+          phone: targetLead.phone,
+        }),
+      }).catch(() => {})
+    } catch (err: any) {
+      triggerToast(`Update failed: ${err.message}`)
+      fetchLeads()
+    }
+  }
+
+  const handleLogColdCallAttempt = async (leadId: string, outcome = 'No Answer / Voicemail') => {
+    const nowIso = new Date().toISOString()
+    const targetLead = leads.find((l) => l.id === leadId)
+    if (!targetLead) return
+
+    const currentMeta = (targetLead.scraped_metadata || {}) as Record<string, any>
+    const nextAttempts = Math.max(0, Number(currentMeta.cold_call_attempts || 0)) + 1
+    const updatedMeta = {
+      ...currentMeta,
+      contacted_at: currentMeta.contacted_at || nowIso,
+      follow_up_3_sent_at: currentMeta.follow_up_3_sent_at || currentMeta.follow_up_final_sent_at || nowIso,
+      cold_call_attempts: nextAttempts,
+      last_cold_call_at: nowIso,
+      last_cold_call_outcome: outcome,
+    }
+
+    setLeads((prev) =>
+      prev.map((l) => (l.id === leadId ? ({ ...l, scraped_metadata: updatedMeta as any } as OutreachLead) : l))
+    )
+
+    triggerToast(
+      nextAttempts >= MAX_WEEK2_COLD_CALLS
+        ? `✓ Week 2 Call #${nextAttempts}/${MAX_WEEK2_COLD_CALLS} logged — lead enters 14-day rest before Cycle ${Number(currentMeta.cadence_cycle || 1) + 1} loop.`
+        : `✓ Week 2 Call #${nextAttempts}/${MAX_WEEK2_COLD_CALLS} logged — Call #${nextAttempts + 1} unlocks automatically in 44h.`
+    )
+
+    try {
+      const { error } = await supabase
+        .from('leads')
+        .update({ scraped_metadata: updatedMeta })
+        .eq('id', leadId)
+      if (error) throw error
+
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'lead_status',
+          status: `Week 2 Cold Call #${nextAttempts}/${MAX_WEEK2_COLD_CALLS}`,
+          business_name: targetLead.business_name || targetLead.name,
+          contact_name: targetLead.name,
+          email: targetLead.email,
+          phone: targetLead.phone,
+          notes: outcome,
+        }),
+      }).catch(() => {})
+    } catch (err: any) {
+      triggerToast(`Update failed: ${err.message}`)
+      fetchLeads()
+    }
+  }
+
+  const handleRestartCadenceLoop = async (leadId: string) => {
+    const nowIso = new Date().toISOString()
+    const targetLead = leads.find((l) => l.id === leadId)
+    if (!targetLead) return
+
+    const currentMeta = (targetLead.scraped_metadata || {}) as Record<string, any>
+    const updatedMeta = buildRestartLoopMetadata(currentMeta, nowIso)
+
+    setLeads((prev) =>
+      prev.map((l) => (l.id === leadId ? ({ ...l, status: 'Contacted', scraped_metadata: updatedMeta as any } as OutreachLead) : l))
+    )
+
+    triggerToast(`✓ Restarted Loop -> Cycle ${updatedMeta.cadence_cycle} (Day 3 unlocks automatically in 44h).`)
+
+    try {
+      const { error } = await supabase
+        .from('leads')
+        .update({ status: 'Contacted', scraped_metadata: updatedMeta })
+        .eq('id', leadId)
+      if (error) throw error
+
+      fetch('/api/admin/telegram/notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({
+          action: 'lead_status',
+          status: `Loop Restarted (Cycle ${updatedMeta.cadence_cycle})`,
+          business_name: targetLead.business_name || targetLead.name,
+          contact_name: targetLead.name,
+          email: targetLead.email,
+          phone: targetLead.phone,
+        }),
+      }).catch(() => {})
     } catch (err: any) {
       triggerToast(`Update failed: ${err.message}`)
       fetchLeads()
@@ -535,13 +583,33 @@ export function LeadsLedgerClient({
     setIsOutreachOpen(true)
   }
 
-  // OPTIMISTIC Status Update (0ms UI latency) with In-Session Retention option
+  // OPTIMISTIC Status Update (0ms UI latency) with immutable contacted_at timestamping
   const handleUpdateLeadStatus = async (id: string, status: string, retainInCurrentView = false) => {
     const targetLead = leads.find(l => l.id === id)
+    const nowIso = new Date().toISOString()
+    const currentMeta = ((targetLead?.scraped_metadata || {}) as Record<string, any>)
+    const shouldStampContacted = status === 'Contacted' && !currentMeta.contacted_at
+    const nextMeta = shouldStampContacted
+      ? {
+          ...currentMeta,
+          contacted_at: nowIso,
+          cadence_cycle: Number(currentMeta.cadence_cycle || 1),
+          cold_call_attempts: Number(currentMeta.cold_call_attempts || 0),
+        }
+      : currentMeta
+
     // 1. Instant local update
-    setLeads(prev => prev.map(l => l.id === id ? { ...l, status } : l))
+    setLeads(prev =>
+      prev.map(l =>
+        l.id === id
+          ? ({ ...l, status, ...(shouldStampContacted ? { scraped_metadata: nextMeta as any } : {}) } as OutreachLead)
+          : l
+      )
+    )
     if (outreachLead?.id === id) {
-      setOutreachLead(prev => prev ? { ...prev, status } : null)
+      setOutreachLead(prev =>
+        prev ? ({ ...prev, status, ...(shouldStampContacted ? { scraped_metadata: nextMeta as any } : {}) } as Lead) : null
+      )
     }
 
     // If retaining in session (e.g. after outreach launch), record ID so lead doesn't vanish
@@ -560,16 +628,21 @@ export function LeadsLedgerClient({
     } else if (status === 'Lost') {
       triggerToast('🔴 Lead marked as Lost.')
     } else if (status === 'Contacted') {
-      triggerToast('🟡 Marked as Contacted. Lead kept visible so you can assess their site.')
+      triggerToast('🟡 Marked Contacted & time-marked! Day 3 follow-up auto-unlocks in 44h.')
     } else {
       triggerToast(`Status updated to ${status}.`)
     }
 
     // 3. Background DB persistence
     try {
+      const updatePayload: Record<string, any> = { status }
+      if (shouldStampContacted) {
+        updatePayload.scraped_metadata = nextMeta
+        updatePayload.outreach_stage = 'contacted'
+      }
       const { error } = await supabase
         .from('leads')
-        .update({ status })
+        .update(updatePayload)
         .eq('id', id)
       if (error) throw error
 
@@ -883,14 +956,17 @@ export function LeadsLedgerClient({
     let activePipeline = 0
     let needsReview = 0
     let dueFollowUpNow = 0
-    let dueFu1 = 0
-    let dueFu2 = 0
+    let dueDay3 = 0
+    let dueDay5 = 0
+    let dueDay7 = 0
+    let dueColdCall = 0
+    let dueReloop = 0
     let coolingDown = 0
 
     leads.forEach((l) => {
       const phoneInfo = classifyPhoneNumber(l.phone)
       const pathway = getLeadPathway(l)
-      const cadence = getLeadFollowUpCadence(l)
+      const cadence = getLeadFollowUpCadence(l, nowTick)
 
       if (isInboundLead(l)) {
         inbound++
@@ -902,9 +978,12 @@ export function LeadsLedgerClient({
       if (l.status === 'Contacted') {
         contacted++
         if (cadence.isDueNow) dueFollowUpNow++
-        if (cadence.stage === 'due_fu1') dueFu1++
-        if (cadence.stage === 'due_fu2') dueFu2++
-        if (cadence.stage === 'cooling_down') coolingDown++
+        if (cadence.stage === 'due_day3') dueDay3++
+        if (cadence.stage === 'due_day5') dueDay5++
+        if (cadence.stage === 'due_day7') dueDay7++
+        if (cadence.stage === 'due_cold_call') dueColdCall++
+        if (cadence.stage === 'due_reloop') dueReloop++
+        if (cadence.isCooling) coolingDown++
       }
       if (phoneInfo.type === 'uk_landline') {
         landlines++
@@ -933,11 +1012,14 @@ export function LeadsLedgerClient({
       activePipeline,
       needsReview,
       dueFollowUpNow,
-      dueFu1,
-      dueFu2,
+      dueDay3,
+      dueDay5,
+      dueDay7,
+      dueColdCall,
+      dueReloop,
       coolingDown,
     }
-  }, [leads])
+  }, [leads, nowTick])
 
   // Filtered Leads by Search, Service, Source, Action Queue, Quick Filter, Sub-category, and Directional Sorting
   const displayedLeads = useMemo(() => {
@@ -984,20 +1066,31 @@ export function LeadsLedgerClient({
       } else if (quickFilter === 'follow_up') {
         list = list.filter((l) => {
           if (l.status !== 'Contacted') return false
-          const cadence = getLeadFollowUpCadence(l)
-          if (followUpSubFilter === 'due_fu1') return cadence.stage === 'due_fu1'
-          if (followUpSubFilter === 'due_fu2') return cadence.stage === 'due_fu2'
-          if (followUpSubFilter === 'cooling_down') return cadence.stage === 'cooling_down'
+          const cadence = getLeadFollowUpCadence(l, nowTick)
+          if (followUpSubFilter === 'due_day3') return cadence.stage === 'due_day3'
+          if (followUpSubFilter === 'due_day5') return cadence.stage === 'due_day5'
+          if (followUpSubFilter === 'due_day7') return cadence.stage === 'due_day7'
+          if (followUpSubFilter === 'due_cold_call') return cadence.stage === 'due_cold_call' || cadence.stage === 'due_reloop'
+          if (followUpSubFilter === 'cooling_down') return cadence.isCooling
           return cadence.isDueNow
         })
       } else if (quickFilter === 'contacted') {
         list = list.filter((l) => l.status === 'Contacted')
-        if (followUpSubFilter === 'due_fu1') {
-          list = list.filter((l) => getLeadFollowUpCadence(l).stage === 'due_fu1')
-        } else if (followUpSubFilter === 'due_fu2') {
-          list = list.filter((l) => getLeadFollowUpCadence(l).stage === 'due_fu2')
+        if (followUpSubFilter === 'due_now') {
+          list = list.filter((l) => getLeadFollowUpCadence(l, nowTick).isDueNow)
+        } else if (followUpSubFilter === 'due_day3') {
+          list = list.filter((l) => getLeadFollowUpCadence(l, nowTick).stage === 'due_day3')
+        } else if (followUpSubFilter === 'due_day5') {
+          list = list.filter((l) => getLeadFollowUpCadence(l, nowTick).stage === 'due_day5')
+        } else if (followUpSubFilter === 'due_day7') {
+          list = list.filter((l) => getLeadFollowUpCadence(l, nowTick).stage === 'due_day7')
+        } else if (followUpSubFilter === 'due_cold_call') {
+          list = list.filter((l) => {
+            const st = getLeadFollowUpCadence(l, nowTick).stage
+            return st === 'due_cold_call' || st === 'due_reloop'
+          })
         } else if (followUpSubFilter === 'cooling_down') {
-          list = list.filter((l) => getLeadFollowUpCadence(l).stage === 'cooling_down')
+          list = list.filter((l) => getLeadFollowUpCadence(l, nowTick).isCooling)
         }
       } else if (quickFilter === 'pipeline') {
         list = list.filter((l) => ['Call Booked', 'Proposal Sent', 'Won'].includes(l.status))
@@ -1032,10 +1125,12 @@ export function LeadsLedgerClient({
         } else if (queueFilter === 'due_followup') {
           list = list.filter((l) => {
             if (l.status !== 'Contacted') return false
-            const cadence = getLeadFollowUpCadence(l)
-            if (followUpSubFilter === 'due_fu1') return cadence.stage === 'due_fu1'
-            if (followUpSubFilter === 'due_fu2') return cadence.stage === 'due_fu2'
-            if (followUpSubFilter === 'cooling_down') return cadence.stage === 'cooling_down'
+            const cadence = getLeadFollowUpCadence(l, nowTick)
+            if (followUpSubFilter === 'due_day3') return cadence.stage === 'due_day3'
+            if (followUpSubFilter === 'due_day5') return cadence.stage === 'due_day5'
+            if (followUpSubFilter === 'due_day7') return cadence.stage === 'due_day7'
+            if (followUpSubFilter === 'due_cold_call') return cadence.stage === 'due_cold_call' || cadence.stage === 'due_reloop'
+            if (followUpSubFilter === 'cooling_down') return cadence.isCooling
             return cadence.isDueNow
           })
         } else if (queueFilter === 'active_pipeline') {
@@ -1090,7 +1185,7 @@ export function LeadsLedgerClient({
     })
 
     return list
-  }, [leads, search, serviceFilter, sourceFilter, statusFilter, queueFilter, quickFilter, followUpSubFilter, tradeFilter, sortBy, sortDirection, activeTab, contactedInSessionIds])
+  }, [leads, search, serviceFilter, sourceFilter, statusFilter, queueFilter, quickFilter, followUpSubFilter, tradeFilter, sortBy, sortDirection, activeTab, contactedInSessionIds, nowTick])
 
   const toggleStatus = (s: string) => {
     setStatusFilter((prev) => {
@@ -1122,13 +1217,32 @@ export function LeadsLedgerClient({
   const handleBulkStatusUpdate = async (status: string) => {
     if (selectedIds.length === 0) return
     setLoading(true)
+    const nowIso = new Date().toISOString()
     try {
-      const { error } = await supabase
-        .from('leads')
-        .update({ status })
-        .in('id', selectedIds)
-
-      if (error) throw error
+      if (status === 'Contacted') {
+        const targets = leads.filter((l) => selectedIds.includes(l.id))
+        for (const t of targets) {
+          const currentMeta = (t.scraped_metadata || {}) as Record<string, any>
+          const nextMeta = currentMeta.contacted_at
+            ? currentMeta
+            : {
+                ...currentMeta,
+                contacted_at: nowIso,
+                cadence_cycle: Number(currentMeta.cadence_cycle || 1),
+                cold_call_attempts: Number(currentMeta.cold_call_attempts || 0),
+              }
+          await supabase
+            .from('leads')
+            .update({ status: 'Contacted', outreach_stage: 'contacted', scraped_metadata: nextMeta })
+            .eq('id', t.id)
+        }
+      } else {
+        const { error } = await supabase
+          .from('leads')
+          .update({ status })
+          .in('id', selectedIds)
+        if (error) throw error
+      }
       triggerToast(`Updated status to ${status} for ${selectedIds.length} leads.`)
       setSelectedIds([])
       fetchLeads()
@@ -1138,7 +1252,7 @@ export function LeadsLedgerClient({
     }
   }
 
-  const handleBulkMarkFollowUp = async (stage: 1 | 2) => {
+  const handleBulkMarkFollowUp = async (stage: 1 | 2 | 3) => {
     if (selectedIds.length === 0) return
     setLoading(true)
     const nowIso = new Date().toISOString()
@@ -1146,13 +1260,22 @@ export function LeadsLedgerClient({
       const targets = leads.filter((l) => selectedIds.includes(l.id))
       for (const t of targets) {
         const currentMeta = (t.scraped_metadata || {}) as Record<string, any>
+        const stagePatch =
+          stage === 1
+            ? { follow_up_1_sent_at: nowIso }
+            : stage === 2
+            ? { follow_up_2_sent_at: nowIso }
+            : { follow_up_3_sent_at: nowIso, follow_up_final_sent_at: nowIso }
         const updatedMeta = {
           ...currentMeta,
-          ...(stage === 1 ? { follow_up_1_sent_at: nowIso } : { follow_up_final_sent_at: nowIso, follow_up_2_sent_at: nowIso }),
+          contacted_at: currentMeta.contacted_at || nowIso,
+          cadence_cycle: Number(currentMeta.cadence_cycle || 1),
+          ...stagePatch,
         }
         await supabase.from('leads').update({ scraped_metadata: updatedMeta }).eq('id', t.id)
       }
-      triggerToast(`✓ Marked Follow-Up ${stage} sent for ${selectedIds.length} practices!`)
+      const dayLabel = stage === 1 ? 'Day 3' : stage === 2 ? 'Day 5' : 'Day 7'
+      triggerToast(`✓ Marked ${dayLabel} Follow-Up sent for ${selectedIds.length} leads!`)
       setSelectedIds([])
       fetchLeads()
     } catch (err: any) {
@@ -1481,7 +1604,7 @@ export function LeadsLedgerClient({
       </section>
 
       {/* ───────────────────────────────────────────────────────────────────────── */}
-      {/* EXECUTIVE FOLLOW-UP CADENCE RADAR (Prominently visible on top)             */}
+      {/* EXECUTIVE 2-WEEK CLOSED-LOOP CADENCE HUB (Auto-refreshes live every 60s)   */}
       {/* ───────────────────────────────────────────────────────────────────────── */}
       <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/10 via-[#141417] to-amber-500/5 border border-amber-500/30 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-lg backdrop-blur-sm animate-fade-in">
         <div className="flex items-center gap-3">
@@ -1489,14 +1612,23 @@ export function LeadsLedgerClient({
             <Clock size={20} className="text-amber-400" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-bold text-white tracking-wide">Follow-Up Cadence Hub</h2>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-bold text-white tracking-wide">2-Week Outreach Loop Hub</h2>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 animate-pulse">
                 {filterCounts.dueFollowUpNow} Due Today
               </span>
+              {filterCounts.dueColdCall > 0 && (
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[#DAA640]/20 text-[#F5D90A] border border-[#DAA640]/40">
+                  {filterCounts.dueColdCall} Week-2 Calls
+                </span>
+              )}
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
-              <span className="text-amber-300 font-semibold">{filterCounts.dueFu1} prospects</span> past 48h window • <span className="text-sky-300 font-semibold">{filterCounts.coolingDown} prospects</span>{' '}cooling (&lt;48h) • 1-Week Email &amp; WhatsApp sequence active.
+              <span className="text-amber-300 font-semibold">{filterCounts.dueDay3} Day 3</span> •{' '}
+              <span className="text-orange-300 font-semibold">{filterCounts.dueDay5} Day 5</span> •{' '}
+              <span className="text-rose-300 font-semibold">{filterCounts.dueDay7} Day 7</span> •{' '}
+              <span className="text-[#F5D90A] font-semibold">{filterCounts.dueColdCall} Week-2 Cold Calls</span> •{' '}
+              <span className="text-sky-300 font-semibold">{filterCounts.coolingDown} cooling</span> · Auto-refreshes every other day (Week 1) → Week 2 Cold Calling loop.
             </p>
           </div>
         </div>
@@ -1505,18 +1637,34 @@ export function LeadsLedgerClient({
           <button
             onClick={() => {
               setQuickFilter('follow_up')
-              setFollowUpSubFilter('due_fu1')
+              setFollowUpSubFilter('due_now')
               setStatusFilter([])
               setQueueFilter('all')
             }}
             className={`px-4 py-2 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all shadow-md active:scale-95 cursor-pointer ${
-              quickFilter === 'follow_up' && followUpSubFilter === 'due_fu1'
+              quickFilter === 'follow_up' && (followUpSubFilter === 'all' || followUpSubFilter === 'due_now')
                 ? 'bg-amber-400 text-black shadow-amber-400/20'
                 : 'bg-amber-400/20 hover:bg-amber-400/30 text-amber-300 border border-amber-400/40'
             }`}
           >
             <Sparkles size={13} />
-            <span>Review {filterCounts.dueFollowUpNow} Due Follow-Ups</span>
+            <span>Review {filterCounts.dueFollowUpNow} Due Today</span>
+          </button>
+          <button
+            onClick={() => {
+              setQuickFilter('follow_up')
+              setFollowUpSubFilter('due_cold_call')
+              setStatusFilter([])
+              setQueueFilter('all')
+            }}
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+              quickFilter === 'follow_up' && followUpSubFilter === 'due_cold_call'
+                ? 'bg-[#DAA640] text-black'
+                : 'bg-[#DAA640]/10 hover:bg-[#DAA640]/20 text-[#F5D90A] border border-[#DAA640]/35'
+            }`}
+          >
+            <Phone size={12} />
+            <span>Week 2 Calls ({filterCounts.dueColdCall + filterCounts.dueReloop})</span>
           </button>
           <button
             onClick={() => {
@@ -1531,7 +1679,7 @@ export function LeadsLedgerClient({
                 : 'bg-white/5 hover:bg-white/10 text-zinc-300 hover:text-white border border-white/10'
             }`}
           >
-            <span>Cooling Down ({filterCounts.coolingDown})</span>
+            <span>Cooling ({filterCounts.coolingDown})</span>
           </button>
         </div>
       </div>
@@ -1755,12 +1903,12 @@ export function LeadsLedgerClient({
             </span>
           </div>
 
-          {/* Dedicated Follow-Up Cadence Sub-Filter Bar */}
+          {/* Dedicated 2-Week Loop Cadence Sub-Filter Bar */}
           {(quickFilter === 'contacted' || quickFilter === 'follow_up' || queueFilter === 'due_followup') && (
             <div className="p-2.5 rounded-2xl bg-amber-500/[0.05] border border-amber-500/20 flex flex-wrap items-center justify-between gap-2 animate-fade-in">
               <div className="flex items-center gap-2 flex-wrap">
                 <span className="text-xs font-bold text-amber-400 flex items-center gap-1.5 px-2 font-mono uppercase tracking-wider">
-                  <Clock size={13} /> Follow-Up Cadence:
+                  <Clock size={13} /> 2-Week Loop:
                 </span>
                 <div className="flex items-center gap-1.5 flex-wrap">
                   <button
@@ -1778,31 +1926,74 @@ export function LeadsLedgerClient({
                     All Contacted ({filterCounts.contacted})
                   </button>
                   <button
-                    onClick={() => setFollowUpSubFilter('due_fu1')}
+                    onClick={() => {
+                      setQuickFilter('follow_up')
+                      setFollowUpSubFilter('due_now')
+                    }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      followUpSubFilter === 'due_fu1'
+                      (quickFilter === 'follow_up' && (followUpSubFilter === 'all' || followUpSubFilter === 'due_now')) ||
+                      followUpSubFilter === 'due_now'
                         ? 'bg-amber-400 text-black font-bold shadow-sm'
                         : 'bg-[#141417] text-amber-300 hover:text-amber-200 border border-amber-400/30'
                     }`}
                   >
-                    <Sparkles size={11} className={followUpSubFilter === 'due_fu1' ? 'text-black' : 'text-amber-400'} />
-                    <span>Due Follow-Up 1 (48h+)</span>
-                    <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${followUpSubFilter === 'due_fu1' ? 'bg-black/20 text-black' : 'bg-amber-400/20 text-amber-300'}`}>
-                      {filterCounts.dueFu1}
+                    <Sparkles size={11} />
+                    <span>All Due Today</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-black/20">
+                      {filterCounts.dueFollowUpNow}
                     </span>
                   </button>
                   <button
-                    onClick={() => setFollowUpSubFilter('due_fu2')}
+                    onClick={() => setFollowUpSubFilter('due_day3')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
-                      followUpSubFilter === 'due_fu2'
-                        ? 'bg-rose-500 text-white font-bold shadow-sm'
-                        : 'bg-[#141417] text-zinc-400 hover:text-white border border-white/10'
+                      followUpSubFilter === 'due_day3'
+                        ? 'bg-amber-400 text-black font-bold shadow-sm'
+                        : 'bg-[#141417] text-amber-300 hover:text-amber-200 border border-amber-400/30'
                     }`}
                   >
-                    <Clock size={11} />
-                    <span>Due Final Close (Day 5+)</span>
-                    <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${followUpSubFilter === 'due_fu2' ? 'bg-black/20 text-white' : 'bg-white/5 text-zinc-400'}`}>
-                      {filterCounts.dueFu2}
+                    <span>Day 3</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-amber-400/20">
+                      {filterCounts.dueDay3}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setFollowUpSubFilter('due_day5')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      followUpSubFilter === 'due_day5'
+                        ? 'bg-orange-400 text-black font-bold shadow-sm'
+                        : 'bg-[#141417] text-orange-300 hover:text-orange-200 border border-orange-400/30'
+                    }`}
+                  >
+                    <span>Day 5</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-orange-400/20">
+                      {filterCounts.dueDay5}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setFollowUpSubFilter('due_day7')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      followUpSubFilter === 'due_day7'
+                        ? 'bg-rose-500 text-white font-bold shadow-sm'
+                        : 'bg-[#141417] text-rose-300 hover:text-rose-200 border border-rose-500/30'
+                    }`}
+                  >
+                    <span>Day 7 Final</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-rose-500/20">
+                      {filterCounts.dueDay7}
+                    </span>
+                  </button>
+                  <button
+                    onClick={() => setFollowUpSubFilter('due_cold_call')}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
+                      followUpSubFilter === 'due_cold_call'
+                        ? 'bg-[#DAA640] text-black font-bold shadow-sm'
+                        : 'bg-[#141417] text-[#F5D90A] hover:text-white border border-[#DAA640]/35'
+                    }`}
+                  >
+                    <Phone size={11} />
+                    <span>Week 2 Cold Calls</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-[#DAA640]/20">
+                      {filterCounts.dueColdCall + filterCounts.dueReloop}
                     </span>
                   </button>
                   <button
@@ -1813,8 +2004,8 @@ export function LeadsLedgerClient({
                         : 'bg-[#141417] text-zinc-400 hover:text-white border border-white/10'
                     }`}
                   >
-                    <span>Cooling Down (&lt;48h)</span>
-                    <span className={`px-1.5 py-0.2 rounded text-[10px] font-mono ${followUpSubFilter === 'cooling_down' ? 'bg-black/20 text-black' : 'bg-white/5 text-zinc-400'}`}>
+                    <span>Cooling</span>
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-white/5">
                       {filterCounts.coolingDown}
                     </span>
                   </button>
@@ -1822,7 +2013,7 @@ export function LeadsLedgerClient({
               </div>
               <div className="text-[11px] font-mono text-zinc-400 hidden xl:flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                <span>{filterCounts.dueFollowUpNow} lead{filterCounts.dueFollowUpNow === 1 ? '' : 's'} require outreach action today</span>
+                <span>{filterCounts.dueFollowUpNow} lead{filterCounts.dueFollowUpNow === 1 ? '' : 's'} due today (auto-updates live)</span>
               </div>
             </div>
           )}
@@ -2034,7 +2225,7 @@ export function LeadsLedgerClient({
               const address = pack.location || (lead.scraped_metadata?.address || '').trim() || 'UK / Ireland'
               const mapsUrl = lead.scraped_metadata?.google_maps_url
               const isChecked = selectedIds.includes(lead.id)
-              const cadence = getLeadFollowUpCadence(lead)
+              const cadence = getLeadFollowUpCadence(lead, nowTick)
               const isDisqualified = pack.verificationStatus === 'disqualified_misclassified'
               const isEnterprise = pack.verificationStatus === 'enterprise'
 
@@ -2376,9 +2567,12 @@ export function LeadsLedgerClient({
                     </DropdownMenu>
                   </div>
 
-                  {/* 1-Week Sequence Quick Drawer (Email + WhatsApp Day 1 / Day 3 / Day 5 / Day 7) */}
+                  {/* 2-Week Closed-Loop Sequence Drawer (Week 1 Email/WA Day 1/3/5/7 -> Week 2 Cold Calling Loop) */}
                   {(() => {
-                    const isExpanded = expandedFollowUpIds.has(lead.id) || (lead.status === 'Contacted' && quickFilter === 'contacted')
+                    const isExpanded =
+                      expandedFollowUpIds.has(lead.id) ||
+                      (lead.status === 'Contacted' &&
+                        (quickFilter === 'contacted' || quickFilter === 'follow_up' || queueFilter === 'due_followup'))
                     const activeCh = followUpChannelByLead[lead.id] || (phoneInfo.isWhatsAppViable ? 'whatsapp' : 'email')
                     const steps = [
                       {
@@ -2386,28 +2580,36 @@ export function LeadsLedgerClient({
                         label: 'Day 1 · Initial',
                         subject: pack.emailSequence.day1_subject,
                         body: activeCh === 'email' ? pack.emailSequence.day1_body : pack.whatsappSequence.day1,
-                        markStage: null as 1 | 2 | null,
+                        markStage: null as 1 | 2 | 3 | null,
+                        sentAt: cadence.contactedAtIso,
+                        isDueStep: false,
                       },
                       {
                         key: 'd3',
                         label: 'Day 3 · Follow-Up 1',
                         subject: pack.emailSequence.day3_subject,
                         body: activeCh === 'email' ? pack.emailSequence.day3_body : pack.whatsappSequence.day3,
-                        markStage: 1 as 1 | 2 | null,
+                        markStage: 1 as 1 | 2 | 3 | null,
+                        sentAt: cadence.fu1SentAt,
+                        isDueStep: cadence.stage === 'due_day3',
                       },
                       {
                         key: 'd5',
                         label: 'Day 5 · Follow-Up 2',
                         subject: pack.emailSequence.day5_subject,
                         body: activeCh === 'email' ? pack.emailSequence.day5_body : pack.whatsappSequence.day5,
-                        markStage: null as 1 | 2 | null,
+                        markStage: 2 as 1 | 2 | 3 | null,
+                        sentAt: cadence.fu2SentAt,
+                        isDueStep: cadence.stage === 'due_day5',
                       },
                       {
                         key: 'd7',
                         label: 'Day 7 · Yes/No Close',
                         subject: pack.emailSequence.day7_subject,
                         body: activeCh === 'email' ? pack.emailSequence.day7_body : pack.whatsappSequence.day7,
-                        markStage: 2 as 1 | 2 | null,
+                        markStage: 3 as 1 | 2 | 3 | null,
+                        sentAt: cadence.fu3SentAt,
+                        isDueStep: cadence.stage === 'due_day7',
                       },
                     ]
 
@@ -2420,10 +2622,12 @@ export function LeadsLedgerClient({
                             className="flex items-center gap-1.5 text-xs font-semibold text-amber-400 hover:text-amber-300 transition-colors cursor-pointer"
                           >
                             <Clock size={12} className="text-amber-400" />
-                            <span>1-Week Email &amp; WA Sequence</span>
-                            <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-amber-400/15 text-amber-300">
-                              4 Touches
-                            </span>
+                            <span>2-Week Loop (Wk 1 Email/WA → Wk 2 Calls)</span>
+                            {cadence.cycle > 1 && (
+                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300">
+                                Cycle {cadence.cycle}
+                              </span>
+                            )}
                             {isExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                           </button>
 
@@ -2457,19 +2661,44 @@ export function LeadsLedgerClient({
                               const copyKey = `${step.key}-${activeCh}-${lead.id}`
                               const copyPayload = activeCh === 'email' ? `Subject: ${step.subject}\n\n${step.body}` : step.body
                               return (
-                                <div key={step.key} className="p-2.5 rounded-xl bg-black/60 border border-white/10 space-y-1.5">
+                                <div
+                                  key={step.key}
+                                  className={`p-2.5 rounded-xl bg-black/60 border space-y-1.5 ${
+                                    step.isDueStep
+                                      ? 'border-amber-400/60 ring-1 ring-amber-400/30 bg-amber-400/[0.04]'
+                                      : step.sentAt
+                                      ? 'border-emerald-500/25 opacity-85'
+                                      : 'border-white/10'
+                                  }`}
+                                >
                                   <div className="flex items-center justify-between gap-2 flex-wrap">
-                                    <span className="text-[10px] font-mono font-bold text-amber-300 uppercase">
-                                      {step.label}
-                                    </span>
                                     <div className="flex items-center gap-1.5">
-                                      {step.markStage && (
+                                      <span className="text-[10px] font-mono font-bold text-amber-300 uppercase">
+                                        {step.label}
+                                      </span>
+                                      {step.isDueStep && (
+                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-amber-400 text-black uppercase animate-pulse">
+                                          Due Now
+                                        </span>
+                                      )}
+                                      {step.sentAt && (
+                                        <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                          ✓ Sent {new Date(step.sentAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="flex items-center gap-1.5">
+                                      {step.markStage && !step.sentAt && (
                                         <button
                                           type="button"
                                           onClick={() => handleMarkFollowUpSent(lead.id, step.markStage!)}
-                                          className="px-2 py-0.5 rounded bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-amber-300 text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                                          className={`px-2 py-0.5 rounded text-[10px] font-mono flex items-center gap-1 cursor-pointer ${
+                                            step.isDueStep
+                                              ? 'bg-amber-400 hover:bg-amber-300 text-black font-bold'
+                                              : 'bg-amber-400/10 hover:bg-amber-400/20 border border-amber-400/30 text-amber-300'
+                                          }`}
                                         >
-                                          <CheckCheck size={10} /> Sent
+                                          <CheckCheck size={10} /> Mark Sent
                                         </button>
                                       )}
                                       <button
@@ -2511,6 +2740,65 @@ export function LeadsLedgerClient({
                                 </div>
                               )
                             })}
+
+                            {/* Week 2 · Cold Calling Phase + Continuous Loop Controls */}
+                            <div
+                              className={`p-2.5 rounded-xl border space-y-2 ${
+                                cadence.stage === 'due_cold_call'
+                                  ? 'bg-[#DAA640]/10 border-[#DAA640]/50 ring-1 ring-[#DAA640]/30'
+                                  : cadence.stage === 'due_reloop'
+                                  ? 'bg-purple-500/10 border-purple-500/40'
+                                  : 'bg-black/60 border-white/10'
+                              }`}
+                            >
+                              <div className="flex items-center justify-between gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5">
+                                  <Phone size={11} className="text-[#DAA640]" />
+                                  <span className="text-[10px] font-mono font-bold text-[#F5D90A] uppercase">
+                                    Week 2 · Cold Calling ({cadence.coldCallsLogged}/{MAX_WEEK2_COLD_CALLS} Calls)
+                                  </span>
+                                  {cadence.stage === 'due_cold_call' && (
+                                    <span className="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#DAA640] text-black uppercase animate-pulse">
+                                      Call #{cadence.coldCallAttempt} Due
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleOpenOutreach(lead)}
+                                    className="px-2.5 py-1 rounded bg-[#DAA640] hover:bg-[#F5D90A] text-black text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Phone size={10} /> Calling Cockpit
+                                  </button>
+                                  {cadence.coldCallsLogged < MAX_WEEK2_COLD_CALLS && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleLogColdCallAttempt(lead.id)}
+                                      className="px-2 py-1 rounded bg-white/10 hover:bg-white/15 border border-white/15 text-white text-[10px] font-mono flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <CheckCheck size={10} /> Log Call #{cadence.coldCallsLogged + 1}
+                                    </button>
+                                  )}
+                                  {(cadence.coldCallsLogged >= MAX_WEEK2_COLD_CALLS || cadence.stage === 'due_reloop') && (
+                                    <button
+                                      type="button"
+                                      onClick={() => handleRestartCadenceLoop(lead.id)}
+                                      className="px-2.5 py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                    >
+                                      <RefreshCw size={10} /> Restart Loop (Cycle {cadence.cycle + 1})
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
+                              <p className="text-[11px] text-zinc-400">
+                                {cadence.fu3SentAt
+                                  ? cadence.coldCallsLogged >= MAX_WEEK2_COLD_CALLS
+                                    ? `All ${MAX_WEEK2_COLD_CALLS} Week-2 calls logged. Auto-reopens into Cycle ${cadence.cycle + 1} after 14-day rest (or restart anytime).`
+                                    : `Week 1 finished. Every-other-day cold call loop active (${cadence.badgeText}).`
+                                  : 'Unlocks automatically 44h after Day 7 Final is marked sent — or launch Calling Cockpit anytime.'}
+                              </p>
+                            </div>
                           </div>
                         )}
                       </div>

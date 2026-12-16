@@ -143,7 +143,9 @@ export function OutreachModal({
         ...meta,
         last_action: newStatus,
         last_action_at: nowIso,
-        ...(newStatus === 'Contacted' ? { contacted_at: nowIso } : {}),
+        ...(newStatus === 'Contacted' && !meta.contacted_at
+          ? { contacted_at: nowIso, cadence_cycle: Number(meta.cadence_cycle || 1), cold_call_attempts: Number(meta.cold_call_attempts || 0) }
+          : {}),
       }
 
       const { error } = await supabase
