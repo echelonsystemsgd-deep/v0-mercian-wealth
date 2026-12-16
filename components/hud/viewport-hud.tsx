@@ -95,13 +95,13 @@ export function ViewportHUD({ totalSections }: ViewportHUDProps) {
 
   return (
     <div className="fixed inset-0 pointer-events-none z-30 select-none overflow-hidden" aria-hidden="true">
-      {/* 4 Crisp CSS Corner L-Brackets (Cerbo 26x26px Inset 14px in Champagne Gold) */}
+      {/* 4 Crisp CSS Corner L-Brackets (26x26px Inset 14px in Champagne Gold) */}
       <div className="hidden md:block absolute top-[14px] left-[14px] w-[26px] h-[26px] border-t border-l border-[#d4af37]/55" />
       <div className="hidden md:block absolute top-[14px] right-[14px] w-[26px] h-[26px] border-t border-r border-[#d4af37]/55" />
       <div className="hidden md:block absolute bottom-[14px] left-[14px] w-[26px] h-[26px] border-b border-l border-[#d4af37]/55" />
       <div className="hidden md:block absolute bottom-[14px] right-[14px] w-[26px] h-[26px] border-b border-r border-[#d4af37]/55" />
 
-      {/* 4 Rule-of-Thirds Crisp CSS Crosshair Reticles (Exact Cerbo Intersections) */}
+      {/* 4 Rule-of-Thirds Crisp CSS Crosshair Reticles */}
       {[
         "top-[22%] left-[33.3%]",
         "top-[22%] left-[66.6%]",
@@ -143,7 +143,7 @@ export function ViewportHUD({ totalSections }: ViewportHUDProps) {
         <span className="text-[#d4af37]">{fps} FPS</span>
       </div>
 
-      {/* Right Edge Centered 22vh Scroll Progress Rail (Exact Cerbo Proportion) */}
+      {/* Right Edge Centered 22vh Scroll Progress Rail */}
       <div className="hidden md:block absolute right-[18px] top-1/2 -translate-y-1/2 h-[22vh] w-[1px] bg-white/15">
         <div
           className="w-[3px] -ml-[1px] bg-[#d4af37] shadow-[0_0_10px_rgba(212,175,55,0.75)] transition-transform duration-75 origin-top h-full"

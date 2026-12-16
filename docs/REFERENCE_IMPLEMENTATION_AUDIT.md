@@ -79,7 +79,7 @@ Previous camera parallax code (`camera.position.x = mouse.current.x * 1.5`) inve
 ### Deprecated Components (Remove / Refactor):
 - `stageKnight`, `stageBrowser`, `stageGears`, `stageSpark`, `knightProfile`: Completely remove all chess knight and gear geometry.
 - Hardcoded card grids in Section 06: Replace with clean editorial composition matching the reference video.
-- Divergent copy in `components/hero.tsx` and `components/cerbo-style-homepage.tsx`: Update to exact user-mandated copy.
+- Divergent copy in `components/hero.tsx` and `components/editorial-homepage.tsx`: Update to exact user-mandated copy.
 
 ---
 

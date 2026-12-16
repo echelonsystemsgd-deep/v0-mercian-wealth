@@ -723,18 +723,18 @@ body.mobile-menu-open #whatsapp-widget {
 }
 
 /* Masked Editorial Line Reveal Utilities */
-.cerbo-line {
+.mw-reveal-line {
   display: block;
   overflow: hidden;
   padding-bottom: 0.06em;
 }
 
-.cerbo-line__in {
+.mw-reveal-line__in {
   display: inline-block;
   will-change: transform, opacity;
 }
 
-/* Gold Corner-Bracket Card Frame (Accountancy OS / Cerbo Institutional Motif) */
+/* Gold Corner-Bracket Card Frame (Mercian Institutional Motif) */
 .bracket-card {
   position: relative;
 }
@@ -759,14 +759,14 @@ body.mobile-menu-open #whatsapp-widget {
   border-right: 1.5px solid rgba(212, 175, 55, 0.75);
 }
 
-/* Cerbo-Grade Editorial Display Accent Glow */
+/* Mercian Editorial Display Accent Glow */
 .gold-title-glow {
   color: #d4af37;
   text-shadow: 0 0 28px rgba(212, 175, 55, 0.36);
 }
 
-/* Cerbo-Style Diamond Label Marker */
-.cerbo-diamond::before {
+/* Mercian Diamond Label Marker */
+.mw-diamond::before {
   content: "";
   display: inline-block;
   width: 6px;

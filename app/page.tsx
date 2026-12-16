@@ -8,7 +8,7 @@ import {
   WorkTeaserSection,
   VerifiedReviewsBand,
   ClosingCTASection,
-} from "@/components/cerbo-style-homepage"
+} from "@/components/editorial-homepage"
 import { OfferMechanism } from "@/components/offer-mechanism"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"

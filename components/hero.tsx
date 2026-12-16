@@ -27,7 +27,7 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
           transition={{ duration: 0.5 }}
           className="mb-3.5 sm:mb-4"
         >
-          <span className="cerbo-diamond font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase">
+          <span className="mw-diamond font-mono text-[10px] sm:text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/80 uppercase">
             {content.eyebrow}
           </span>
         </motion.div>
@@ -39,14 +39,14 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
           transition={{ duration: 0.75, delay: 0.08 }}
           className="font-serif text-[26px] sm:text-4xl md:text-[38px] lg:text-[38px] xl:text-[43px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-4 sm:mb-5 select-none drop-shadow-[0_4px_24px_rgba(0,0,0,0.92)]"
         >
-          <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in gold-title-glow lg:whitespace-nowrap">{content.line1}</span>
+          <span className="mw-reveal-line pr-2">
+            <span className="mw-reveal-line__in gold-title-glow lg:whitespace-nowrap">{content.line1}</span>
           </span>
-          <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in lg:whitespace-nowrap">{content.line2}</span>
+          <span className="mw-reveal-line pr-2">
+            <span className="mw-reveal-line__in lg:whitespace-nowrap">{content.line2}</span>
           </span>
-          <span className="cerbo-line pr-2">
-            <span className="cerbo-line__in text-[#eeede8]/90 lg:whitespace-nowrap">{content.line3}</span>
+          <span className="mw-reveal-line pr-2">
+            <span className="mw-reveal-line__in text-[#eeede8]/90 lg:whitespace-nowrap">{content.line3}</span>
           </span>
         </motion.h1>
 
@@ -84,7 +84,7 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
         </motion.div>
       </div>
 
-      {/* Cerbo-Matched Animated Falling-Drop Hairline SCROLL Indicator */}
+      {/* Animated Falling-Drop Hairline SCROLL Indicator */}
       <div className="hidden sm:flex absolute bottom-[clamp(36px,8svh,92px)] right-[clamp(24px,4.2vw,88px)] z-10 pointer-events-none items-end gap-3 select-none">
         <div className="relative w-[1px] h-[46px] bg-white/15 overflow-hidden">
           <div className="absolute top-0 left-0 w-full h-[18px] bg-gradient-to-b from-transparent via-[#d4af37] to-[#fff8eb] animate-scroll-drip" />

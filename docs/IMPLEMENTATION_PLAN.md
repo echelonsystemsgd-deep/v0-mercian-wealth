@@ -4,7 +4,7 @@
 > [!IMPORTANT]
 > **December 2026 Master Alignment Addendum (v2.1 — Supersedes Legacy Color & Static Pricing Notes Below):**
 > - **Active Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Rich Violet (`#7c3aed`), Soft Amethyst (`#b794f6`), and Champagne Gold (`#d4af37`) with official `/NewLogo.png` only.
-> - **Commercial Scope & Pricing Policy (v2.1 — Cerbo Discovery-Led Phasing + Indicative Scope Bands):**
+> - **Commercial Scope & Pricing Policy (v2.1 — Discovery-Led Phasing + Indicative Scope Bands):**
 >   - No rigid SaaS-style fixed retail price menus. Instead, `/services#scopes` displays **Full Business Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`)** clearly framed as discovery-led phased quotes, 100% editable and toggleable (`Show Indicative £ Ranges` ON/OFF) from `/admin/pricing`.
 >   - `/pricing` redirects cleanly to `/services#scopes`.
 >   - Private client quotes & invoicing remain inside untouched `/admin/quotes` and tokenized `/quote/[token]` links.

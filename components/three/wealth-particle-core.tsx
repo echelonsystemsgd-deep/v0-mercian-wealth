@@ -209,7 +209,7 @@ const PARTICLE_VERTEX_SHADER = `
     vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
     float dist = max(-mvPosition.z, 0.5);
 
-    // Cerbo speed-to-heat curve + Z-distance cinema-lens DOF bokeh
+    // Speed-to-heat curve + Z-distance cinema-lens DOF bokeh
     float heat = smoothstep(0.75, 5.8, aSpeed);
     float blur = clamp(abs(dist - uFocus) * 0.20 * uBlurK, 0.0, 1.35);
 
@@ -791,7 +791,7 @@ export function WealthParticleCore() {
     measureSections()
     const remeasureTimeout = window.setTimeout(measureSections, 600)
 
-    // 7. Cerbo-Grade 3D Ray-Plane Pointer Tracker + Velocity + 1.2s Active Window
+    // 7. 3D Ray-Plane Pointer Tracker + Velocity + 1.2s Active Window
     const ptr = {
       x: 0,
       y: 0,

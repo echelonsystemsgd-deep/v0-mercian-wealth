@@ -148,7 +148,7 @@ export default function AdminPricingScopesPage() {
       <div className="p-4 sm:p-5 rounded-2xl bg-[#0B0B0D] border border-gold/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-1">
           <p className="text-sm font-semibold text-white">
-            Public Display Mode: {config.showIndicativeRanges ? "Indicative £ Scope Bands Visible" : "Cerbo-Style Custom Phased Quote Labels Only"}
+            Public Display Mode: {config.showIndicativeRanges ? "Indicative £ Scope Bands Visible" : "Custom Phased Quote Labels Only"}
           </p>
           <p className="text-xs text-zinc-400">
             `/pricing` redirects cleanly to `/services#scopes`. Private client quotes and invoicing remain strictly inside Quotes &amp; Invoices.

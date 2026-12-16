@@ -3,7 +3,7 @@
 
 > [!IMPORTANT]
 > **Active 2026 Source-of-Truth Master Plans (v2.1 — Read These First; Supersede Older Archived Sub-Plans):**
-> 1. **`docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.1)** — Real 3D Liquid-Obsidian Reflective Floor, Procedural Midnight Purple & Navy Silk-Nebula Sky, Volumetric Extruded 3D MW Crest, Curl-Noise Morphing, Cinema-Lens DOF + Cerbo Spring-Velocity Mouse Physics (Shipped in `1910869`).
+> 1. **`docs/MERCIAN_CINEMATIC_IMPLEMENTATION_PLAN.md` (v2.1)** — Real 3D Liquid-Obsidian Reflective Floor, Procedural Midnight Purple & Navy Silk-Nebula Sky, Volumetric Extruded 3D MW Crest, Curl-Noise Morphing, Cinema-Lens DOF + Spring-Velocity Mouse Physics (Shipped in `1910869`).
 > 2. **`Implementation/FRONTEND_REDESIGN_PLAN.md` (v2.1)** — Real 4-Build Showcase (`UK Accountancy OS`, `VEYRA 3D Jewellery`, `Niraj Jewellers`, `ChitramTV UK`) in Interactive `ProjectShowcaseModal`, Full Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`) on `/services#scopes`, and Live SSR CMS Wiring across `/` and subpages.
 > 3. **`docs/IMPLEMENTATION_PLAN.md` (v2.1)** — Proof Integrity Doctrine, Discovery-Led Phased Scope Bands Policy (`/pricing` → `/services#scopes`), and Untouched Private Admin Quote Suite.
 > 4. **`Implementation/ADMIN_DASHBOARD_AND_OUTREACH_AUTOMATION_PLAN.md` (v2.1)** — Shipped SSR Client Directory (`1910869`) + **Marketing Manager CMS Overhaul** (`/admin/portfolio`, `/admin/content`, `/admin/pricing`, `/admin/testimonials`) with strict **Untouched Guarantee** for Dashboard, Message Desk, Notifications, Leads, Bookings, Quotes & Invoices, Projects, and Client Directory.

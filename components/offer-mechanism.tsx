@@ -24,7 +24,7 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: false, amount: 0.35 }}
             transition={{ duration: 0.45 }}
-            className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+            className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
           >
             {content.eyebrow}
           </motion.span>

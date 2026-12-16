@@ -4,7 +4,7 @@
 **Target Domain:** `mercianwealth.com`  
 **Official Brand Mark:** `public/NewLogo.png` (Official MW Crest — zero legacy logos)  
 **Strict Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Rich Violet (`#7c3aed`), Soft Amethyst (`#b794f6`), Champagne Gold (`#d4af37`), Warm Ivory Flash (`#fff8eb`).  
-**Hard Constraints:** Zero Cerbo terracotta/orange, zero Accountancy OS emerald green, zero fake grass/mountains, zero static `.webp` sky wallpaper, zero cheap 1px CSS horizon lines, zero rigid SaaS price cards (discovery-led phased scope bands on `/services#scopes` only).
+**Hard Constraints:** Zero terracotta/orange, zero Accountancy OS emerald green, zero fake grass/mountains, zero static `.webp` sky wallpaper, zero cheap 1px CSS horizon lines, zero rigid SaaS price cards (discovery-led phased scope bands on `/services#scopes` only).
 
 ---
 
@@ -21,7 +21,7 @@
 
 ## 2. The Approved v2.0 3D World Architecture (`components/three/wealth-particle-core.tsx`)
 
-Instead of copying Cerbo's outdoor grass/mountains, Mercian Wealth inhabits its own original **Midnight Obsidian & Royal Amethyst Architectural World** rendered 100% inside Three.js:
+Mercian Wealth inhabits its own original **Midnight Obsidian & Royal Amethyst Architectural World** rendered 100% inside Three.js:
 
 ### 2.1 Procedural GLSL Silk-Nebula Atmospheric Dome
 - Replaces the static `/mercian-purple-atmosphere.webp` wallpaper.
@@ -39,7 +39,7 @@ Instead of copying Cerbo's outdoor grass/mountains, Mercian Wealth inhabits its 
   - **Extruded Side Walls & Chamfered Rim Edges:** Concentrated champagne-gold rim particles along the perimeter edges and waist notches so orbiting the mouse (`±15°`) reveals unmistakable 3D sculptural thickness and metallic rim light.
   - **Central Core Orb:** True 3D spherical particle cluster at `(0, 0, 0)`.
 
-### 2.4 Exact Cerbo-Grade Mouse Physics & Cinema-Lens Particle Shader
+### 2.4 Spring-Velocity Mouse Physics & Cinema-Lens Particle Shader
 - **True 3D Ray-Plane Intersection:** `THREE.Raycaster` transformed into sculpture local space (`invMatrix`) intersecting the `Z=0` plane to obtain exact `localHit` and smoothed pointer velocity (`mouseVel`, clamped to `8`, active window `1.2s`).
 - **Underdamped Per-Particle Springs (`zeta = 0.75`):** Stiffness `k ∈ [6.5, 22.0]`, damping `1.5 * sqrt(k)` for silky elastic snap-back without stiffness or snapping.
 - **Gaussian Repulsion Cavity + Velocity Drag + Micro-Swirl:** `fall = exp(-dist2 / 0.72) * mouseForce`, creating a tactile glowing cavity that follows pointer momentum and recovers cleanly within ~900ms.

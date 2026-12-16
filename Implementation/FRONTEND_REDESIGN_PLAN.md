@@ -4,7 +4,7 @@
 **Target Domain:** `mercianwealth.com`  
 **Brand Palette:** Obsidian Black (`#030206`), Midnight Purple (`#0a0614`), Royal Navy (`#0a1020`), Soft Amethyst (`#b794f6`), Rich Violet (`#7c3aed`), Champagne Gold (`#d4af37`)  
 **Official Emblem:** `/NewLogo.png` only  
-**Commercial Scope Policy:** Cerbo-inspired discovery-led phased quoting paired with transparent **Full Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`)** on `/services#scopes` (`/pricing` redirects cleanly to `/services#scopes`). Indicative £ ranges are toggleable ON/OFF from `/admin/pricing`.
+**Commercial Scope Policy:** Discovery-led phased quoting paired with transparent **Full Capabilities & Indicative Engagement Scope Bands (`£500–£1,500`, `£1,500–£5,000`, `£5,000+`)** on `/services#scopes` (`/pricing` redirects cleanly to `/services#scopes`). Indicative £ ranges are toggleable ON/OFF from `/admin/pricing`.
 
 ---
 
@@ -46,7 +46,7 @@ Clicking any work card on `/` (SEC 06) or `/portfolio` opens a sharp dark-luxury
 
 ## 3. v2.1 Upgrade: Full Capabilities & Indicative Engagement Scope Bands (`/services#scopes`)
 
-Combining Cerbo Solutions' discovery-led authority with transparent scope qualification (100% editable in `/admin/pricing`):
+Combining discovery-led authority with transparent scope qualification (100% editable in `/admin/pricing`):
 - **Headline & Framing:** *"Scoped Around Your Business. Quoted in Clear Phases."* — explicitly explains that final quotes are tailored after discovery, alongside 3 indicative engagement bands showing **everything Mercian Wealth can build for a business**:
   1. **Scope 01 · `£500 – £1,500` — Focused Launch & High-ROI Automation**
      - Conversion landing page or sharp local business website, 45-second enquiry triage (web / email / WhatsApp), automated quote follow-up flow, Google Review capture workflow, or single-workflow CRM/calendar/invoicing automation.
@@ -58,7 +58,7 @@ Combining Cerbo Solutions' discovery-led authority with transparent scope qualif
      - Full custom internal software / Practice OS (**UK Accountancy OS**), bespoke CRM/ERP + double-entry ledger & compliance workflows, private AI assistants connected to internal documents with human review, multi-team dashboards, and executive live KPI hubs replacing 6+ SaaS tools.
      - *Typical delivery: 4–10+ weeks · Architecture roadmap & phased rollout.*
 - **Route Behaviour:** `/pricing` redirects cleanly to `/services#scopes` so prospects land straight on the full capabilities & engagement scope guide.
-- **Admin Visibility Toggle:** `/admin/pricing` exposes `show_indicative_ranges` (`true` by default) to switch cleanly between displaying `£500–£1,500 / £1,500–£5,000 / £5,000+` or pure Cerbo-style *"Custom Phased Quote"* labels.
+- **Admin Visibility Toggle:** `/admin/pricing` exposes `show_indicative_ranges` (`true` by default) to switch cleanly between displaying `£500–£1,500 / £1,500–£5,000 / £5,000+` or pure *"Custom Phased Quote"* labels.
 
 ---
 

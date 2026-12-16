@@ -39,7 +39,7 @@ export function ApproachSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -99,7 +99,7 @@ export function StorefrontsSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -160,7 +160,7 @@ export function AutomationSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -221,7 +221,7 @@ export function TriageSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -289,7 +289,7 @@ export function WorkTeaserSection({
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, amount: 0.35 }}
               transition={{ duration: 0.45 }}
-              className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+              className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
             >
               {content.eyebrow}
             </motion.span>
@@ -444,7 +444,7 @@ export function VerifiedReviewsBand({
       <div className="max-w-7xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
-            <span className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-3">
+            <span className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-3">
               {meta.section_eyebrow}
             </span>
             <h2 className="font-serif text-3xl sm:text-4xl font-semibold uppercase text-white">
@@ -536,7 +536,7 @@ export function ClosingCTASection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="cerbo-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase inline-flex items-center mb-5"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase inline-flex items-center mb-5"
         >
           {content.eyebrow}
         </motion.span>
