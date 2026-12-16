@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdminSession } from '@/lib/admin-auth'
 import { dispatchNextOutreachEmail, runInboxReplySync } from '@/lib/outreach-dispatcher'
+import { autoAuditPendingNewLeads } from '@/lib/auditor/persist-audit'
+import { notifyTelegramAuditComplete } from '@/lib/telegram'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -29,7 +31,22 @@ async function handleDrip(req: NextRequest) {
   }
 
   try {
-    // 1. Always scan inbox for any new replies first (non-blocking if IMAP unconfigured)
+    // 1. Auto-audit up to 2 unaudited New leads (zero false positives, auto-Hold on non-UK/non-Wealth, discovers UK mobiles)
+    const autoAudited = await autoAuditPendingNewLeads(supabaseAdmin, 2).catch(() => [])
+    for (const item of autoAudited) {
+      if (!item.error) {
+        await notifyTelegramAuditComplete({
+          id: item.leadId,
+          businessName: item.businessName,
+          website: item.website,
+          grade: item.grade,
+          observableProblem: item.observableProblem,
+          commercialCost: item.commercialCost,
+        }).catch(() => {})
+      }
+    }
+
+    // 2. Always scan inbox for any new replies first (non-blocking if IMAP unconfigured)
     const replyScan = await runInboxReplySync(supabaseAdmin).catch(() => ({
       ok: false,
       checked: 0,
@@ -37,7 +54,7 @@ async function handleDrip(req: NextRequest) {
       bouncesFound: [],
     }))
 
-    // 2. Dispatch AT MOST 1 safe email per tick (respecting Master Kill Switch, UK weekday window, 4m spacing, and daily caps)
+    // 3. Dispatch AT MOST 1 safe email per tick (respecting Master Kill Switch, UK weekday window, 4m spacing, and daily caps)
     const dispatch = await dispatchNextOutreachEmail(supabaseAdmin, {
       dryRun: false,
       requireEnabled: true,
@@ -50,6 +67,13 @@ async function handleDrip(req: NextRequest) {
       ok: dispatch.ok,
       action: dispatch.action,
       message: dispatch.message || dispatch.error || 'Drip tick complete',
+      autoAuditedCount: autoAudited.length,
+      autoAudited: autoAudited.map((a) => ({
+        businessName: a.businessName,
+        grade: a.grade,
+        verificationStatus: a.verificationStatus,
+        error: a.error || null,
+      })),
       repliesDetected: replyScan.repliesFound?.length || 0,
       bouncesDetected: replyScan.bouncesFound?.length || 0,
     })

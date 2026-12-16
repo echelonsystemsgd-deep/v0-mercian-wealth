@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireAdminSession } from '@/lib/admin-auth'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { auditLiveWebsite } from '@/lib/auditor/live-site-auditor'
+import { runAndPersistLeadAudit } from '@/lib/auditor/persist-audit'
 import { getLeadOutreachPack } from '@/lib/outreach-sequences'
 import { notifyTelegramAuditComplete } from '@/lib/telegram'
 
@@ -155,62 +156,15 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Valid website URL is required to run audit' }, { status: 400 })
     }
 
-    const existingMeta = (leadData?.scraped_metadata || {}) as Record<string, any>
-    const result = await auditLiveWebsite(String(targetUrl), {
-      businessName: leadData?.business_name || leadData?.name || null,
-      contactName: leadData?.name || existingMeta.director_name || null,
-      email: leadData?.email || existingMeta.email || null,
-      phone: leadData?.phone || existingMeta.phone || null,
-      niche: existingMeta.niche || leadData?.local_business_niche || null,
-      businessType: existingMeta.business_type || leadData?.local_business_niche || existingMeta.trade || null,
-      country: existingMeta.country || null,
-      companySize: existingMeta.company_size || null,
-      existingVerificationStatus: existingMeta.verification_status || null,
-      existingVerificationNote: existingMeta.verification_note || null,
-    })
-
+    let result
     let updatedLead: Record<string, any> | null = leadData
 
     if (leadId && leadData) {
-      const mergedMetadata = {
-        ...existingMeta,
-        grade: result.grade,
-        verification_status: result.verificationStatus,
-        verification_note: result.verificationNote,
-        observable_problem: result.observableProblem,
-        friction_title: result.frictionTitle,
-        commercial_cost: result.commercialCost,
-        prototype_solution: result.prototypeSolution,
-        micro_yes: 'Want me to send the link over? Yes or no is totally fine.',
-        email_sequence: result.emailSequence,
-        whatsapp_sequence: result.whatsappSequence,
-        audit_evidence: result.evidence,
-        audit_report: result.report,
-        audited_at: result.report.auditedAt,
-      }
-
-      const updatePayload: Record<string, any> = {
-        scraped_metadata: mergedMetadata,
-        website: result.evidence.finalUrl || leadData.website,
-        updated_at: result.report.auditedAt,
-      }
-
-      if (!leadData.email && result.extractedEmail) {
-        updatePayload.email = result.extractedEmail
-      }
-
-      const { data: saved, error: updateErr } = await auth.db
-        .from('leads')
-        .update(updatePayload)
-        .eq('id', leadId)
-        .select('*')
-        .single()
-
-      if (updateErr) {
-        console.error('[POST /api/audit] Supabase update failed:', updateErr)
-        throw new Error(updateErr.message)
-      }
-      updatedLead = saved
+      const persisted = await runAndPersistLeadAudit(auth.db, leadData, String(targetUrl))
+      result = persisted.result
+      updatedLead = persisted.updatedLead
+    } else {
+      result = await auditLiveWebsite(String(targetUrl))
     }
 
     if (notifyTelegram !== false) {
