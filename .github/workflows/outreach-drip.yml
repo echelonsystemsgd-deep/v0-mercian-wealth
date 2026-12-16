@@ -2,8 +2,8 @@ name: Mercian Outreach Safe Email Drip
 
 on:
   schedule:
-    # Runs every 5 minutes, Mon-Fri 08:00-12:55 UTC (UK morning business window)
-    - cron: '*/5 8-12 * * 1-5'
+    # Runs every 5 minutes, Mon-Fri 08:00-18:55 UTC; the server strictly enforces the exact UK window configured in Caps & UK Window
+    - cron: '*/5 8-18 * * 1-5'
   workflow_dispatch:
 
 concurrency:

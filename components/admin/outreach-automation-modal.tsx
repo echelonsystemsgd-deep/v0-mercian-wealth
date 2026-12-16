@@ -23,12 +23,14 @@ interface OutreachAutomationModalProps {
   isOpen: boolean
   onClose: () => void
   onLeadsUpdated: () => void
+  onDripStateChange?: (state: { running: boolean; sent: number; countdown: number; stop: () => void }) => void
 }
 
 export function OutreachAutomationModal({
   isOpen,
   onClose,
   onLeadsUpdated,
+  onDripStateChange,
 }: OutreachAutomationModalProps) {
   const [data, setData] = useState<OutreachQueuePreview | null>(null)
   const [loading, setLoading] = useState(false)
@@ -101,6 +103,22 @@ export function OutreachAutomationModal({
       dripRunningRef.current = false
     }
   }, [])
+
+  const handleStopLiveDrip = useCallback(() => {
+    dripRunningRef.current = false
+    setIsDripRunning(false)
+    setDripCountdown(0)
+    setBanner({ type: 'info', message: 'Live browser drip stopped immediately.' })
+  }, [])
+
+  useEffect(() => {
+    onDripStateChange?.({
+      running: isDripRunning,
+      sent: dripSentSession,
+      countdown: dripCountdown,
+      stop: handleStopLiveDrip,
+    })
+  }, [isDripRunning, dripSentSession, dripCountdown, handleStopLiveDrip, onDripStateChange])
 
   if (!isOpen) return null
 
@@ -280,13 +298,6 @@ export function OutreachAutomationModal({
     dripRunningRef.current = false
     setIsDripRunning(false)
     setDripCountdown(0)
-  }
-
-  const handleStopLiveDrip = () => {
-    dripRunningRef.current = false
-    setIsDripRunning(false)
-    setDripCountdown(0)
-    setBanner({ type: 'info', message: 'Live browser drip stopped immediately.' })
   }
 
   const isEnabled = Boolean(data?.settings.is_enabled)

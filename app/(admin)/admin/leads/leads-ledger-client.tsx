@@ -255,6 +255,12 @@ export function LeadsLedgerClient({
   // Dedicated Google Sheets / CSV Sync Modal & Auto-Audit Batch Runner State
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
   const [isAutopilotOpen, setIsAutopilotOpen] = useState(false)
+  const [liveDripState, setLiveDripState] = useState<{ running: boolean; sent: number; countdown: number; stop: () => void }>({
+    running: false,
+    sent: 0,
+    countdown: 0,
+    stop: () => {},
+  })
   const [isBatchAuditing, setIsBatchAuditing] = useState(false)
   const [batchAuditProgress, setBatchAuditProgress] = useState<{ done: number; total: number } | null>(null)
   const [isTestingTelegram, setIsTestingTelegram] = useState(false)
@@ -1448,11 +1454,19 @@ export function LeadsLedgerClient({
           </button>
           <button
             onClick={() => setIsAutopilotOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-purple-500/15 border border-purple-500/35 text-purple-200 hover:text-white hover:bg-purple-500/25 transition-all cursor-pointer"
+            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl border transition-all cursor-pointer ${
+              liveDripState.running
+                ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200 animate-pulse'
+                : 'bg-purple-500/15 border-purple-500/35 text-purple-200 hover:text-white hover:bg-purple-500/25'
+            }`}
             title="Open Email Autopilot Control Center, Dry-Run Preview & Anti-Duplicate Guard"
           >
-            <ShieldCheck size={14} className="text-purple-300" />
-            <span>Email Autopilot</span>
+            <ShieldCheck size={14} className={liveDripState.running ? 'text-emerald-300' : 'text-purple-300'} />
+            <span>
+              {liveDripState.running
+                ? `Drip Live (${liveDripState.sent} sent${liveDripState.countdown > 0 ? ` · ${Math.floor(liveDripState.countdown / 60)}m ${liveDripState.countdown % 60}s` : ''})`
+                : 'Email Autopilot'}
+            </span>
           </button>
           <button
             onClick={handleTestTelegram}
@@ -3535,6 +3549,7 @@ export function LeadsLedgerClient({
         isOpen={isAutopilotOpen}
         onClose={() => setIsAutopilotOpen(false)}
         onLeadsUpdated={() => fetchLeads()}
+        onDripStateChange={setLiveDripState}
       />
     </div>
   )
