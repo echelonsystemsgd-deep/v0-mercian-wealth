@@ -37,6 +37,10 @@ export interface LiveAuditEvidence {
   hasPdfApplicationWall: boolean
   hasMixedContent: boolean
   copyrightYear: number | null
+  techStack: string[]
+  scriptTagCount: number
+  stylesheetTagCount: number
+  htmlSizeKB: number
   contactNameVerifiedOnSite: boolean | null
   misclassificationReason: string | null
   unreachableReason: string | null
@@ -191,10 +195,11 @@ function extractHrefs(html: string): Array<{ href: string; text: string }> {
   return matches
 }
 
-function countVisibleFormInputs(html: string): number {
+function countVisibleFormInputs(html: string): { maxInputs: number; isMultiStep: boolean } {
   const cleaned = stripScriptsAndStyles(html)
   const formMatches = cleaned.match(/<form\b[\s\S]*?<\/form>/gi) || []
   let maxContactInputs = 0
+  let isMultiStep = false
 
   for (const formHtml of formMatches) {
     const lower = formHtml.toLowerCase()
@@ -204,11 +209,17 @@ function countVisibleFormInputs(html: string): number {
       lower.includes('search-form') ||
       lower.includes('wp-block-search') ||
       lower.includes('newsletter') ||
-      lower.includes('mc4wp')
+      lower.includes('mc4wp') ||
+      lower.includes('cookie') ||
+      lower.includes('login')
     ) {
       continue
     }
+    if (/gform_page|wpcf7cf|multi-?step|wizard|elementor-field-type-step|ff-step-body|step-2/i.test(formHtml)) {
+      isMultiStep = true
+    }
     const inputs = formHtml.match(/<(?:input|textarea|select)\b[^>]*>/gi) || []
+    const seenGroupNames = new Set<string>()
     let visible = 0
     for (const tag of inputs) {
       const t = tag.toLowerCase()
@@ -219,30 +230,89 @@ function countVisibleFormInputs(html: string): number {
         t.includes("type='submit'") ||
         t.includes('type="button"') ||
         t.includes('type="search"') ||
+        t.includes('type="reset"') ||
         t.includes('aria-hidden="true"') ||
+        t.includes('display:none') ||
+        t.includes('display: none') ||
         (t.includes('wpcf7') && t.includes('hidden'))
       ) {
         continue
+      }
+      // Deduplicate radio/checkbox groups by name so a 5-option Yes/No question counts as 1 field, not 5
+      if (t.includes('type="radio"') || t.includes("type='radio'") || t.includes('type="checkbox"') || t.includes("type='checkbox'")) {
+        const nameMatch = tag.match(/\bname\s*=\s*["']([^"']+)["']/i)
+        const groupKey = nameMatch ? nameMatch[1].toLowerCase().replace(/\[\]$/, '') : ''
+        if (groupKey) {
+          if (seenGroupNames.has(groupKey)) continue
+          seenGroupNames.add(groupKey)
+        }
       }
       visible++
     }
     if (visible > maxContactInputs) maxContactInputs = visible
   }
 
-  return maxContactInputs
+  return { maxInputs: maxContactInputs, isMultiStep }
 }
 
 function detectEmbeddedBookingOrForm(html: string): boolean {
   const lower = html.toLowerCase()
   return (
-    /<iframe\b[^>]*src=["'][^"']*(calendly|cal\.com|typeform|jotform|hubspot|hsforms|active-crm|msgsndr|leadconnector|cognitoforms|wufoo|tally\.so|gravityforms)/i.test(
+    /<iframe\b[^>]*src=["'][^"']*(calendly|cal\.com|typeform|jotform|hubspot|hsforms|active-crm|msgsndr|leadconnector|cognitoforms|wufoo|tally\.so|gravityforms|acuityscheduling|tidycal|forms\.office|docs\.google\.com\/forms|zoho|pardot|smartsheet)/i.test(
       html
     ) ||
     lower.includes('wpcf7-form') ||
     lower.includes('wpforms-form') ||
     lower.includes('gform_wrapper') ||
-    lower.includes('hs-form')
+    lower.includes('hs-form') ||
+    lower.includes('hbspt.forms.create') ||
+    lower.includes('elementor-form') ||
+    lower.includes('et_pb_contact_form') ||
+    lower.includes('fluentform') ||
+    lower.includes('frm_forms') ||
+    lower.includes('nf-form-cont') ||
+    lower.includes('forminator-custom-form') ||
+    lower.includes('data-tf-widget') ||
+    lower.includes('calendly-inline-widget') ||
+    lower.includes('wix-forms') ||
+    lower.includes('sqs-block-form')
   )
+}
+
+function detectTechStack(html: string): {
+  techStack: string[]
+  scriptTagCount: number
+  stylesheetTagCount: number
+  htmlSizeKB: number
+  hasLegacyStack: boolean
+} {
+  const lower = html.toLowerCase()
+  const stack: string[] = []
+  if (lower.includes('/wp-content/') || lower.includes('wp-includes')) stack.push('WordPress')
+  if (lower.includes('elementor')) stack.push('Elementor')
+  if (lower.includes('et_pb_') || lower.includes('/themes/divi')) stack.push('Divi')
+  if (lower.includes('wpb_') || lower.includes('vc_row') || lower.includes('js_composer')) stack.push('WPBakery')
+  if (lower.includes('fusion-builder') || lower.includes('avada')) stack.push('Avada')
+  if (lower.includes('wixstatic.com') || lower.includes('wix.com')) stack.push('Wix')
+  if (lower.includes('squarespace.com') || lower.includes('static1.squarespace')) stack.push('Squarespace')
+  if (lower.includes('webflow.com') || lower.includes('w-nav')) stack.push('Webflow')
+  if (lower.includes('godaddy') || lower.includes('wsimg.com')) stack.push('GoDaddy Builder')
+  if (lower.includes('weebly')) stack.push('Weebly')
+  if (lower.includes('__next_data__') || lower.includes('/_next/')) stack.push('Next.js')
+  if (lower.includes('cdn.shopify.com')) stack.push('Shopify')
+  if (lower.includes('drupal')) stack.push('Drupal')
+  if (lower.includes('joomla')) stack.push('Joomla')
+  const jqMatch = lower.match(/jquery(?:\.min)?\.js\?ver=([12]\.\d+(?:\.\d+)?)/i)
+  if (jqMatch) stack.push(`Legacy jQuery ${jqMatch[1]}`)
+
+  const scriptTagCount = (html.match(/<script\b[^>]*\bsrc=/gi) || []).length
+  const stylesheetTagCount = (html.match(/<link\b[^>]*rel=["'][^"']*stylesheet/gi) || []).length
+  const htmlSizeKB = Math.round(Buffer.byteLength(html, 'utf8') / 1024)
+  const hasLegacyStack =
+    stack.some((s) => /WPBakery|Divi|Avada|Wix|GoDaddy|Weebly|Drupal|Joomla|Legacy jQuery/i.test(s)) ||
+    (stack.includes('WordPress') && scriptTagCount + stylesheetTagCount >= 45)
+
+  return { techStack: stack, scriptTagCount, stylesheetTagCount, htmlSizeKB, hasLegacyStack }
 }
 
 function extractEmails(text: string): string[] {
@@ -407,7 +477,7 @@ function detectMisclassification(params: {
     return 'Registered charity / church (non-commercial)'
   }
 
-  // 3. Clearly non-Wealth industry misclassified in CSV (e.g. timber wholesaler, dentist)
+  // 3. Clearly non-Wealth industry misclassified in CSV (e.g. timber wholesaler, dentist, membership club)
   const expectedWealth = /wealth|finance|account|tax|mortgage|payment|property|estate|invest|solicitor|probate|insurance|surveyor/i.test(
     `${params.niche || ''} ${params.businessType || ''}`
   )
@@ -417,6 +487,9 @@ function detectMisclassification(params: {
     }
     if (/\b(dental care|dentist|orthodont|invisalign|teeth whitening)\b/i.test(lowerText) && !/\b(accountant|wealth|finance)\b/i.test(lowerText)) {
       return 'Dental clinic (non-Wealth business)'
+    }
+    if (/\b(business development organisation|membership organisation|networking events|chamber of commerce)\b/i.test(lowerText) && !/\b(fca|authorised and regulated|mortgage|wealth management|chartered accountant)\b/i.test(lowerText)) {
+      return 'Regional business networking / membership club (non-Wealth SME)'
     }
   }
 
@@ -692,15 +765,24 @@ export async function auditLiveWebsite(
     (l) => l.href === '#' && /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i.test(l.text)
   ).length
 
-  // Dead '#' links on primary navigation labels
+  // Dead '#' links on primary navigation labels (NEVER flag dropdown/submenu parent triggers!)
   const primaryNavLabels = new Set(['home', 'about', 'about us', 'services', 'our services', 'contact', 'contact us', 'properties', 'locations', 'offices'])
-  const deadNavLabels = Array.from(
-    new Set(
-      homeLinks
-        .filter((l) => l.href === '#' && primaryNavLabels.has(l.text.trim().toLowerCase()))
-        .map((l) => l.text.trim())
-    )
-  ).slice(0, 4)
+  const deadNavLabels: string[] = []
+  {
+    const anchorRe = /<a\b([^>]*)href\s*=\s*(?:"#"|'#')([^>]*)>([\s\S]*?)<\/a>/gi
+    let am: RegExpExecArray | null
+    while ((am = anchorRe.exec(homeHtml)) !== null) {
+      const attrs = `${am[1] || ''} ${am[2] || ''}`.toLowerCase()
+      const label = stripTags(am[3] || '').trim()
+      if (!primaryNavLabels.has(label.toLowerCase())) continue
+      // Skip dropdown/accordion triggers cleanly
+      if (/dropdown|haspopup|aria-expanded|data-toggle|data-bs-toggle|sub-menu|has-children|nav-toggle/i.test(attrs)) continue
+      const surrounding = homeHtml.slice(Math.max(0, am.index - 120), am.index + am[0].length + 140).toLowerCase()
+      if (/menu-item-has-children|sub-menu|dropdown-menu|has-dropdown/i.test(surrounding)) continue
+      if (!deadNavLabels.includes(label)) deadNavLabels.push(label)
+      if (deadNavLabels.length >= 4) break
+    }
+  }
 
   const waLinks = combinedLinks.filter((l) => /wa\.me|api\.whatsapp\.com/i.test(l.href))
   const blankWhatsAppLinks = waLinks.filter((l) => /^https?:\/\/wa\.me\/?(\?.*)?$/i.test(l.href)).length
@@ -714,10 +796,14 @@ export async function auditLiveWebsite(
     validWaLinkObj?.href ||
     (discoveredUkMobile ? `https://wa.me/${discoveredUkMobile.replace(/[^0-9]/g, '')}` : null)
 
-  const homepageFormInputs = countVisibleFormInputs(homeHtml)
-  const contactFormInputs = contactHtml ? countVisibleFormInputs(contactHtml) : 0
+  const homeFormStats = countVisibleFormInputs(homeHtml)
+  const contactFormStats = contactHtml ? countVisibleFormInputs(contactHtml) : { maxInputs: 0, isMultiStep: false }
+  const homepageFormInputs = homeFormStats.maxInputs
+  const contactFormInputs = contactFormStats.maxInputs
   const maxFormInputs = Math.max(homepageFormInputs, contactFormInputs)
+  const isMultiStepForm = homeFormStats.isMultiStep || contactFormStats.isMultiStep
   const hasEmbeddedBookingOrForm = detectEmbeddedBookingOrForm(combinedHtml)
+  const stackInfo = detectTechStack(homeHtml)
 
   const hasPdfApplicationWall =
     combinedLinks.some(
@@ -836,8 +922,16 @@ export async function auditLiveWebsite(
       })
     }
 
+    // Never claim "no contact form" on JS-only SPA shells (React/Next/Wix/Squarespace) that mount forms client-side
+    const isJsSpaShell =
+      stackInfo.techStack.some((s) => /Next\.js|Wix|Squarespace/i.test(s)) ||
+      /<div\s+id=["'](?:root|__next|app)["']/i.test(homeHtml)
+
     const hasNoRealContactForm =
-      maxFormInputs === 0 && !hasEmbeddedBookingOrForm && (Boolean(contactHtml) || Boolean(homeHtml))
+      !isJsSpaShell &&
+      maxFormInputs === 0 &&
+      !hasEmbeddedBookingOrForm &&
+      (Boolean(contactHtml) || Boolean(homeHtml))
 
     if (hasNoRealContactForm) {
       const contactPathLabel = contactPageUrl ? new URL(contactPageUrl).pathname : 'your contact page'
@@ -853,7 +947,7 @@ export async function auditLiveWebsite(
         cost: `it costs you warm enquiries from busy prospects browsing on mobile after hours who will not copy an email address or print a form`,
         fix: `a pre-built tailored prototype for ${businessName} with a 60-second mobile enquiry flow and direct consultation booking`,
       })
-    } else if (maxFormInputs >= 10) {
+    } else if (maxFormInputs >= 10 && !isMultiStepForm) {
       verifiedFindings.push({
         code: 'heavy_form_wall',
         severity: 'medium',
@@ -943,14 +1037,27 @@ export async function auditLiveWebsite(
       })
     }
 
-    if (primaryRes.ttfbMs >= 2800) {
+    if (primaryRes.ttfbMs >= 1800) {
       verifiedFindings.push({
         code: 'slow_ttfb',
-        severity: 'medium',
+        severity: primaryRes.ttfbMs >= 2800 ? 'high' : 'medium',
         title: `Slow ${(primaryRes.ttfbMs / 1000).toFixed(1)}s server response time`,
-        detail: `initial server response took ${(primaryRes.ttfbMs / 1000).toFixed(1)} seconds before the page started loading`,
-        cost: `it causes impatient mobile visitors to back out before your services finish loading`,
-        fix: `a fast-loading mobile prototype for ${businessName} built for sub-second smartphone speed`,
+        detail: `your site takes ${(primaryRes.ttfbMs / 1000).toFixed(1)} seconds just to start responding on mobile`,
+        cost: `it causes impatient prospects comparing local firms on their phone to back out and click a faster competitor before your page even loads`,
+        fix: `a fast-loading modern prototype for ${businessName} engineered for instant sub-second mobile speed`,
+      })
+    }
+
+    const totalAssets = stackInfo.scriptTagCount + stackInfo.stylesheetTagCount
+    if (stackInfo.hasLegacyStack || totalAssets >= 45 || stackInfo.htmlSizeKB >= 220) {
+      const stackLabel = stackInfo.techStack.length > 0 ? stackInfo.techStack.slice(0, 2).join(' + ') : 'an older builder stack'
+      verifiedFindings.push({
+        code: 'bloated_legacy_stack',
+        severity: totalAssets >= 55 || stackInfo.htmlSizeKB >= 300 ? 'medium' : 'low',
+        title: `Heavy ${stackLabel} stack (${totalAssets} scripts & stylesheets)`,
+        detail: `your website is running on ${stackLabel} loading ${totalAssets} separate scripts and stylesheets (${stackInfo.htmlSizeKB}KB of page code), making mobile pages feel noticeably heavier and slower than newer local competitors`,
+        cost: `it quietly costs you mobile enquiries and local search momentum against faster, modernised competitors`,
+        fix: `a lightweight, modern mobile-first prototype for ${businessName} cutting script bloat and making enquiry capture instant`,
       })
     }
   }
@@ -1060,6 +1167,10 @@ export async function auditLiveWebsite(
     hasPdfApplicationWall,
     hasMixedContent,
     copyrightYear,
+    techStack: stackInfo.techStack,
+    scriptTagCount: stackInfo.scriptTagCount,
+    stylesheetTagCount: stackInfo.stylesheetTagCount,
+    htmlSizeKB: stackInfo.htmlSizeKB,
     contactNameVerifiedOnSite,
     misclassificationReason,
     unreachableReason: primaryRes.error,

@@ -161,6 +161,13 @@ node skills/website-audit/scripts/check_accessibility.mjs http://localhost:3000
 
 ## Skill Version & Changelog
 
+### Version 4.1.0 (2026-12-17)
+* **Real-Chromium 65-Site Full Re-Audit & Static-HTML False-Positive Elimination (Auditor v3)**:
+  - Audited all **65** active CRM prospects (`38 Grade A`, `12 Grade B`, `9 Grade C`, `6 Auto-Hold`) in real headless Chromium across Mobile (`390x844` Homepage + Contact) and Desktop (`1440x900`), replacing every brittle visual assumption with empirically measured truth.
+  - Upgraded serverless auditor (`lib/auditor/live-site-auditor.ts` + `lib/auditor/persist-audit.ts` → `v3-forensic-verified`) to eliminate static-HTML false positives: radio/checkbox group deduplication, multi-step wizard detection, JS-SPA form shell protection (Squarespace/Next.js/Wix/HubSpot), dropdown-safe `#` navigation checking, and regional networking/membership club misclassification blocking.
+  - Added **Competitive Speed, Page Weight & Tech Stack Bloat** detection (`WordPress + Divi/WPBakery/Avada/Elementor`, `Drupal/Joomla`, legacy `jQuery 1.x/2.x`, script/stylesheet bloat, slow server response, outdated `© 2016–2024` branding) translated into plain commercial English so every claim is 100% undeniable when a prospect checks their own site.
+  - Updated Living Prospect Audit Ledger (`references/prospect-audit-ledger.md`) across all 65 verified prospects including the latest 10-lead drop (`My Probate Solicitors`, `Blackstone Financial Management`, `Keepstead Money`, `Complete Business Finance`, `PBS Mortgage Solutions LTD`, `thinkmoney`, `CanDo Payments`, `Pro Manchester`, `Healey Mortgages`, `Red Sea Finance`).
+
 ### Version 4.0.0 (2026-12-16)
 * **Added Sections P, Q & R + Living Prospect Audit Ledger (`references/prospect-audit-ledger.md`) across 55 Verified UK Wealth & B2B Prospect Audits (`37 Grade A`, `9 Grade B`, `4 Grade C`, `5 Auto-Hold Misclassified`)**:
   - Extended Master Taxonomy with IDs `153–168` capturing real-world UK Wealth, Mortgage, Property, Insurance, Commercial Finance, and Accountancy defects (`TECH-TEL-LABEL-PREFIX`, `TECH-MAILTO-DEAD-HASH`, `UI-LIVE-DEMO-EMAIL-LEAK`, `UI-INVISIBLE-LOGO-CONTRAST`, `UI-UNFINISHED-TEAM-TBC`, `UI-BRAND-NAME-MISMATCH`, `INTAKE-BLANK-BOOKING-EMBED`, `INTAKE-BROKEN-RECAPTCHA-WALL`, `INTAKE-PDF-APPLICATION-WALL`, `MOBILE-COOKIE-OVERLAY-TRAPS-CTA`, `MOBILE-EMAIL-TEXT-OVERFLOW`, `TECH-BROKEN-STYLESHEET-RENDER`, `UI-GOOGLE-MAPS-BILLING-WATERMARK`, `UX-EMPTY-CONTACT-OR-ABOUT-PAGE`, `QUAL-MISCLASSIFIED-NON-UK-OR-NON-WEALTH`, `UX-HIDDEN-MOBILE-OPPORTUNITY`).

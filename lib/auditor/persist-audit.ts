@@ -73,7 +73,7 @@ export async function runAndPersistLeadAudit(
     audit_evidence: result.evidence,
     audit_report: result.report,
     audited_at: result.report.auditedAt,
-    auditor_version: 'v2-forensic-zero-fp',
+    auditor_version: 'v3-forensic-verified',
     discovered_uk_mobile: result.discoveredUkMobile || existingMeta.discovered_uk_mobile || null,
     discovered_whatsapp_url: result.discoveredWhatsAppUrl || existingMeta.discovered_whatsapp_url || null,
     auto_audit_error: null,
