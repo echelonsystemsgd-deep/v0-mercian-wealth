@@ -415,7 +415,12 @@ export async function runInboxReplySync(db: any) {
     .eq('is_archived', false)
 
   const candidates = (contactedLeads || [])
-    .filter((l: any) => l.email && !(l.scraped_metadata as any)?.replied_at)
+    .filter(
+      (l: any) =>
+        l.email &&
+        !(l.scraped_metadata as any)?.replied_at &&
+        !(l.scraped_metadata as any)?.bounced_at
+    )
     .map((l: any) => ({
       leadId: l.id,
       email: String(l.email).trim().toLowerCase(),
@@ -477,7 +482,7 @@ export async function runInboxReplySync(db: any) {
 
   for (const b of scan.bounces) {
     const leadRow = (contactedLeads || []).find((l: any) => l.id === b.leadId)
-    if (!leadRow) continue
+    if (!leadRow || (leadRow.scraped_metadata as any)?.bounced_at) continue
     const nextMeta = {
       ...(leadRow.scraped_metadata || {}),
       bounced_at: nowIso,
