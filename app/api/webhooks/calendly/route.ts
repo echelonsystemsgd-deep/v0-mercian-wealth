@@ -1,10 +1,47 @@
+import crypto from 'crypto'
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { notifyTelegramBooking } from '@/lib/telegram'
 
+function verifyCalendlySignature(rawBody: string, signatureHeader: string | null, signingKey: string): boolean {
+  if (!signatureHeader) return false
+  const parts = Object.fromEntries(
+    signatureHeader.split(',').map((kv) => {
+      const idx = kv.indexOf('=')
+      return idx > 0 ? [kv.slice(0, idx).trim(), kv.slice(idx + 1).trim()] : ['', '']
+    })
+  )
+  const timestamp = parts['t']
+  const v1 = parts['v1']
+  if (!timestamp || !v1) return false
+  const expected = crypto
+    .createHmac('sha256', signingKey)
+    .update(`${timestamp}.${rawBody}`)
+    .digest('hex')
+  try {
+    return crypto.timingSafeEqual(Buffer.from(v1, 'utf8'), Buffer.from(expected, 'utf8'))
+  } catch {
+    return false
+  }
+}
+
 export async function POST(request: Request) {
   try {
-    const body = await request.json()
+    const rawBody = await request.text()
+    const signingKey = process.env.CALENDLY_WEBHOOK_SIGNING_KEY?.trim()
+    if (signingKey) {
+      const sig = request.headers.get('calendly-webhook-signature')
+      if (!verifyCalendlySignature(rawBody, sig, signingKey)) {
+        return NextResponse.json({ error: 'Invalid Calendly webhook signature' }, { status: 401 })
+      }
+    }
+
+    let body: any
+    try {
+      body = JSON.parse(rawBody)
+    } catch {
+      return NextResponse.json({ error: 'Malformed JSON body' }, { status: 400 })
+    }
     const { event, payload } = body
 
     if (!event || !payload) {
@@ -16,7 +53,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Database service unavailable' }, { status: 500 })
     }
 
-    const { email, name, questions_and_answers, text_reminder_number } = payload
+    const rawEmail = String(payload.email || '').trim().toLowerCase()
+    const email = rawEmail || null
+    const { name, questions_and_answers, text_reminder_number } = payload
     const calendlyEventUri = payload.event || '' // e.g. "https://api.calendly.com/scheduled_events/12345"
     const calendlyEventId = calendlyEventUri.split('/').pop() || calendlyEventUri
 
@@ -42,12 +81,16 @@ export async function POST(request: Request) {
         })
       }
 
-      // Check if lead exists
-      const { data: existingLead, error: selectError } = await supabaseAdmin
-        .from('leads')
-        .select('*')
-        .eq('email', email)
-        .maybeSingle()
+      // Check if lead exists (case-insensitive email match)
+      const { data: existingLead } = email
+        ? await supabaseAdmin
+            .from('leads')
+            .select('*')
+            .ilike('email', email)
+            .order('created_at', { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : { data: null }
 
       let leadId = null
 
@@ -138,6 +181,13 @@ export async function POST(request: Request) {
             .update({ status: 'Contacted' })
             .eq('id', session.lead_id)
         }
+        await notifyTelegramBooking({
+          eventType: 'canceled',
+          name,
+          email,
+          phone: text_reminder_number || null,
+          scheduledAt: session.scheduled_at || null,
+        }).catch((err) => console.error('[Calendly] Telegram canceled alert failed:', err))
         return NextResponse.json({ success: true, event: 'invitee.canceled', sessionId: session.id })
       }
 
