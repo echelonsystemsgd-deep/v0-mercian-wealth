@@ -13,7 +13,7 @@ import {
 interface AttentionPanelProps {
   unreadMessagesCount: number
   pendingApprovalsCount: number
-  coldLeadsCount: number
+  dueFollowUpsCount: number
   todaySessionCount: number
 }
 
@@ -22,13 +22,13 @@ interface AttentionPanelProps {
 export function AttentionPanel({
   unreadMessagesCount,
   pendingApprovalsCount,
-  coldLeadsCount,
+  dueFollowUpsCount,
   todaySessionCount,
 }: AttentionPanelProps) {
   const hasItems =
     unreadMessagesCount > 0 ||
     pendingApprovalsCount > 0 ||
-    coldLeadsCount > 0 ||
+    dueFollowUpsCount > 0 ||
     todaySessionCount > 0
 
   return (
@@ -88,23 +88,23 @@ export function AttentionPanel({
               </Link>
             )}
 
-            {coldLeadsCount > 0 && (
+            {dueFollowUpsCount > 0 && (
               <Link
-                href="/admin/leads?status=New"
-                className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-rose-500/5 border border-rose-500/20 hover:border-rose-400/40 hover:bg-rose-500/10 transition-all duration-200 group"
+                href="/admin/leads?queue=due_followup"
+                className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl bg-amber-500/5 border border-amber-500/20 hover:border-amber-400/40 hover:bg-amber-500/10 transition-all duration-200 group"
               >
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-6 h-6 rounded-lg bg-rose-500/10 flex items-center justify-center shrink-0">
-                    <AlertTriangle size={11} className="text-rose-400" />
+                  <div className="w-6 h-6 rounded-lg bg-amber-500/10 flex items-center justify-center shrink-0">
+                    <AlertTriangle size={11} className="text-amber-400" />
                   </div>
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-white truncate">
-                      {coldLeadsCount} cold lead{coldLeadsCount > 1 ? 's' : ''} — 48h+
+                      {dueFollowUpsCount} follow-up{dueFollowUpsCount > 1 ? 's' : ''} due today
                     </p>
-                    <p className="text-[10px] text-zinc-400">Uncontacted for over 2 days</p>
+                    <p className="text-[10px] text-zinc-400">Ready for Email Autopilot &amp; WhatsApp loop</p>
                   </div>
                 </div>
-                <ArrowUpRight size={12} className="text-rose-400/60 group-hover:text-rose-400 shrink-0 transition-colors" />
+                <ArrowUpRight size={12} className="text-amber-400/60 group-hover:text-amber-400 shrink-0 transition-colors" />
               </Link>
             )}
 

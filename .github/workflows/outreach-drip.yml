@@ -2,8 +2,13 @@ name: Mercian Outreach Safe Email Drip
 
 on:
   schedule:
-    # Runs every 5 minutes, Mon-Fri 08:00-18:55 UTC; the server strictly enforces the exact UK window configured in Caps & UK Window
+    # Runs every 5 minutes, Mon-Fri 08:00-18:55 UTC; server enforces exact UK send window, 4m spacing, and daily caps
     - cron: '*/5 8-18 * * 1-5'
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/outreach-drip.yml'
   workflow_dispatch:
 
 concurrency:

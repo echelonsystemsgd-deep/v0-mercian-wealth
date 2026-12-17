@@ -10,6 +10,7 @@ interface AutopilotPillState {
   day1Cap: number
   todayTotal: number
   totalCap: number
+  dueFollowUps: number
   windowLabel: string
 }
 
@@ -21,6 +22,7 @@ export function AutopilotStatusPill() {
     day1Cap: 10,
     todayTotal: 0,
     totalCap: 25,
+    dueFollowUps: 0,
     windowLabel: '08:00–13:00 UK',
   })
 
@@ -41,6 +43,7 @@ export function AutopilotStatusPill() {
         day1Cap: Number(s.daily_day1_cap || 10),
         todayTotal: Number(json.todayTotalSent || 0),
         totalCap: Number(s.daily_total_cap || 25),
+        dueFollowUps: Array.isArray(json.followUpQueue) ? json.followUpQueue.length : 0,
         windowLabel: `${String(s.window_start_hour ?? 8).padStart(2, '0')}:00–${String(s.window_end_hour ?? 13).padStart(2, '0')} UK`,
       })
     } catch {
@@ -78,7 +81,7 @@ export function AutopilotStatusPill() {
       href="/admin/leads?autopilot=1"
       title={
         state.enabled
-          ? `Automated Emails ACTIVE (${state.todayDay1}/${state.day1Cap} Day-1 · ${state.todayTotal}/${state.totalCap} Total · Window ${state.windowLabel}) — Click to manage`
+          ? `Automated Emails ACTIVE (${state.todayDay1}/${state.day1Cap} Day-1 · ${state.todayTotal}/${state.totalCap} Total · ${state.dueFollowUps} Follow-Ups Due · Window ${state.windowLabel}) — Click to manage`
           : 'Automated Emails PAUSED — Click to manage'
       }
       className={`inline-flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl border text-[11px] font-mono font-bold transition-all ${
@@ -99,11 +102,13 @@ export function AutopilotStatusPill() {
       </span>
       <span className="hidden md:inline">
         {state.enabled
-          ? `Auto-Emails ON · ${state.todayDay1}/${state.day1Cap}`
+          ? state.dueFollowUps > 0
+            ? `Auto-Emails ON · ${state.todayTotal}/${state.totalCap} · ${state.dueFollowUps} FU Due`
+            : `Auto-Emails ON · ${state.todayTotal}/${state.totalCap} Sent`
           : 'Auto-Emails Paused'}
       </span>
       <span className="md:hidden">
-        {state.enabled ? `ON ${state.todayDay1}/${state.day1Cap}` : 'Paused'}
+        {state.enabled ? `ON ${state.todayTotal}/${state.totalCap}` : 'Paused'}
       </span>
     </Link>
   )

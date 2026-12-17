@@ -46,13 +46,49 @@ export interface FollowUpCadenceState {
 }
 
 /**
- * 44-hour "every other day" cadence window:
- * If you email at 1:30pm Monday, Wednesday at 9:30am (44h later) automatically flips Due
- * so morning follow-up sprints never get stuck waiting until afternoon.
+ * True UK "every other day" cadence window:
+ * Any lead contacted on Day N flips Due cleanly by 08:00 AM UK on Day N+2
+ * (requiring >= 2 UK calendar days AND a 36h minimum safety floor, or >= 44h raw).
+ * This ensures 08:00 AM morning digests & Autopilot sprints never stall waiting
+ * until 09:25 or 11:25 AM!
  */
 export const EVERY_OTHER_DAY_HOURS = 44
+export const MIN_EVERY_OTHER_DAY_SAFETY_HOURS = 36
 export const LOOP_REST_HOURS = 14 * 24 // 14 days rest after Week 2 Call #3 before Cycle N+1
 export const MAX_WEEK2_COLD_CALLS = 3
+
+function getUkDateKey(ms: number): string {
+  const fmt = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Europe/London',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  })
+  return fmt.format(new Date(ms))
+}
+
+function getUkCalendarDaysBetween(anchorMs: number, nowMs: number): number {
+  const [ay, am, ad] = getUkDateKey(anchorMs).split('-').map(Number)
+  const [by, bm, bd] = getUkDateKey(nowMs).split('-').map(Number)
+  return Math.floor((Date.UTC(by, bm - 1, bd) - Date.UTC(ay, am - 1, ad)) / (24 * 60 * 60 * 1000))
+}
+
+function isEveryOtherDayDue(anchorMs: number, nowMs: number): boolean {
+  const hoursElapsed = Math.max(0, (nowMs - anchorMs) / (1000 * 60 * 60))
+  if (hoursElapsed >= EVERY_OTHER_DAY_HOURS) return true
+  const ukDays = getUkCalendarDaysBetween(anchorMs, nowMs)
+  return ukDays >= 2 && hoursElapsed >= MIN_EVERY_OTHER_DAY_SAFETY_HOURS
+}
+
+function getNextEveryOtherDayDueMs(anchorMs: number): number {
+  const [y, m, d] = getUkDateKey(anchorMs).split('-').map(Number)
+  // Target 08:00 UK/UTC two calendar days later, floored by 36h safety gap
+  const morningTargetMs = Date.UTC(y, m - 1, d + 2, 8, 0, 0)
+  return Math.min(
+    anchorMs + EVERY_OTHER_DAY_HOURS * 3600 * 1000,
+    Math.max(morningTargetMs, anchorMs + MIN_EVERY_OTHER_DAY_SAFETY_HOURS * 3600 * 1000)
+  )
+}
 
 function formatCountdown(hoursLeft: number): string {
   const safe = Math.max(1, Math.ceil(hoursLeft))
@@ -169,15 +205,15 @@ export function getLeadFollowUpCadence(
     const nextAttempt = coldCallsLogged + 1
     const anchorIso = coldCallsLogged > 0 && lastColdCallAt ? lastColdCallAt : fu3SentAt
     const anchorMs = new Date(anchorIso).getTime()
-    const hoursSinceAnchor = Math.max(0, (nowMs - anchorMs) / (1000 * 60 * 60))
+    const nextDueMs = getNextEveryOtherDayDueMs(anchorMs)
 
-    if (hoursSinceAnchor >= EVERY_OTHER_DAY_HOURS) {
+    if (isEveryOtherDayDue(anchorMs, nowMs)) {
       return {
         ...base,
         stage: 'due_cold_call',
         phase: 'week2_cold_call',
         hoursUntilNext: 0,
-        nextDueAt: new Date(anchorMs + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+        nextDueAt: new Date(nextDueMs).toISOString(),
         badgeText: `Week 2 · Cold Call #${nextAttempt}/${MAX_WEEK2_COLD_CALLS}${cycleTag}`,
         badgeColor: 'bg-[#DAA640]/25 text-[#F5D90A] border-[#DAA640]/50',
         isDueNow: true,
@@ -188,13 +224,13 @@ export function getLeadFollowUpCadence(
       }
     }
 
-    const hoursLeft = Math.max(1, EVERY_OTHER_DAY_HOURS - hoursSinceAnchor)
+    const hoursLeft = Math.max(1, (nextDueMs - nowMs) / (1000 * 60 * 60))
     return {
       ...base,
       stage: coldCallsLogged > 0 ? 'cooling_cold_call' : 'cooling_week2',
       phase: 'week2_cold_call',
       hoursUntilNext: Math.ceil(hoursLeft),
-      nextDueAt: new Date(anchorMs + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+      nextDueAt: new Date(nextDueMs).toISOString(),
       badgeText:
         coldCallsLogged > 0
           ? `Call #${coldCallsLogged} Logged · Call #${nextAttempt} in ${formatCountdown(hoursLeft)}`
@@ -208,17 +244,17 @@ export function getLeadFollowUpCadence(
     }
   }
 
-  // ── PHASE 1 (Day 7): Day 5 sent -> wait 44h -> Due Day 7 Final ──
+  // ── PHASE 1 (Day 7): Day 5 sent -> every other UK day -> Due Day 7 Final ──
   if (fu2SentAt) {
     const fu2Ms = new Date(fu2SentAt).getTime()
-    const hoursSinceFu2 = Math.max(0, (nowMs - fu2Ms) / (1000 * 60 * 60))
-    if (hoursSinceFu2 >= EVERY_OTHER_DAY_HOURS) {
+    const nextDueMs = getNextEveryOtherDayDueMs(fu2Ms)
+    if (isEveryOtherDayDue(fu2Ms, nowMs)) {
       return {
         ...base,
         stage: 'due_day7',
         phase: 'week1_followup',
         hoursUntilNext: 0,
-        nextDueAt: new Date(fu2Ms + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+        nextDueAt: new Date(nextDueMs).toISOString(),
         badgeText: `Due Day 7 Final${cycleTag}`,
         badgeColor: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
         isDueNow: true,
@@ -228,13 +264,13 @@ export function getLeadFollowUpCadence(
         coldCallAttempt: 0,
       }
     }
-    const hoursLeft = Math.max(1, EVERY_OTHER_DAY_HOURS - hoursSinceFu2)
+    const hoursLeft = Math.max(1, (nextDueMs - nowMs) / (1000 * 60 * 60))
     return {
       ...base,
       stage: 'cooling_day7',
       phase: 'week1_followup',
       hoursUntilNext: Math.ceil(hoursLeft),
-      nextDueAt: new Date(fu2Ms + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+      nextDueAt: new Date(nextDueMs).toISOString(),
       badgeText: `Day 5 Sent · Day 7 in ${formatCountdown(hoursLeft)}`,
       badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
       isDueNow: false,
@@ -245,17 +281,17 @@ export function getLeadFollowUpCadence(
     }
   }
 
-  // ── PHASE 1 (Day 5): Day 3 sent -> wait 44h -> Due Day 5 Follow-Up ──
+  // ── PHASE 1 (Day 5): Day 3 sent -> every other UK day -> Due Day 5 Follow-Up ──
   if (fu1SentAt) {
     const fu1Ms = new Date(fu1SentAt).getTime()
-    const hoursSinceFu1 = Math.max(0, (nowMs - fu1Ms) / (1000 * 60 * 60))
-    if (hoursSinceFu1 >= EVERY_OTHER_DAY_HOURS) {
+    const nextDueMs = getNextEveryOtherDayDueMs(fu1Ms)
+    if (isEveryOtherDayDue(fu1Ms, nowMs)) {
       return {
         ...base,
         stage: 'due_day5',
         phase: 'week1_followup',
         hoursUntilNext: 0,
-        nextDueAt: new Date(fu1Ms + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+        nextDueAt: new Date(nextDueMs).toISOString(),
         badgeText: `Due Day 5 Follow-Up${cycleTag}`,
         badgeColor: 'bg-orange-500/20 text-orange-300 border-orange-500/40',
         isDueNow: true,
@@ -265,13 +301,13 @@ export function getLeadFollowUpCadence(
         coldCallAttempt: 0,
       }
     }
-    const hoursLeft = Math.max(1, EVERY_OTHER_DAY_HOURS - hoursSinceFu1)
+    const hoursLeft = Math.max(1, (nextDueMs - nowMs) / (1000 * 60 * 60))
     return {
       ...base,
       stage: 'cooling_day5',
       phase: 'week1_followup',
       hoursUntilNext: Math.ceil(hoursLeft),
-      nextDueAt: new Date(fu1Ms + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+      nextDueAt: new Date(nextDueMs).toISOString(),
       badgeText: `Day 3 Sent · Day 5 in ${formatCountdown(hoursLeft)}`,
       badgeColor: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
       isDueNow: false,
@@ -282,15 +318,16 @@ export function getLeadFollowUpCadence(
     }
   }
 
-  // ── PHASE 1 (Day 3): Day 1 sent -> wait 44h -> Due Day 3 Follow-Up ──
-  if (hoursSinceContact >= EVERY_OTHER_DAY_HOURS) {
-    const daysAgo = Math.max(2, Math.floor(hoursSinceContact / 24))
+  // ── PHASE 1 (Day 3): Day 1 sent -> every other UK day -> Due Day 3 Follow-Up ──
+  const nextDueDay3Ms = getNextEveryOtherDayDueMs(safeContactTime)
+  if (isEveryOtherDayDue(safeContactTime, nowMs)) {
+    const daysAgo = Math.max(2, getUkCalendarDaysBetween(safeContactTime, nowMs))
     return {
       ...base,
       stage: 'due_day3',
       phase: 'week1_followup',
       hoursUntilNext: 0,
-      nextDueAt: new Date(safeContactTime + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+      nextDueAt: new Date(nextDueDay3Ms).toISOString(),
       badgeText: `Due Day 3 (${daysAgo}d ago)${cycleTag}`,
       badgeColor: 'bg-amber-400/20 text-amber-300 border-amber-400/40',
       isDueNow: true,
@@ -301,13 +338,13 @@ export function getLeadFollowUpCadence(
     }
   }
 
-  const hoursLeft = Math.max(1, EVERY_OTHER_DAY_HOURS - hoursSinceContact)
+  const hoursLeft = Math.max(1, (nextDueDay3Ms - nowMs) / (1000 * 60 * 60))
   return {
     ...base,
     stage: 'cooling_day3',
     phase: 'week1_followup',
     hoursUntilNext: Math.ceil(hoursLeft),
-    nextDueAt: new Date(safeContactTime + EVERY_OTHER_DAY_HOURS * 3600 * 1000).toISOString(),
+    nextDueAt: new Date(nextDueDay3Ms).toISOString(),
     badgeText: `Cooling · Day 3 in ${formatCountdown(hoursLeft)}`,
     badgeColor: 'bg-white/5 text-zinc-400 border-white/10',
     isDueNow: false,

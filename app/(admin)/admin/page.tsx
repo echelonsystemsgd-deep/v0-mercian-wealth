@@ -3,6 +3,8 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { CommandCenterCockpit } from '@/components/admin/command-center-cockpit'
 import { calculateWealthMilestone } from '@/lib/wealth-milestones'
 import { getHistoricalLeadStatusBaseline } from '@/lib/historical-lead-metrics'
+import { getLeadFollowUpCadence } from '@/lib/outreach-cadence'
+import type { AreaDataPoint } from '@/components/admin/charts/outreach-area-chart'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -33,10 +35,11 @@ export default async function AdminDashboardPage() {
     todaySessionsRes,
     rawFreshLeadsRes,
     recentLeadsPreviewRes,
+    receiptsRes,
   ] = await Promise.allSettled([
     db
       .from('leads')
-      .select('id, status, created_at')
+      .select('id, status, created_at, updated_at, scraped_metadata')
       .eq('is_archived', false)
       .neq('status', 'Spam'),
     db
@@ -87,6 +90,12 @@ export default async function AdminDashboardPage() {
       .neq('status', 'Spam')
       .order('created_at', { ascending: false })
       .limit(5),
+    db
+      .from('outreach_send_receipts')
+      .select('sent_at, created_at, status')
+      .eq('status', 'sent')
+      .order('created_at', { ascending: false })
+      .limit(300),
   ])
 
   const funnelLeads = funnelLeadsRes.status === 'fulfilled' ? (funnelLeadsRes.value.data || []) : []
@@ -99,6 +108,7 @@ export default async function AdminDashboardPage() {
   const todaySessions = todaySessionsRes.status === 'fulfilled' ? (todaySessionsRes.value.data || []) : []
   const rawFreshLeads = rawFreshLeadsRes.status === 'fulfilled' ? (rawFreshLeadsRes.value.data || []) : []
   const recentLeadsPreview = recentLeadsPreviewRes.status === 'fulfilled' ? (recentLeadsPreviewRes.value.data || []) : []
+  const sentReceipts = receiptsRes.status === 'fulfilled' ? (receiptsRes.value.data || []) : []
 
   // Derived lead & session counts + lifetime historical baseline from activity_logs
   const historicalBaseline = await getHistoricalLeadStatusBaseline(
@@ -107,29 +117,42 @@ export default async function AdminDashboardPage() {
   )
   const leadsCount = funnelLeads.length
   const sessionsCount = allScheduledSessions.length
-  const freshLeadsCount = funnelLeads.filter((l) => l.status === 'New').length
+  const freshLeadsCount = funnelLeads.filter((l: any) => {
+    if (l.status !== 'New') return false
+    const meta = (l.scraped_metadata || {}) as Record<string, any>
+    return meta.verification_status !== 'disqualified_misclassified' && meta.grade !== 'Hold'
+  }).length
   const contactedCount =
-    funnelLeads.filter((l) => l.status === 'Contacted').length + (historicalBaseline.Contacted || 0)
-  const activeCallBookedLeads = funnelLeads.filter((l) => l.status === 'Call Booked').length
+    funnelLeads.filter((l: any) => l.status === 'Contacted').length + (historicalBaseline.Contacted || 0)
+  const activeCallBookedLeads = funnelLeads.filter((l: any) => l.status === 'Call Booked').length
   const bookedCount = Math.max(sessionsCount, activeCallBookedLeads)
-  const proposalCount = funnelLeads.filter((l) => l.status === 'Proposal Sent').length
-  const coldLeadsCount = funnelLeads.filter(
-    (l) => l.status === 'New' && l.created_at && l.created_at < fortyEightHoursAgo
-  ).length
+  const proposalCount = funnelLeads.filter((l: any) => l.status === 'Proposal Sent').length
+
+  // Exact live due follow-ups & Week-2 cold calls (100% synced with /admin/leads & Email Autopilot)
+  const nowMs = now.getTime()
+  const dueFollowUpsCount = funnelLeads.filter((l: any) => {
+    if (l.status !== 'Contacted') return false
+    const meta = (l.scraped_metadata || {}) as Record<string, any>
+    if (meta.replied_at || meta.bounced_at || meta.grade === 'Hold' || meta.verification_status === 'disqualified_misclassified') {
+      return false
+    }
+    return getLeadFollowUpCadence(l, nowMs).isDueNow
+  }).length
+
   const imminentSessionCount = allScheduledSessions.filter(
     (s) => s.scheduled_at && s.scheduled_at >= now.toISOString() && s.scheduled_at <= oneHourFromNow
   ).length
 
   const wonCount =
     Math.max(
-      funnelLeads.filter((l) => l.status === 'Won').length + (historicalBaseline.Won || 0),
+      funnelLeads.filter((l: any) => l.status === 'Won').length + (historicalBaseline.Won || 0),
       projectsFinancials.length
     )
   const totalOutreachPipeline = Math.max(freshLeadsCount + contactedCount + bookedCount + proposalCount + wonCount, 1)
 
   const funnelStages = [
-    { label: 'Fresh Leads', shortLabel: 'Leads', count: totalOutreachPipeline, color: '#A1A1AA' },
-    { label: 'WhatsApp Contacted', shortLabel: 'Contacted', count: contactedCount + bookedCount + proposalCount + wonCount, color: '#F59E0B' },
+    { label: 'Total Leads', shortLabel: 'Leads', count: totalOutreachPipeline, color: '#A1A1AA' },
+    { label: 'Outreach Contacted', shortLabel: 'Contacted', count: contactedCount + bookedCount + proposalCount + wonCount, color: '#F59E0B' },
     { label: 'Strategy Call Booked', shortLabel: 'Booked', count: bookedCount + proposalCount + wonCount, color: '#DAA640' },
     { label: 'Proposal Sent', shortLabel: 'Proposal', count: proposalCount + wonCount, color: '#DAA640' },
     { label: 'Won Client Deals', shortLabel: 'Won', count: wonCount, color: '#10B981' },
@@ -167,8 +190,17 @@ export default async function AdminDashboardPage() {
     clientAvatarMap[cp.id] = cp.avatar_url || null
   }
 
+  const gradeRank: Record<string, number> = { A: 1, B: 2, C: 3, Hold: 9 }
   const priorityOutreachLeads = rawFreshLeads
-    .sort((a, b) => {
+    .filter((l: any) => {
+      const meta = (l.scraped_metadata || {}) as Record<string, any>
+      const grade = String(meta.grade || 'B')
+      return meta.verification_status !== 'disqualified_misclassified' && grade !== 'Hold' && grade !== 'C'
+    })
+    .sort((a: any, b: any) => {
+      const aGrade = gradeRank[String(a.scraped_metadata?.grade || 'B')] || 5
+      const bGrade = gradeRank[String(b.scraped_metadata?.grade || 'B')] || 5
+      if (aGrade !== bGrade) return aGrade - bGrade
       const aClean = (a.phone || '').replace(/[^0-9]/g, '')
       const bClean = (b.phone || '').replace(/[^0-9]/g, '')
       const aMob = aClean.startsWith('447') || aClean.startsWith('07') ? 1 : 0
@@ -177,6 +209,27 @@ export default async function AdminDashboardPage() {
       return 0
     })
     .slice(0, 4)
+
+  // Build real 6-day Outreach Velocity & Realized Pipeline chart series from live receipts
+  const ukDayFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/London', year: 'numeric', month: '2-digit', day: '2-digit' })
+  const ukShortFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', day: '2-digit', month: 'short' })
+  const sendsByDay: Record<string, number> = {}
+  for (const r of sentReceipts) {
+    const ts = r.sent_at || r.created_at
+    if (!ts) continue
+    const key = ukDayFmt.format(new Date(ts))
+    sendsByDay[key] = (sendsByDay[key] || 0) + 1
+  }
+  const outreachSeries: AreaDataPoint[] = Array.from({ length: 6 }, (_, idx) => {
+    const d = new Date(nowMs - (5 - idx) * 24 * 60 * 60 * 1000)
+    const key = ukDayFmt.format(d)
+    return {
+      date: ukShortFmt.format(d),
+      label: idx === 5 ? 'Today' : ukShortFmt.format(d),
+      outreachSent: sendsByDay[key] || 0,
+      pipelineValue: Math.round(totalSales + totalPipeline),
+    }
+  })
 
   const upcomingBookingsPreview = allScheduledSessions.slice(0, 5).map((s: any) => {
     const leadInfo = Array.isArray(s.leads) ? s.leads[0] : s.leads
@@ -237,7 +290,7 @@ export default async function AdminDashboardPage() {
   // Totals for alert banner + attention panel
   const totalUnreadMessages = Object.values(unreadByProject).reduce((a, b) => a + b, 0)
   const totalSubmittedActionRequests = activeActionRequests.filter((req) => req.status === 'submitted').length
-  const hasAlerts = totalUnreadMessages > 0 || totalSubmittedActionRequests > 0 || coldLeadsCount > 0 || imminentSessionCount > 0
+  const hasAlerts = totalUnreadMessages > 0 || totalSubmittedActionRequests > 0 || dueFollowUpsCount > 0 || imminentSessionCount > 0
 
   // Normalise today sessions type (Supabase may return leads as array)
   type TodaySession = { id: string; scheduled_at: string; leads: { name: string } | null }
@@ -272,8 +325,9 @@ export default async function AdminDashboardPage() {
       hasAlerts={hasAlerts}
       totalUnreadMessages={totalUnreadMessages}
       totalSubmittedActionRequests={totalSubmittedActionRequests}
-      coldLeadsCount={coldLeadsCount}
+      dueFollowUpsCount={dueFollowUpsCount}
       imminentSessionCount={imminentSessionCount}
+      outreachSeries={outreachSeries}
       totalSales={totalSales}
       totalPipeline={totalPipeline}
       projectedMRR={projectedMRR}

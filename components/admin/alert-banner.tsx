@@ -6,7 +6,7 @@ import { AlertTriangle, MessageSquare, CheckSquare, Clock, Zap } from 'lucide-re
 interface AdminAlertBannerProps {
   unreadMessagesCount: number
   pendingApprovalsCount: number
-  coldLeadsCount: number
+  dueFollowUpsCount: number
   imminentSessionCount: number
 }
 
@@ -15,7 +15,7 @@ interface AdminAlertBannerProps {
 export function AdminAlertBanner({
   unreadMessagesCount,
   pendingApprovalsCount,
-  coldLeadsCount,
+  dueFollowUpsCount,
   imminentSessionCount,
 }: AdminAlertBannerProps) {
   // Determine highest-priority alert
@@ -31,10 +31,10 @@ export function AdminAlertBanner({
     alertMessage = `${pendingApprovalsCount} client submission${pendingApprovalsCount > 1 ? 's' : ''} awaiting your review`
     alertLink = '/admin/projects'
     alertIcon = <CheckSquare size={14} className="text-gold shrink-0" />
-  } else if (coldLeadsCount > 0) {
-    alertMessage = `${coldLeadsCount} new lead${coldLeadsCount > 1 ? 's' : ''} cold for 48+ hours — action required`
-    alertLink = '/admin/leads?status=New'
-    alertIcon = <AlertTriangle size={14} className="text-gold shrink-0" />
+  } else if (dueFollowUpsCount > 0) {
+    alertMessage = `${dueFollowUpsCount} follow-up${dueFollowUpsCount > 1 ? 's' : ''} due today in your 2-week loop`
+    alertLink = '/admin/leads?queue=due_followup'
+    alertIcon = <Clock size={14} className="text-gold shrink-0" />
   } else if (imminentSessionCount > 0) {
     alertMessage = `${imminentSessionCount} strategy session${imminentSessionCount > 1 ? 's' : ''} starting within the hour`
     alertLink = '/admin/bookings'

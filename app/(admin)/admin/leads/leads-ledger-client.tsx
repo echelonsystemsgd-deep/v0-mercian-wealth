@@ -991,8 +991,14 @@ export function LeadsLedgerClient({
       queueParam &&
       ['todays_queue', 'ready_to_whatsapp', 'due_followup', 'active_pipeline', 'needs_review', 'all'].includes(queueParam)
     ) {
-      setQueueFilter(queueParam as ActionQueue)
-      setQuickFilter('all')
+      if (queueParam === 'due_followup') {
+        setQuickFilter('follow_up')
+        setFollowUpSubFilter('due_now')
+        setQueueFilter('all')
+      } else {
+        setQueueFilter(queueParam as ActionQueue)
+        setQuickFilter('all')
+      }
       setStatusFilter([])
       setMasterStream('all')
     }
@@ -1061,13 +1067,22 @@ export function LeadsLedgerClient({
       }
       if (l.status === 'Contacted') {
         contacted++
-        if (cadence.isDueNow) dueFollowUpNow++
-        if (cadence.stage === 'due_day3') dueDay3++
-        if (cadence.stage === 'due_day5') dueDay5++
-        if (cadence.stage === 'due_day7') dueDay7++
-        if (cadence.stage === 'due_cold_call') dueColdCall++
-        if (cadence.stage === 'due_reloop') dueReloop++
-        if (cadence.isCooling) coolingDown++
+        const meta = (l.scraped_metadata || {}) as Record<string, any>
+        const pausedFromCadence = Boolean(
+          meta.replied_at ||
+            meta.bounced_at ||
+            meta.grade === 'Hold' ||
+            meta.verification_status === 'disqualified_misclassified'
+        )
+        if (!pausedFromCadence) {
+          if (cadence.isDueNow) dueFollowUpNow++
+          if (cadence.stage === 'due_day3') dueDay3++
+          if (cadence.stage === 'due_day5') dueDay5++
+          if (cadence.stage === 'due_day7') dueDay7++
+          if (cadence.stage === 'due_cold_call') dueColdCall++
+          if (cadence.stage === 'due_reloop') dueReloop++
+          if (cadence.isCooling) coolingDown++
+        }
       }
       if (phoneInfo.type === 'uk_landline') {
         landlines++
@@ -1082,7 +1097,11 @@ export function LeadsLedgerClient({
 
     const todaysQueueCount = Math.min(
       10,
-      leads.filter((l) => l.status === 'New' || l.status === 'Review requested').length
+      leads.filter((l) => {
+        if (l.status !== 'New' && l.status !== 'Review requested') return false
+        const meta = (l.scraped_metadata || {}) as Record<string, any>
+        return meta.verification_status !== 'disqualified_misclassified' && meta.grade !== 'Hold' && meta.grade !== 'C'
+      }).length
     )
 
     return {

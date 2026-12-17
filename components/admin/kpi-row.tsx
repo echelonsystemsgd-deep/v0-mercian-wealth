@@ -224,7 +224,7 @@ export function AdminKpiRow({
         >
           <div className="flex items-start justify-between w-full">
             <span className="text-[11px] font-mono font-medium uppercase tracking-wider text-zinc-400 truncate">
-              Inbound Leads
+              Active Leads
             </span>
             <div className="w-8 h-8 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0 ml-1 text-zinc-300 group-hover:scale-105 transition-transform">
               <Users size={14} />
@@ -501,7 +501,7 @@ export function AdminKpiRow({
                 <div>
                   <h3 className="text-base font-serif font-bold text-white">
                     {activeModal === 'leads'
-                      ? 'Inbound Leads Telemetry'
+                      ? 'Active Leads Telemetry'
                       : activeModal === 'projects'
                       ? 'Active Projects Summary'
                       : activeModal === 'bookings'

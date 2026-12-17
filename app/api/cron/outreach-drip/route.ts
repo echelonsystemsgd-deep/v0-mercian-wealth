@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdminSession } from '@/lib/admin-auth'
 import { dispatchNextOutreachEmail, runInboxReplySync } from '@/lib/outreach-dispatcher'
 import { autoAuditPendingNewLeads } from '@/lib/auditor/persist-audit'
+import { getUkMorningClock, sendDailyOutreachDigest } from '@/lib/cadence-digest'
 import { notifyTelegramAuditComplete } from '@/lib/telegram'
 
 export const dynamic = 'force-dynamic'
@@ -31,6 +32,16 @@ async function handleDrip(req: NextRequest) {
   }
 
   try {
+    // 0. Send the 8:00 AM UK Outreach Loop Digest automatically on the very first morning tick (Mon-Fri 08:00-08:59 UK, idempotently once/day)
+    const ukClock = getUkMorningClock()
+    let digestResult: any = null
+    if (!ukClock.isWeekend && ukClock.hour === 8) {
+      digestResult = await sendDailyOutreachDigest(supabaseAdmin, {
+        force: false,
+        triggeredBy: 'outreach_drip_8am',
+      }).catch(() => null)
+    }
+
     // 1. Auto-audit up to 2 unaudited New leads (zero false positives, auto-Hold on non-UK/non-Wealth, discovers UK mobiles)
     const autoAudited = await autoAuditPendingNewLeads(supabaseAdmin, 2).catch(() => [])
     for (const item of autoAudited) {
@@ -67,6 +78,7 @@ async function handleDrip(req: NextRequest) {
       ok: dispatch.ok,
       action: dispatch.action,
       message: dispatch.message || dispatch.error || 'Drip tick complete',
+      digestSent: Boolean(digestResult && !digestResult.skipped),
       autoAuditedCount: autoAudited.length,
       autoAudited: autoAudited.map((a) => ({
         businessName: a.businessName,

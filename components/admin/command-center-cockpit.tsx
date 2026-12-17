@@ -15,7 +15,7 @@ import { AdminKpiRow } from '@/components/admin/kpi-row'
 import { TodayScheduleStrip } from '@/components/admin/today-schedule-strip'
 import { TodayOutreachStrip } from '@/components/admin/today-outreach-strip'
 import { RevenueThermometer } from '@/components/admin/revenue-thermometer'
-import { OutreachAreaChart } from '@/components/admin/charts/outreach-area-chart'
+import { OutreachAreaChart, type AreaDataPoint } from '@/components/admin/charts/outreach-area-chart'
 import { OutreachFunnelChart } from '@/components/admin/charts/outreach-funnel-chart'
 import { ClientHealthGrid } from '@/components/admin/client-health-grid'
 import { AttentionPanel } from '@/components/admin/attention-panel'
@@ -28,8 +28,9 @@ interface CommandCenterCockpitProps {
   hasAlerts: boolean
   totalUnreadMessages: number
   totalSubmittedActionRequests: number
-  coldLeadsCount: number
+  dueFollowUpsCount: number
   imminentSessionCount: number
+  outreachSeries?: AreaDataPoint[]
   totalSales: number
   totalPipeline: number
   projectedMRR: number
@@ -140,7 +141,7 @@ export function CommandCenterCockpit(props: CommandCenterCockpitProps) {
             <AdminAlertBanner
               unreadMessagesCount={props.totalUnreadMessages}
               pendingApprovalsCount={props.totalSubmittedActionRequests}
-              coldLeadsCount={props.coldLeadsCount}
+              dueFollowUpsCount={props.dueFollowUpsCount}
               imminentSessionCount={props.imminentSessionCount}
             />
           )}
@@ -179,7 +180,7 @@ export function CommandCenterCockpit(props: CommandCenterCockpitProps) {
           {/* Outreach Telemetry Visualizations */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             <div className="lg:col-span-7">
-              <OutreachAreaChart />
+              <OutreachAreaChart data={props.outreachSeries} />
             </div>
             <div className="lg:col-span-5">
               <OutreachFunnelChart stages={props.funnelStages} />
@@ -195,7 +196,7 @@ export function CommandCenterCockpit(props: CommandCenterCockpitProps) {
               <AttentionPanel
                 unreadMessagesCount={props.totalUnreadMessages}
                 pendingApprovalsCount={props.totalSubmittedActionRequests}
-                coldLeadsCount={props.coldLeadsCount}
+                dueFollowUpsCount={props.dueFollowUpsCount}
                 todaySessionCount={props.safeTodaySessions.length}
               />
             </div>

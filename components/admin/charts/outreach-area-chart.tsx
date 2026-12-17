@@ -102,7 +102,7 @@ export function OutreachAreaChart({
             </h3>
           </div>
           <p className="text-xs text-zinc-400 mt-1">
-            Weekly WhatsApp volume indexed against generated deal pipeline.
+            Daily verified outreach sends indexed against realized pipeline value.
           </p>
         </div>
 
