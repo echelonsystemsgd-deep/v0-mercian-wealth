@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
+import Image from "next/image"
 import { Navbar } from "@/components/navbar"
 import { Footer } from "@/components/footer"
 import { PageFAQ } from "@/components/page-faq"
@@ -82,17 +83,25 @@ export default function PracticesPage() {
       <Navbar />
 
       <main className="relative pt-24 sm:pt-28 lg:pt-32 pb-20 overflow-hidden">
-        {/* Ambient background glow */}
-        <div 
-          className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[400px] pointer-events-none opacity-20 blur-[120px] rounded-full"
-          style={{ background: "radial-gradient(circle, #DAA640 0%, transparent 70%)" }}
-        />
+        {/* Bespoke Rim-Lit City of London Architectural Backdrop */}
+        <div className="absolute inset-x-0 top-0 h-[640px] pointer-events-none select-none" aria-hidden="true">
+          <Image
+            src="/images/cinema/london-obsidian.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-right-top opacity-45"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#050505]/70 via-[#050505]/65 to-[#050505]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(218,166,64,0.12)_0%,rgba(5,5,5,0.88)_70%)]" />
+        </div>
 
         {/* 1. HERO SECTION */}
         <section className="relative max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center pt-8 sm:pt-12 pb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 bg-[#121216] border border-[#E2B857]/40 text-[#E2B857] font-mono text-[10px] sm:text-xs font-bold uppercase tracking-[0.2em] mb-6 chamfered-sm">
-            <span className="w-1.5 h-1.5 bg-[#E2B857] animate-pulse" />
-            <span>[ PRACTICE INFRASTRUCTURE · THE AI SEARCH ERA ]</span>
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 border border-[#E2B857]/35 bg-[#100e14]/90 text-[#E2B857] font-mono text-[10px] sm:text-xs font-semibold uppercase tracking-[0.18em] mb-6 backdrop-blur-md">
+            <span className="w-1.5 h-1.5 bg-[#E2B857] rounded-full" />
+            <span>PRACTICE INFRASTRUCTURE · UK ACCOUNTANCY SYSTEMS</span>
           </div>
 
           <h1 className="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold uppercase tracking-wide text-white max-w-4xl mx-auto leading-[1.12]">

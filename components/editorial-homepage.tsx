@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { motion } from "framer-motion"
 import { ArrowRight, ExternalLink, Maximize2, Star } from "lucide-react"
 import { ProjectShowcaseModal } from "@/components/ui/project-showcase-modal"
@@ -525,11 +526,25 @@ export function ClosingCTASection({
     <section
       id="contact-cta"
       data-hud-section
+      data-hud-label="Start"
       data-stage="crest"
       data-pos="center"
       data-cam="chiusura"
-      className="relative sm:min-h-[92svh] flex items-center justify-center py-24 sm:py-32 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+      className="relative sm:min-h-[92svh] flex items-center justify-center py-24 sm:py-32 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none overflow-hidden"
     >
+      {/* Bespoke Rim-Lit City of London Twilight Obsidian Backdrop */}
+      <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+        <Image
+          src="/images/cinema/london-obsidian.webp"
+          alt=""
+          fill
+          sizes="100vw"
+          className="object-cover object-right-bottom opacity-45"
+        />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#030206] via-[#030206]/45 to-[#030206]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(3,2,6,0.28)_0%,rgba(3,2,6,0.86)_75%)]" />
+      </div>
+
       <div className="relative z-10 max-w-2xl mx-auto text-center pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}

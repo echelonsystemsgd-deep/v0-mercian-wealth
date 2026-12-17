@@ -2,8 +2,13 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import Image from "next/image"
 import { motion, AnimatePresence } from "framer-motion"
 import { ArrowRight, ChevronDown, Check, ShieldCheck, Layers, Cpu, Zap } from "lucide-react"
+import {
+  PrecisionRulerDial,
+  AnimatedCurrencyTicker,
+} from "@/components/cinema/precision-ruler-dial"
 import {
   DEFAULT_FAQS_CONTENT,
   DEFAULT_SCOPES_AND_ESTIMATOR,
@@ -129,8 +134,23 @@ export function ServicesArchitecture({
       {/* SEC 01: HERO */}
       <section
         data-hud-section
-        className="relative sm:min-h-[84vh] flex items-center pt-28 sm:pt-32 pb-20 sm:pb-24 px-5 sm:px-12 lg:px-20 max-w-7xl mx-auto"
+        data-hud-label="Architecture"
+        className="relative sm:min-h-[84vh] flex items-center pt-28 sm:pt-32 pb-20 sm:pb-24 px-5 sm:px-12 lg:px-20 overflow-hidden"
       >
+        {/* Bespoke Rim-Lit City of London Twilight Backdrop */}
+        <div className="absolute inset-0 pointer-events-none select-none" aria-hidden="true">
+          <Image
+            src="/images/cinema/london-obsidian.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover object-right opacity-40"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#030206] via-[#030206]/82 to-[#030206]/35" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#030206]/70 via-transparent to-[#030206]" />
+        </div>
+        <div className="relative z-10 max-w-7xl mx-auto w-full">
         <div className="max-w-3xl">
           <span className="font-mono text-[11px] sm:text-xs font-semibold tracking-[0.22em] text-[#d4af37] uppercase block mb-4">
             + 02 — BESPOKE ARCHITECTURE
@@ -158,6 +178,7 @@ export function ServicesArchitecture({
               <span>Book a 7-Stage Audit</span>
             </Link>
           </div>
+        </div>
         </div>
       </section>
 
@@ -251,57 +272,45 @@ export function ServicesArchitecture({
               </div>
             </div>
 
-            <div className="space-y-5">
-              <div>
-                <div className="flex justify-between font-mono text-xs mb-2">
-                  <span className="text-zinc-300 uppercase">Monthly Inbound Enquiries</span>
-                  <span className="text-[#d4af37] font-bold">{monthlyLeads} / mo</span>
-                </div>
-                <input
-                  type="range"
-                  min={10}
-                  max={250}
-                  step={5}
-                  value={monthlyLeads}
-                  onChange={(e) => setMonthlyLeads(Number(e.target.value))}
-                  className="w-full mobile-touch-slider accent-[#d4af37]"
-                  aria-label="Monthly Inbound Enquiries"
-                />
-              </div>
+            <div className="space-y-6">
+              <PrecisionRulerDial
+                label="Monthly Inbound Enquiries"
+                value={monthlyLeads}
+                min={10}
+                max={250}
+                step={5}
+                onChange={setMonthlyLeads}
+                formatValue={(v) => `${v} / mo`}
+                minLabel="10/mo"
+                maxLabel="250/mo"
+                accent="gold"
+              />
 
-              <div>
-                <div className="flex justify-between font-mono text-xs mb-2">
-                  <span className="text-zinc-300 uppercase">Average Client Value</span>
-                  <span className="text-[#d4af37] font-bold">£{avgClientValue.toLocaleString("en-GB")}</span>
-                </div>
-                <input
-                  type="range"
-                  min={500}
-                  max={15000}
-                  step={250}
-                  value={avgClientValue}
-                  onChange={(e) => setAvgClientValue(Number(e.target.value))}
-                  className="w-full mobile-touch-slider accent-[#d4af37]"
-                  aria-label="Average Client Value"
-                />
-              </div>
+              <PrecisionRulerDial
+                label="Average Client Value"
+                value={avgClientValue}
+                min={500}
+                max={15000}
+                step={250}
+                onChange={setAvgClientValue}
+                formatValue={(v) => `£${v.toLocaleString("en-GB")}`}
+                minLabel="£500"
+                maxLabel="£15,000"
+                accent="gold"
+              />
 
-              <div>
-                <div className="flex justify-between font-mono text-xs mb-2">
-                  <span className="text-zinc-300 uppercase">Typical First-Reply Delay</span>
-                  <span className="text-[#b794f6] font-bold">{replyHours} hrs</span>
-                </div>
-                <input
-                  type="range"
-                  min={1}
-                  max={72}
-                  step={1}
-                  value={replyHours}
-                  onChange={(e) => setReplyHours(Number(e.target.value))}
-                  className="w-full mobile-touch-slider accent-[#b794f6]"
-                  aria-label="Typical First-Reply Delay in Hours"
-                />
-              </div>
+              <PrecisionRulerDial
+                label="Typical First-Reply Delay"
+                value={replyHours}
+                min={1}
+                max={72}
+                step={1}
+                onChange={setReplyHours}
+                formatValue={(v) => `${v} hrs`}
+                minLabel="1 hr"
+                maxLabel="72 hrs"
+                accent="violet"
+              />
             </div>
           </div>
 
@@ -313,7 +322,7 @@ export function ServicesArchitecture({
                   Estimated Annual Leaked Revenue
                 </span>
                 <p className="font-serif text-3xl sm:text-4xl font-bold text-[#d4af37]">
-                  £{annualRevenueLeak.toLocaleString("en-GB")}
+                  <AnimatedCurrencyTicker value={annualRevenueLeak} />
                 </p>
                 <span className="font-mono text-[10px] text-zinc-500">
                   ~{leakedDealsPerMonth} recoverable mandates / month
