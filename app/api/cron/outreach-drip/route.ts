@@ -42,8 +42,8 @@ async function handleDrip(req: NextRequest) {
       }).catch(() => null)
     }
 
-    // 1. Auto-audit up to 2 unaudited New leads (zero false positives, auto-Hold on non-UK/non-Wealth, discovers UK mobiles)
-    const autoAudited = await autoAuditPendingNewLeads(supabaseAdmin, 2).catch(() => [])
+    // 1. Auto-audit up to 1 unaudited New lead per tick so external site fetches never risk a 30s cron timeout
+    const autoAudited = await autoAuditPendingNewLeads(supabaseAdmin, 1).catch(() => [])
     for (const item of autoAudited) {
       if (!item.error) {
         await notifyTelegramAuditComplete({

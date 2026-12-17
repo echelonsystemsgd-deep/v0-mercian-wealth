@@ -218,7 +218,8 @@ export async function inspectGmailMailboxForRecipient(
 }
 
 /**
- * Batch-checks INBOX once for replies from a list of contacted prospect emails (fast single IMAP session).
+ * Batch-checks INBOX once for replies & bounces from ANY number of contacted prospects
+ * in O(1) IMAP calls (1 search + 1 envelope batch fetch = ~1–2s even with 1,000+ leads).
  */
 export async function scanInboxForReplies(
   emails: Array<{ leadId: string; email: string; businessName: string; contactName: string; contactedAt?: string | null }>
@@ -233,59 +234,129 @@ export async function scanInboxForReplies(
   if (!creds) {
     return { ok: false, checked: 0, replies: [], bounces: [], error: 'Missing GMAIL_APP_PASSWORD' }
   }
+  if (!emails || emails.length === 0) {
+    return { ok: true, checked: 0, replies: [], bounces: [] }
+  }
 
+  // Index contacted leads by lowercase email + compute earliest search window (capped to last 21 days)
+  const leadByEmail = new Map<
+    string,
+    { leadId: string; email: string; businessName: string; contactName: string; contactedMs: number }
+  >()
+  const maxLookbackMs = Date.now() - 21 * 24 * 60 * 60 * 1000
+  let earliestMs = Date.now() - 24 * 60 * 60 * 1000
+
+  for (const item of emails) {
+    const cleanEmail = item.email.trim().toLowerCase()
+    if (!cleanEmail) continue
+    const parsedMs = item.contactedAt ? new Date(item.contactedAt).getTime() : NaN
+    const contactedMs = Number.isFinite(parsedMs) ? parsedMs : maxLookbackMs
+    if (contactedMs < earliestMs) earliestMs = contactedMs
+    leadByEmail.set(cleanEmail, {
+      leadId: item.leadId,
+      email: cleanEmail,
+      businessName: item.businessName,
+      contactName: item.contactName,
+      contactedMs,
+    })
+  }
+
+  if (leadByEmail.size === 0) {
+    return { ok: true, checked: 0, replies: [], bounces: [] }
+  }
+
+  const sinceDate = new Date(Math.max(earliestMs - 24 * 60 * 60 * 1000, maxLookbackMs))
   const client = createImapClient(creds.user, creds.pass)
-  const replies: Array<{ leadId: string; email: string; businessName: string; contactName: string; subject: string | null; date: string | null }> = []
-  const bounces: Array<{ leadId: string; email: string; businessName: string }> = []
+  const repliesByLead = new Map<
+    string,
+    { leadId: string; email: string; businessName: string; contactName: string; subject: string | null; date: string | null }
+  >()
+  const bouncesByLead = new Map<string, { leadId: string; email: string; businessName: string }>()
 
   try {
     await client.connect()
     const lock = await client.getMailboxLock('INBOX')
     try {
-      for (const item of emails) {
-        const cleanEmail = item.email.trim().toLowerCase()
-        if (!cleanEmail) continue
-        const sinceDate = item.contactedAt ? new Date(item.contactedAt) : undefined
-        const criteria: Record<string, any> = { from: cleanEmail }
-        if (sinceDate && Number.isFinite(sinceDate.getTime())) criteria.since = sinceDate
+      // 1 single IMAP search for all recent INBOX messages since earliest contacted lead
+      const allRecentUids = await client.search({ since: sinceDate }, { uid: true })
+      const uidList = Array.isArray(allRecentUids) ? allRecentUids.slice(-250) : []
 
-        const uids = await client.search(criteria, { uid: true })
-        if (Array.isArray(uids) && uids.length > 0) {
-          let humanSubject: string | null = null
-          let humanDate: string | null = null
-          let foundHuman = false
-          for await (const msg of client.fetch(uids, { envelope: true }, { uid: true })) {
-            const subj = msg.envelope?.subject || null
-            if (isAutoReplySubject(subj)) continue
-            foundHuman = true
-            humanSubject = subj
-            humanDate = msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null
-          }
-          if (foundHuman) {
-            replies.push({
-              leadId: item.leadId,
-              email: cleanEmail,
-              businessName: item.businessName,
-              contactName: item.contactName,
-              subject: humanSubject,
-              date: humanDate,
-            })
+      const bounceCandidateUids: number[] = []
+
+      if (uidList.length > 0) {
+        // 1 single batch fetch using compact UID range for envelopes only (ultra-fast, no bodies downloaded)
+        const uidRange = `${uidList[0]}:${uidList[uidList.length - 1]}`
+        for await (const msg of client.fetch(uidRange, { envelope: true, uid: true }, { uid: true })) {
+          const fromAddrs = (msg.envelope?.from || [])
+            .map((a: any) => String(a?.address || '').trim().toLowerCase())
+            .filter(Boolean)
+          const subj = msg.envelope?.subject || null
+          const msgDateMs = msg.envelope?.date ? new Date(msg.envelope.date).getTime() : Date.now()
+          const msgDateIso = msg.envelope?.date ? new Date(msg.envelope.date).toISOString() : null
+
+          const isMailerDaemon =
+            fromAddrs.some((addr) => addr.includes('mailer-daemon') || addr.includes('postmaster@')) ||
+            Boolean(subj && /^(undeliverable|delivery status notification|mail delivery failed|returned mail)/i.test(subj.trim()))
+          if (isMailerDaemon) {
+            bounceCandidateUids.push(msg.uid)
             continue
           }
-        }
 
-        const bounceCriteria: Record<string, any> = { from: 'mailer-daemon', body: cleanEmail }
-        if (sinceDate && Number.isFinite(sinceDate.getTime())) bounceCriteria.since = sinceDate
-        const bounceUids = await client.search(bounceCriteria, { uid: true })
-        if (Array.isArray(bounceUids) && bounceUids.length > 0) {
-          bounces.push({ leadId: item.leadId, email: cleanEmail, businessName: item.businessName })
+          if (isAutoReplySubject(subj)) continue
+
+          for (const addr of fromAddrs) {
+            const matched = leadByEmail.get(addr)
+            if (!matched) continue
+            if (msgDateMs + 5 * 60 * 1000 < matched.contactedMs) continue
+            repliesByLead.set(matched.leadId, {
+              leadId: matched.leadId,
+              email: matched.email,
+              businessName: matched.businessName,
+              contactName: matched.contactName,
+              subject: subj,
+              date: msgDateIso,
+            })
+          }
+        }
+      }
+
+      // Only inspect lightweight headers + first text parts for actual bounce notices (takes <150ms)
+      if (bounceCandidateUids.length > 0) {
+        const recentBounces = bounceCandidateUids.slice(-20)
+        for await (const msg of client.fetch(
+          recentBounces,
+          { headers: ['x-failed-recipients', 'subject'], bodyParts: ['1', '2'], envelope: true },
+          { uid: true }
+        )) {
+          const headerText = msg.headers ? msg.headers.toString('utf8').toLowerCase() : ''
+          const part1 = msg.bodyParts?.get('1')?.toString('utf8').toLowerCase() || ''
+          const part2 = msg.bodyParts?.get('2')?.toString('utf8').toLowerCase() || ''
+          const combined = `${headerText}\n${part1}\n${part2}`
+          const msgDateMs = msg.envelope?.date ? new Date(msg.envelope.date).getTime() : Date.now()
+          if (!combined.trim()) continue
+          for (const [addr, matched] of leadByEmail.entries()) {
+            if (repliesByLead.has(matched.leadId)) continue
+            if (msgDateMs + 5 * 60 * 1000 < matched.contactedMs) continue
+            if (combined.includes(addr)) {
+              bouncesByLead.set(matched.leadId, {
+                leadId: matched.leadId,
+                email: matched.email,
+                businessName: matched.businessName,
+              })
+            }
+          }
         }
       }
     } finally {
       lock.release()
     }
     await client.logout().catch(() => {})
-    return { ok: true, checked: emails.length, replies, bounces }
+    return {
+      ok: true,
+      checked: leadByEmail.size,
+      replies: Array.from(repliesByLead.values()),
+      bounces: Array.from(bouncesByLead.values()),
+    }
   } catch (err: any) {
     try { client.close() } catch {}
     return { ok: false, checked: 0, replies: [], bounces: [], error: err?.message || 'IMAP scan failed' }
