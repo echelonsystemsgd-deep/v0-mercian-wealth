@@ -254,6 +254,48 @@ export function parseProspectCsv(rawText: string): ParsedCsvLeadRow[] {
   return rows
 }
 
+export function toPossessive(name: string): string {
+  const clean = String(name || '').trim()
+  if (!clean) return "your site's"
+  return /s$/i.test(clean) ? `${clean}'` : `${clean}'s`
+}
+
+/**
+ * Builds a concise, natural WhatsApp bump message paired directly with an automated email
+ * so Telegram 1-Tap inline buttons stay crisp, human, and well within URL length limits.
+ */
+export function buildWhatsAppBumpMessage(
+  pack: LeadOutreachPack,
+  stepKey: 'day1' | 'day3' | 'day5' | 'day7'
+): string {
+  const first = pack.firstName || 'there'
+  const biz = pack.businessName
+  const bizPoss = toPossessive(biz)
+
+  const shortIssue = (() => {
+    const raw = String(pack.observableProblem || '')
+      .replace(/[—–]/g, ' - ')
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (!raw) return 'a quick mobile enquiry issue on your site'
+    if (raw.length <= 155) return raw
+    const clause = raw.split(/,\s+(?:and|while|plus)\s+|;\s+/i)[0]?.trim() || raw
+    if (clause.length >= 45 && clause.length <= 165) return clause
+    return `${raw.slice(0, 150).replace(/[,;:\s]+$/, '')}...`
+  })()
+
+  if (stepKey === 'day1') {
+    return `Hi ${first}, I just dropped you a quick email about ${bizPoss} mobile site (${shortIssue}). We put together a quick working prototype showing the fix live - want me to send the link over for a 2-minute look? - Gurtej, Mercian Wealth`
+  }
+  if (stepKey === 'day3') {
+    return `Hi ${first}, quick follow-up to my email on ${bizPoss} mobile site. That tailored prototype is view-only and takes under 2 minutes to look over - want me to send the link here? Yes or no is totally fine. - Gurtej`
+  }
+  if (stepKey === 'day5') {
+    return `Hi ${first}, just floating this back up briefly - still have that working mobile prototype ready for ${biz} if you want a quick 60-second look? Either way no worries at all. - Gurtej`
+  }
+  return `Hi ${first}, final quick check - should I send across the tailored prototype for ${biz}, or leave it for now? A quick yes or no is totally fine. - Gurtej`
+}
+
 export function buildMailtoHref(email: string, subject: string, body: string): string {
   const cleanEmail = (email || '').trim()
   if (!cleanEmail) return '#'

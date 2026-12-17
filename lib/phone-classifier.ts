@@ -130,7 +130,44 @@ export function classifyPhoneNumber(phone: string | null | undefined): Classifie
     }
   }
 
-  // 3. International Numbers
+  // 3. Irish Mobile vs Landline Detection (+3538... is mobile, +3531..7/9 is landline)
+  const isIrishMobile =
+    (cleanDigits.startsWith('3538') && cleanDigits.length === 12) ||
+    (cleanDigits.startsWith('08') && cleanDigits.length === 10)
+
+  if (isIrishMobile) {
+    const intlDigits = cleanDigits.startsWith('08') ? '353' + cleanDigits.substring(1) : cleanDigits
+    return {
+      raw,
+      cleanDigits,
+      standardizedE164: `+${intlDigits}`,
+      displayNational: raw,
+      displayInternational: `+${intlDigits}`,
+      type: 'international',
+      isWhatsAppViable: true,
+      channelLabel: 'WhatsApp & SMS (IE Mobile)',
+      badgeText: 'Mobile · WhatsApp Ready',
+      areaDescription: 'Ireland Mobile Network',
+    }
+  }
+
+  const isIrishLandline = cleanDigits.startsWith('353') && !cleanDigits.startsWith('3538')
+  if (isIrishLandline) {
+    return {
+      raw,
+      cleanDigits,
+      standardizedE164: `+${cleanDigits}`,
+      displayNational: raw,
+      displayInternational: `+${cleanDigits}`,
+      type: 'international',
+      isWhatsAppViable: false,
+      channelLabel: 'Direct Call / Office (IE)',
+      badgeText: 'Landline (Ireland)',
+      areaDescription: 'Ireland Office Landline',
+    }
+  }
+
+  // 4. Other International Numbers (conservative: do not assume WhatsApp unless explicitly verified)
   return {
     raw,
     cleanDigits,
@@ -138,11 +175,29 @@ export function classifyPhoneNumber(phone: string | null | undefined): Classifie
     displayNational: raw,
     displayInternational: raw,
     type: 'international',
-    isWhatsAppViable: cleanDigits.length >= 10,
+    isWhatsAppViable: false,
     channelLabel: 'International Line',
     badgeText: 'Intl Line',
     areaDescription: 'International',
   }
+}
+
+/**
+ * Builds a direct 1-tap WhatsApp URL with custom pre-filled message for verified mobiles only.
+ * Returns null for landlines, invalid numbers, or empty messages.
+ */
+export function buildDirectWhatsAppUrl(
+  phone: string | null | undefined,
+  message: string
+): string | null {
+  const classification = classifyPhoneNumber(phone)
+  if (!classification.isWhatsAppViable || !classification.standardizedE164) {
+    return null
+  }
+  const cleanDigits = classification.standardizedE164.replace('+', '')
+  const trimmedMsg = String(message || '').trim()
+  if (!trimmedMsg) return `https://wa.me/${cleanDigits}`
+  return `https://wa.me/${cleanDigits}?text=${encodeURIComponent(trimmedMsg)}`
 }
 
 /**

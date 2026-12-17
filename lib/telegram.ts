@@ -7,6 +7,15 @@ function escapeHtml(value?: string | number | null): string {
     .replace(/>/g, '&gt;')
 }
 
+export interface TelegramInlineButton {
+  text: string
+  url: string
+}
+
+export interface TelegramSendOptions {
+  inlineButtons?: TelegramInlineButton[][]
+}
+
 export interface TelegramSendResult {
   ok: boolean
   skipped?: boolean
@@ -28,7 +37,10 @@ export function isTelegramConfigured(): {
   }
 }
 
-export async function sendTelegramMessage(htmlText: string): Promise<TelegramSendResult> {
+export async function sendTelegramMessage(
+  htmlText: string,
+  options?: TelegramSendOptions
+): Promise<TelegramSendResult> {
   const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim()
   const chatId = process.env.TELEGRAM_CHAT_ID?.trim()
 
@@ -41,27 +53,57 @@ export async function sendTelegramMessage(htmlText: string): Promise<TelegramSen
     }
   }
 
-  try {
+  const validRows = (options?.inlineButtons || [])
+    .map((row) =>
+      row.filter(
+        (btn) =>
+          Boolean(btn?.text?.trim()) &&
+          /^https?:\/\//i.test(String(btn?.url || '').trim()) &&
+          String(btn.url).length <= 1800
+      )
+    )
+    .filter((row) => row.length > 0)
+
+  const postToTelegram = async (includeButtons: boolean): Promise<TelegramSendResult> => {
+    const payload: Record<string, any> = {
+      chat_id: chatId,
+      text: htmlText,
+      parse_mode: 'HTML',
+      disable_web_page_preview: true,
+    }
+    if (includeButtons && validRows.length > 0) {
+      payload.reply_markup = { inline_keyboard: validRows }
+    }
+
     const res = await fetch(`${TELEGRAM_API_BASE}/bot${botToken}/sendMessage`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: htmlText,
-        parse_mode: 'HTML',
-        disable_web_page_preview: true,
-      }),
+      body: JSON.stringify(payload),
       signal: AbortSignal.timeout(6000),
     })
 
     const data = await res.json().catch(() => ({}))
     if (!res.ok || !data?.ok) {
       const errMsg = data?.description || `HTTP ${res.status}`
-      console.error('[Telegram] sendMessage failed:', errMsg)
       return { ok: false, error: errMsg }
     }
 
     return { ok: true, messageId: data?.result?.message_id }
+  }
+
+  try {
+    const firstTry = await postToTelegram(true)
+    if (firstTry.ok) return firstTry
+
+    // Resilience fallback: if Telegram ever rejects inline_keyboard markup, still deliver the alert cleanly
+    if (validRows.length > 0) {
+      console.warn('[Telegram] Retrying without inline_keyboard after error:', firstTry.error)
+      const fallback = await postToTelegram(false)
+      if (fallback.ok) return fallback
+    }
+
+    console.error('[Telegram] sendMessage failed:', firstTry.error)
+    return firstTry
   } catch (err: any) {
     const msg = err?.message || 'Telegram request timed out'
     console.error('[Telegram] sendMessage error:', msg)
@@ -354,6 +396,7 @@ export async function notifyTelegramSystemEvent(params: {
   details: Array<string | null | undefined>
   linkPath?: string
   linkLabel?: string
+  inlineButtons?: TelegramInlineButton[][]
 }) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mercianwealth.com'
   const lines = [
@@ -365,5 +408,7 @@ export async function notifyTelegramSystemEvent(params: {
       : null,
   ].filter((v) => v !== null)
 
-  return sendTelegramMessage(lines.join('\n'))
+  return sendTelegramMessage(lines.join('\n'), {
+    inlineButtons: params.inlineButtons,
+  })
 }

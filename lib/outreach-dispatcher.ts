@@ -1,12 +1,13 @@
 import { getLeadFollowUpCadence } from '@/lib/outreach-cadence'
-import { getLeadOutreachPack } from '@/lib/outreach-sequences'
+import { buildWhatsAppBumpMessage, getLeadOutreachPack } from '@/lib/outreach-sequences'
+import { buildDirectWhatsAppUrl, classifyPhoneNumber } from '@/lib/phone-classifier'
 import {
   inspectGmailMailboxForRecipient,
   isGmailOutreachConfigured,
   scanInboxForReplies,
   sendPlainTextGmail,
 } from '@/lib/gmail-outreach'
-import { notifyTelegramSystemEvent } from '@/lib/telegram'
+import { notifyTelegramSystemEvent, type TelegramInlineButton } from '@/lib/telegram'
 
 export type OutreachStepKey = 'day1' | 'day3' | 'day5' | 'day7'
 
@@ -32,6 +33,9 @@ export interface QueuedEmailCandidate {
   businessName: string
   contactName: string
   email: string
+  phone: string | null
+  whatsappUrl: string | null
+  whatsappMessage: string | null
   grade: string
   cycle: number
   stepKey: OutreachStepKey
@@ -295,11 +299,20 @@ export async function computeOutreachQueuePreview(
           ? pack.emailSequence.day5_body
           : pack.emailSequence.day7_body
 
+      const waMessage = buildWhatsAppBumpMessage(pack, stepKey)
+      const phoneInfo = classifyPhoneNumber(lead.phone)
+      const waUrl = meta.whatsapp_unavailable
+        ? null
+        : buildDirectWhatsAppUrl(lead.phone, waMessage)
+
       followUpQueue.push({
         leadId: lead.id,
         businessName: lead.business_name || lead.name,
         contactName: lead.name || pack.contactFullName,
         email,
+        phone: phoneInfo.standardizedE164 || (lead.phone ? String(lead.phone).trim() : null),
+        whatsappUrl: waUrl,
+        whatsappMessage: waUrl ? waMessage : null,
         grade,
         cycle,
         stepKey,
@@ -325,11 +338,20 @@ export async function computeOutreachQueuePreview(
         continue
       }
 
+      const waMessage = buildWhatsAppBumpMessage(pack, 'day1')
+      const phoneInfo = classifyPhoneNumber(lead.phone)
+      const waUrl = meta.whatsapp_unavailable
+        ? null
+        : buildDirectWhatsAppUrl(lead.phone, waMessage)
+
       day1Queue.push({
         leadId: lead.id,
         businessName: lead.business_name || lead.name,
         contactName: lead.name || pack.contactFullName,
         email,
+        phone: phoneInfo.standardizedE164 || (lead.phone ? String(lead.phone).trim() : null),
+        whatsappUrl: waUrl,
+        whatsappMessage: waUrl ? waMessage : null,
         grade,
         cycle,
         stepKey: 'day1',
@@ -388,7 +410,7 @@ export async function computeOutreachQueuePreview(
 export async function runInboxReplySync(db: any) {
   const { data: contactedLeads } = await db
     .from('leads')
-    .select('id, business_name, name, email, status, scraped_metadata')
+    .select('id, business_name, name, email, phone, status, scraped_metadata')
     .eq('status', 'Contacted')
     .eq('is_archived', false)
 
@@ -426,6 +448,19 @@ export async function runInboxReplySync(db: any) {
       .update({ scraped_metadata: nextMeta, updated_at: nowIso })
       .eq('id', r.leadId)
 
+    const replyMeta = (leadRow.scraped_metadata || {}) as Record<string, any>
+    const replyWaUrl = replyMeta.whatsapp_unavailable
+      ? null
+      : buildDirectWhatsAppUrl(
+          leadRow.phone,
+          `Hi ${(leadRow.name || 'there').split(/\s+/)[0]}, just saw your email reply - happy to send that prototype link straight over here or by email whenever suits. - Gurtej`
+        )
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mercianwealth.com'
+    const replyButtons: TelegramInlineButton[][] = [
+      ...(replyWaUrl ? [[{ text: '💬 Reply on WhatsApp', url: replyWaUrl }]] : []),
+      [{ text: '📋 Open Lead in CRM', url: `${siteUrl}/admin/leads/${r.leadId}` }],
+    ]
+
     await notifyTelegramSystemEvent({
       title: 'PROSPECT REPLIED — SEQUENCE AUTO-PAUSED',
       details: [
@@ -434,8 +469,9 @@ export async function runInboxReplySync(db: any) {
         r.subject ? `Subject: ${r.subject}` : null,
         'Automated follow-ups paused automatically so you can reply personally!',
       ],
-      linkPath: '/admin/leads',
+      linkPath: `/admin/leads/${r.leadId}`,
       linkLabel: 'Open Lead in CRM',
+      inlineButtons: replyButtons,
     }).catch(() => {})
   }
 
@@ -641,6 +677,13 @@ export async function dispatchNextOutreachEmail(
 
     const msg = `Paused ${candidate.stepLabel} to ${candidate.businessName} — reply detected in Gmail Inbox!`
     await recordRun(msg, false)
+    const siteUrlGuard = process.env.NEXT_PUBLIC_SITE_URL || 'https://mercianwealth.com'
+    const guardWaUrl = currentMeta.whatsapp_unavailable
+      ? null
+      : buildDirectWhatsAppUrl(
+          candidate.phone,
+          `Hi ${(candidate.contactName || 'there').split(/\s+/)[0]}, just saw your email reply - happy to send that prototype link straight over here or by email whenever suits. - Gurtej`
+        )
     await notifyTelegramSystemEvent({
       title: 'PROSPECT REPLIED — FOLLOW-UP AUTO-PAUSED',
       details: [
@@ -648,8 +691,12 @@ export async function dispatchNextOutreachEmail(
         `Contact: ${candidate.contactName} (${candidate.email})`,
         mailbox.replySubject ? `Reply Subject: ${mailbox.replySubject}` : null,
       ],
-      linkPath: '/admin/leads',
+      linkPath: `/admin/leads/${candidate.leadId}`,
       linkLabel: 'Open Lead',
+      inlineButtons: [
+        ...(guardWaUrl ? [[{ text: '💬 Reply on WhatsApp', url: guardWaUrl }]] : []),
+        [{ text: '📋 Open Lead in CRM', url: `${siteUrlGuard}/admin/leads/${candidate.leadId}` }],
+      ],
     }).catch(() => {})
     return { ok: true, action: 'skipped_replied', message: msg, candidate }
   }
@@ -743,6 +790,14 @@ export async function dispatchNextOutreachEmail(
   const okMsg = `Sent ${candidate.stepLabel} -> ${candidate.businessName} (${candidate.email}) [${triggeredBy}]`
   await recordRun(okMsg, true)
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mercianwealth.com'
+  const sendButtons: TelegramInlineButton[][] = [
+    ...(candidate.whatsappUrl
+      ? [[{ text: `💬 Open Pre-Filled WhatsApp (${candidate.stepLabel})`, url: candidate.whatsappUrl }]]
+      : []),
+    [{ text: '📋 Open Lead Dossier', url: `${siteUrl}/admin/leads/${candidate.leadId}` }],
+  ]
+
   await notifyTelegramSystemEvent({
     title: `AUTO-EMAIL SENT · ${candidate.stepLabel.toUpperCase()}`,
     details: [
@@ -750,9 +805,13 @@ export async function dispatchNextOutreachEmail(
       `To: ${candidate.contactName} <${candidate.email}>`,
       `Subject: ${candidate.subject}`,
       inReplyTo ? 'Threaded: Yes (same Gmail thread)' : 'Channel: Plain-text Gmail Primary',
+      candidate.whatsappUrl && candidate.phone
+        ? `WhatsApp Ready: ${candidate.phone} — tap the button below to send the paired bump in 2 seconds`
+        : null,
     ],
     linkPath: `/admin/leads/${candidate.leadId}`,
     linkLabel: 'Open Lead Dossier',
+    inlineButtons: sendButtons,
   }).catch(() => {})
 
   return {
