@@ -4,8 +4,9 @@ import { useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { motion } from "framer-motion"
-import { ArrowRight, ExternalLink, Maximize2, Star } from "lucide-react"
+import { ArrowRight, ExternalLink, Star } from "lucide-react"
 import { ProjectShowcaseModal } from "@/components/ui/project-showcase-modal"
+import { ArcPortfolioStage } from "@/components/cinema/arc-portfolio-stage"
 import {
   DEFAULT_HOMEPAGE_CONTENT,
   DEFAULT_REAL_PORTFOLIO_PROJECTS,
@@ -271,26 +272,27 @@ export function WorkTeaserSection({
   projects?: PortfolioProject[]
 }) {
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null)
-  const displayProjects = projects.length > 0 ? projects.slice(0, 4) : DEFAULT_REAL_PORTFOLIO_PROJECTS
+  const displayProjects = projects.length > 0 ? projects.slice(0, 6) : DEFAULT_REAL_PORTFOLIO_PROJECTS
 
   return (
     <>
       <section
         id="work"
         data-hud-section
+        data-hud-label="Builds"
         data-stage="ring"
         data-pos="gallery"
         data-cam="galleria"
-        className="relative sm:min-h-[100svh] flex flex-col justify-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
+        className="relative sm:min-h-[100svh] flex flex-col justify-center py-20 sm:py-28 px-4 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none overflow-x-clip"
       >
         <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
-          <div className="max-w-2xl mb-10 sm:mb-12">
+          <div className="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
             <motion.span
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: false, amount: 0.35 }}
               transition={{ duration: 0.45 }}
-              className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+              className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase inline-flex items-center mb-4"
             >
               {content.eyebrow}
             </motion.span>
@@ -304,112 +306,29 @@ export function WorkTeaserSection({
               <span className="gold-title-glow">{content.headlineStart}</span>{" "}
               {content.headlineAccent}
             </motion.h2>
-            <p className="font-sans text-sm sm:text-base text-[#eeede8]/75 max-w-[46ch] leading-relaxed">
+            <p className="font-sans text-sm sm:text-base text-[#eeede8]/75 max-w-[48ch] mx-auto leading-relaxed">
               {content.body}
             </p>
           </div>
 
-          {/* Crisp 2×2 Architectural Grid of Real Live Mercian Wealth Builds */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
-            {displayProjects.map((project, idx) => (
-              <motion.div
-                key={project.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: false, amount: 0.18 }}
-                transition={{ duration: 0.6, delay: idx * 0.08 }}
-                onClick={() => setSelectedProject(project)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault()
-                    setSelectedProject(project)
-                  }
-                }}
-                className="group relative bg-[#080512]/88 backdrop-blur-md border border-white/[0.11] hover:border-[#d4af37]/65 transition-all duration-300 flex flex-col justify-between overflow-hidden shadow-[0_24px_60px_rgba(0,0,0,0.68)] cursor-pointer text-left"
-              >
-                {/* Real Live Site Capture */}
-                <div className="relative aspect-[16/10] w-full bg-[#030206] overflow-hidden border-b border-white/[0.08]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={project.cover_image}
-                    alt={project.project_name}
-                    className="w-full h-full object-cover object-top opacity-90 group-hover:opacity-100 group-hover:scale-[1.03] transition-all duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#080512] via-transparent to-black/25" />
-
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 bg-[#030206]/85 backdrop-blur-sm border border-white/15 font-mono text-[9px] tracking-[0.16em] text-zinc-200 uppercase">
-                      [ {String(idx + 1).padStart(2, "0")} ] · {project.category_label}
-                    </span>
-                    <span className="px-2.5 py-1 bg-[#0a0614]/90 border border-[#d4af37]/45 font-mono text-[9px] tracking-[0.14em] text-[#d4af37] uppercase">
-                      {project.embed_mode === "live_iframe" ? "INTERACTIVE 3D" : project.badge_type}
-                    </span>
-                  </div>
-
-                  {/* Hover Prompt Pill */}
-                  <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#030206]/90 border border-[#d4af37]/45 font-mono text-[9px] tracking-[0.16em] text-[#d4af37] uppercase group-hover:bg-[#d4af37] group-hover:text-black transition-colors">
-                    <Maximize2 size={11} />
-                    <span>Inspect Build</span>
-                  </div>
-                </div>
-
-                {/* Card Copy & Quick Actions */}
-                <div className="p-5 sm:p-6 flex-1 flex flex-col justify-between gap-4">
-                  <div className="space-y-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <h3 className="font-serif text-lg sm:text-xl font-semibold uppercase text-white group-hover:text-[#d4af37] transition-colors leading-snug">
-                        {project.project_name}
-                      </h3>
-                      {project.website_link && (
-                        <a
-                          href={project.website_link}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={`Open ${project.project_name} live website`}
-                          className="p-1.5 border border-white/10 hover:border-[#d4af37]/50 text-zinc-400 hover:text-[#d4af37] transition-colors shrink-0"
-                        >
-                          <ExternalLink size={13} />
-                        </a>
-                      )}
-                    </div>
-                    <p className="font-sans text-xs sm:text-[13px] text-zinc-300/85 leading-relaxed line-clamp-2">
-                      {project.description}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/[0.07]">
-                    <div className="flex flex-wrap gap-1.5">
-                      {project.tags.slice(0, 3).map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-0.5 bg-[#030206] border border-white/10 font-mono text-[8px] tracking-wider text-zinc-400 uppercase"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-[#d4af37] shrink-0">
-                      Open Modal →
-                    </span>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
+          {/* 2027 Interactive 3D Perspective Arc Portfolio Stage + Bottom Precision Ruler Dial */}
+          <div className="mb-10">
+            <ArcPortfolioStage
+              projects={displayProjects}
+              onInspect={(project) => setSelectedProject(project)}
+            />
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link
               href="/portfolio"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 bg-[#0a0614]/70 hover:bg-[#130a24] text-[#eeede8] border border-[#d4af37]/45 font-mono text-[11px] uppercase tracking-[0.14em] transition-all backdrop-blur-md chamfered"
+              className="inline-flex items-center gap-2.5 px-6 py-3.5 min-h-[44px] bg-[#0a0614]/70 hover:bg-[#130a24] text-[#eeede8] border border-[#d4af37]/45 font-mono text-[11px] uppercase tracking-[0.14em] transition-all backdrop-blur-md chamfered"
             >
               <span>{content.ctaText}</span>
             </Link>
             <Link
               href="/services#scopes"
-              className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:text-[#d4af37] transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:text-[#d4af37] transition-colors"
             >
               <span>View Full Capabilities &amp; Scopes</span>
               <ArrowRight size={13} />
