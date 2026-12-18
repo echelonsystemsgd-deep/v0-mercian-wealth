@@ -279,34 +279,35 @@ export function WorkTeaserSection({
       <section
         id="work"
         data-hud-section
-        data-hud-label="Builds"
-        data-stage="ring"
-        data-pos="gallery"
-        data-cam="galleria"
-        className="relative sm:min-h-[100svh] flex flex-col justify-center py-20 sm:py-28 px-4 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none overflow-x-clip"
+        data-hud-label="Selected Work"
+        className="relative sm:min-h-[100svh] flex flex-col justify-center py-24 sm:py-32 px-4 sm:px-[clamp(24px,4.5vw,88px)] bg-[#04060A] border-t border-white/[0.06] overflow-x-clip"
       >
-        <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
-          <div className="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
-            <motion.span
+        <div className="relative z-10 w-full max-w-7xl mx-auto">
+          <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-12">
+            <motion.div
               initial={{ opacity: 0, y: 10 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.35 }}
+              viewport={{ once: true, amount: 0.35 }}
               transition={{ duration: 0.45 }}
-              className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase inline-flex items-center mb-4"
+              className="inline-flex items-center gap-3 mb-5"
             >
-              {content.eyebrow}
-            </motion.span>
+              <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
+              <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#D4AF37] uppercase">
+                05 &middot; Selected Work
+              </span>
+              <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
+            </motion.div>
             <motion.h2
               initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: false, amount: 0.35 }}
-              transition={{ duration: 0.65, ease: REVEAL_EASE }}
-              className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-4 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+              viewport={{ once: true, amount: 0.35 }}
+              transition={{ duration: 0.75, ease: REVEAL_EASE }}
+              className="font-serif font-normal text-[clamp(2.25rem,4.4vw,4rem)] tracking-[-0.015em] text-[#F4F1EA] leading-[1.06] mb-4"
             >
-              <span className="gold-title-glow">{content.headlineStart}</span>{" "}
-              {content.headlineAccent}
+              Real systems{" "}
+              <span className="italic text-[#D4AF37]">we&apos;ve built.</span>
             </motion.h2>
-            <p className="font-sans text-sm sm:text-base text-[#eeede8]/75 max-w-[48ch] mx-auto leading-relaxed">
+            <p className="font-sans text-sm sm:text-[15px] text-[#F4F1EA]/65 max-w-[48ch] mx-auto leading-[1.78]">
               {content.body}
             </p>
           </div>
@@ -319,16 +320,16 @@ export function WorkTeaserSection({
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-6">
             <Link
               href="/portfolio"
-              className="inline-flex items-center gap-2.5 px-6 py-3.5 min-h-[44px] bg-[#0a0614]/70 hover:bg-[#130a24] text-[#eeede8] border border-[#d4af37]/45 font-mono text-[11px] uppercase tracking-[0.14em] transition-all backdrop-blur-md chamfered"
+              className="inline-flex items-center gap-2.5 px-7 py-3.5 min-h-[48px] bg-white/[0.03] hover:bg-[#D4AF37] text-[#F4F1EA] hover:text-[#04060A] border border-[#D4AF37]/45 font-mono text-[11px] uppercase tracking-[0.22em] transition-colors"
             >
               <span>{content.ctaText}</span>
             </Link>
             <Link
               href="/services#scopes"
-              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-300 hover:text-[#d4af37] transition-colors"
+              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-[#F4F1EA]/65 hover:text-[#D4AF37] transition-colors"
             >
               <span>View Full Capabilities &amp; Scopes</span>
               <ArrowRight size={13} />

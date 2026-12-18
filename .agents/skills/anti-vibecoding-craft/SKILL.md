@@ -85,3 +85,12 @@ Never mark done until ALL 4 gates pass:
    - `scrollWidth <= innerWidth` (`0px` horizontal overflow), `0` console/CSP/network errors, `>=44px` touch targets, crisp non-stretched media with `0` watermark contradictions, locked modal scroll, and working form/booking submission.
 4. **Structured Final Summary:**
    - Report changes grouped by **Removed**, **Unified**, **Fixed (Media & Conversion)**, and **Verified**.
+
+
+## Zero-WebGL "Complete Silhouette" Editorial Cinema Pattern (2026–2027 Standard)
+When designing luxury flagship homepages (wealth, bespoke software, luxury retail, advisory):
+1. **Zero WebGL Particle Snow:** Replace heavy Three.js background canvases (`0` `<canvas>` elements) with bespoke, overhead-spotlight obsidian studio WebP plates (`< 65 KB`, `1920×1080`, pure `#04060A` negative space on the left for editorial typography).
+2. **Calm Editorial Typography:** Use regular-weight (`font-normal`) Title-Case serif (`Cormorant Garamond`) with a single champagne-gold italic accent (`#D4AF37`), paired with `1px` architectural hairlines and `10px–11px` uppercase monospace section indices (`01 · THE HOUSE` through `07 · PRIVATE COMMISSION`). Never use chunky bold ALL-CAPS headlines or SaaS pill badges.
+3. **Pinned Scroll-Scrubbed Exploded Stage:** On desktop (`lg+`), use a `220vh` sticky stage driven by Framer Motion `useScroll`/`useTransform` to smoothly separate isometric architectural plates vertically with an interactive cursor spotlight loupe; on mobile (`< lg`), render a clean `44px+` tap-to-inspect layer switcher.
+4. **Hairline Cadence Over Boxed Cards:** Present narrative contrast (`Off-The-Rack` vs `Bespoke`), operational divisions, and engagement steps using `divide-y divide-white/[0.08]` hairline grids instead of generic boxed cards.
+5. **Interactive 3D Arc Stage + Precision Ruler Dial:** Reserve dimensional interaction for real portfolio proof (`ArcPortfolioStage`), keeping every screen `0px` horizontal overflow and verified in real headless Chrome at `1440×900` and `390×844`.

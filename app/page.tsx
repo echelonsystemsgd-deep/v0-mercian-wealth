@@ -1,18 +1,13 @@
 import { Navbar } from "@/components/navbar"
-import { Hero } from "@/components/hero"
-import {
-  ApproachSection,
-  StorefrontsSection,
-  AutomationSection,
-  TriageSection,
-  WorkTeaserSection,
-  VerifiedReviewsBand,
-  ClosingCTASection,
-} from "@/components/editorial-homepage"
-import { OfferMechanism } from "@/components/offer-mechanism"
+import { SilhouetteHero } from "@/components/silhouette/silhouette-hero"
+import { MeasureContrastSection } from "@/components/silhouette/measure-contrast-section"
+import { ExplodedCanvasStage } from "@/components/silhouette/exploded-canvas-stage"
+import { CompleteCutSection } from "@/components/silhouette/complete-cut-section"
+import { MethodFittingsSection } from "@/components/silhouette/method-fittings-section"
+import { ClosingCommissionSection } from "@/components/silhouette/closing-commission-section"
+import { WorkTeaserSection, VerifiedReviewsBand } from "@/components/editorial-homepage"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
-import { WealthParticleCore } from "@/components/three/wealth-particle-core"
 import { SmoothScroll } from "@/components/smooth-scroll"
 import {
   getHomepageContent,
@@ -65,7 +60,7 @@ export default async function Home() {
   ])
 
   return (
-    <main className="min-h-screen bg-[#030206] text-white overflow-x-clip font-sans selection:bg-[#b794f6] selection:text-black relative">
+    <main className="min-h-screen bg-[#04060A] text-[#F4F1EA] overflow-x-clip font-sans selection:bg-[#D4AF37] selection:text-[#04060A] relative">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -74,9 +69,9 @@ export default async function Home() {
             "@type": "WebPage",
             "@id": "https://mercianwealth.com/#webpage",
             url: "https://mercianwealth.com",
-            name: "Mercian Wealth | Bespoke Website Design & Development",
+            name: "Mercian Wealth | Bespoke Website Design, Automation & Business OS",
             description:
-              "Bespoke digital experiences designed around your business, strengthening your online presence and turning visitors into meaningful enquiries.",
+              "Bespoke digital experiences, 45-second enquiry automation, and private business software engineered around UK firms.",
           }),
         }}
       />
@@ -84,37 +79,31 @@ export default async function Home() {
       {/* Lenis Smooth Scroll Engine (Desktop) */}
       <SmoothScroll />
 
-      {/* Persistent Full-Viewport 3D WebGL Canvas (Midnight Purple, Obsidian & Champagne Gold) */}
-      <WealthParticleCore />
-
-      {/* Global Viewport HUD & Interactive 2027 Vertical Chapter Rail */}
-      <ViewportHUD totalSections={8} />
+      {/* Interactive Right-Edge Vertical Chapter Rail (Zero-WebGL Editorial HUD) */}
+      <ViewportHUD totalSections={7} />
 
       {/* Persistent Minimalist Single-Row Navigation */}
       <Navbar />
 
-      {/* 8 Unified Conversion-Driven Sections Hydrated Live from CMS */}
+      {/* 7-Frame "The Complete Silhouette" Editorial Cinema Architecture */}
       <div className="relative z-10">
-        {/* SEC 01 · Hero */}
-        <Hero content={cms.hero} />
+        {/* 01 / 07 · The House */}
+        <SilhouetteHero content={cms.hero} />
 
-        {/* SEC 02 · Approach */}
-        <ApproachSection content={cms.approach} />
+        {/* 02 / 07 · The Measure */}
+        <MeasureContrastSection content={cms.approach} />
 
-        {/* SEC 03 · 01 — Websites and Experiences */}
-        <StorefrontsSection content={cms.websites} />
+        {/* 03 / 07 · Built on Full Architecture (Pinned Exploded 4-Layer Stage) */}
+        <ExplodedCanvasStage />
 
-        {/* SEC 04 · 02 — Automation */}
-        <AutomationSection content={cms.automation} />
+        {/* 04 / 07 · The Complete Cut (4 Operational Divisions) */}
+        <CompleteCutSection />
 
-        {/* SEC 05 · 03 — Intelligence & AI */}
-        <TriageSection content={cms.intelligence} />
-
-        {/* SEC 06 · 04 — Real 4-Build Showcase + Interactive Modal */}
+        {/* 05 / 07 · Selected Work (Interactive 3D Arc Stage + Precision Ruler Dial) */}
         <WorkTeaserSection content={cms.workTeaser} projects={featuredProjects} />
 
-        {/* SEC 07 · 05 — Method */}
-        <OfferMechanism content={cms.method} />
+        {/* 06 / 07 · Three Fittings */}
+        <MethodFittingsSection content={cms.method} />
 
         {/* Optional Verified Client Reviews (Strictly Hidden When 0 Published or Disabled) */}
         <VerifiedReviewsBand
@@ -123,11 +112,11 @@ export default async function Home() {
           googleProfileUrl={cms.footer.googleProfileUrl}
         />
 
-        {/* SEC 08 · 06 — Let's Talk */}
-        <ClosingCTASection content={cms.closingCta} />
+        {/* 07 / 07 · Private Commission */}
+        <ClosingCommissionSection content={cms.closingCta} />
       </div>
 
-      {/* Sophisticated Luxury Footer */}
+      {/* Luxury Obsidian Footer */}
       <Footer content={cms.footer} />
     </main>
   )
