@@ -13,6 +13,7 @@ import { OfferMechanism } from "@/components/offer-mechanism"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { WealthParticleCore } from "@/components/three/wealth-particle-core"
+import { ObsidianApertureIntro } from "@/components/cinema/obsidian-aperture-intro"
 import { SmoothScroll } from "@/components/smooth-scroll"
 import {
   getHomepageContent,
@@ -80,6 +81,9 @@ export default async function Home() {
           }),
         }}
       />
+
+      {/* Chapter 00 · 1.35s Obsidian Aperture Reveal (First visit per session only) */}
+      <ObsidianApertureIntro />
 
       {/* Lenis Smooth Scroll Engine (Desktop) */}
       <SmoothScroll />

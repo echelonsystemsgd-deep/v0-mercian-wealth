@@ -1,6 +1,8 @@
 "use client"
 
+import Link from "next/link"
 import { motion } from "framer-motion"
+import { ArrowUpRight } from "lucide-react"
 import { DEFAULT_HOMEPAGE_CONTENT, type HomepageContent } from "@/lib/cms-defaults"
 
 interface OfferMechanismProps {
@@ -12,6 +14,7 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
     <section
       id="process"
       data-hud-section
+      data-hud-label="Method"
       data-stage="grid"
       data-pos="low"
       data-cam="alto"
@@ -71,6 +74,30 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
               </div>
             </motion.div>
           ))}
+        </div>
+
+        {/* Clean Indicative Scope Anchor Bar */}
+        <div className="mt-8 border border-white/[0.09] bg-[#080512]/72 backdrop-blur-md px-5 sm:px-7 py-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.18em] text-[#f4f1ea]/70">
+            <span>
+              <strong className="text-[#d4af37] font-medium">Scope 01</strong> £500–£1,500
+            </span>
+            <span className="hidden sm:inline text-white/20">&middot;</span>
+            <span>
+              <strong className="text-[#d4af37] font-medium">Scope 02</strong> £1,500–£5,000
+            </span>
+            <span className="hidden sm:inline text-white/20">&middot;</span>
+            <span>
+              <strong className="text-[#d4af37] font-medium">Scope 03</strong> £5,000+ Business OS
+            </span>
+          </div>
+          <Link
+            href="/services#scopes"
+            className="inline-flex items-center gap-2 min-h-[44px] font-mono text-[10.5px] uppercase tracking-[0.2em] text-[#d4af37] hover:text-[#f4f1ea] transition-colors shrink-0"
+          >
+            <span>Compare All Scopes</span>
+            <ArrowUpRight className="w-3.5 h-3.5" />
+          </Link>
         </div>
       </div>
     </section>

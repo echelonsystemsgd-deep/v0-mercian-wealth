@@ -20,8 +20,36 @@ import {
 const REVEAL_EASE = [0.16, 1, 0.3, 1] as const
 
 /* ───────────────────────────────────────────────────────────────────────────
- * SEC 02 · APPROACH (Stage 0 MW Crest glides right, zero-box editorial left)
+ * SEC 02 · APPROACH — COMPOSITION #1: EDITORIAL CONTRAST LEDGER
+ * (Stage 0 MW Crest glides right · Off-the-Rack vs Mercian Measure)
  * ─────────────────────────────────────────────────────────────────────────── */
+const MEASURE_CONTRAST = [
+  {
+    idx: "01",
+    label: "First Impression",
+    legacy: "Slow WordPress templates & broken mobile links.",
+    mercian: "Sub-second bespoke storefronts built for authority.",
+  },
+  {
+    idx: "02",
+    label: "Enquiry Speed",
+    legacy: "Static forms left in an inbox for 24–48 hours.",
+    mercian: "45-second qualification, WhatsApp & Day 1/3/7 loop.",
+  },
+  {
+    idx: "03",
+    label: "Operations",
+    legacy: "Disconnected spreadsheets & 5 SaaS tools.",
+    mercian: "One unified client portal, quoting & KPI cockpit.",
+  },
+  {
+    idx: "04",
+    label: "Risk & Ownership",
+    legacy: "Upfront retainers before seeing a single screen.",
+    mercian: "Free working prototype first. 100% code ownership.",
+  },
+]
+
 export function ApproachSection({
   content = DEFAULT_HOMEPAGE_CONTENT.approach,
 }: {
@@ -31,18 +59,22 @@ export function ApproachSection({
     <section
       id="approach"
       data-hud-section
+      data-hud-label="The Measure"
       data-stage="crest"
       data-pos="right"
       data-cam="glide"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage
+        mode="scene"
+        className="relative z-10 w-full lg:max-w-[min(52vw,660px)] text-left pointer-events-auto"
+      >
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -51,37 +83,52 @@ export function ApproachSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, ease: REVEAL_EASE }}
-          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+          className="font-serif font-normal text-3xl sm:text-5xl lg:text-[52px] tracking-[-0.01em] text-[#f4f1ea] leading-[1.06] mb-5 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
         >
           {content.headlineStart}{" "}
-          <span className="gold-title-glow">{content.headlineAccent}</span>
+          <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.35 }}
-          transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-4"
-        >
+        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[48ch] mb-8">
           {content.paragraph1}
-        </motion.p>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.35 }}
-          transition={{ duration: 0.65, delay: 0.14 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#a3a29d] leading-[1.7] max-w-[44ch]"
-        >
-          {content.paragraph2}
-        </motion.p>
+        </p>
+
+        {/* Savile Row Hairline Contrast Ledger — Zero Boxed Card Clutter */}
+        <div className="border-t border-white/[0.1] divide-y divide-white/[0.08] bg-[#040308]/45 backdrop-blur-sm px-4 sm:px-5">
+          {MEASURE_CONTRAST.map((row) => (
+            <div key={row.idx} className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-4">
+              <div className="sm:col-span-3 flex items-baseline gap-2">
+                <span className="font-mono text-[10px] text-[#d4af37] tracking-[0.18em]">
+                  {row.idx}
+                </span>
+                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#f4f1ea]/80">
+                  {row.label}
+                </span>
+              </div>
+              <p className="sm:col-span-4 font-sans text-[12.5px] leading-[1.55] text-zinc-500">
+                {row.legacy}
+              </p>
+              <p className="sm:col-span-5 font-sans text-[12.5px] leading-[1.55] text-[#f4f1ea]/90 sm:border-l sm:border-[#d4af37]/25 sm:pl-3.5">
+                {row.mercian}
+              </p>
+            </div>
+          ))}
+        </div>
       </DepthSceneStage>
     </section>
   )
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
- * SEC 03 · 01 — WEBSITES & EXPERIENCES (Stage 1 3D Wireframe Browser)
+ * SEC 03 · 01 — WEBSITES & EXPERIENCES — COMPOSITION #2:
+ * OVERSIZED ARCHITECTURAL NUMERAL + HAIRLINE SPEC STRIP (Stage 1 Browser)
  * ─────────────────────────────────────────────────────────────────────────── */
+const WEBSITE_SPECS = [
+  { metric: "< 1.2s", label: "Mobile LCP Speed" },
+  { metric: "100%", label: "Bespoke Architecture" },
+  { metric: "390px+", label: "Mobile-First Craft" },
+  { metric: "£0", label: "Working Prototype First" },
+]
+
 export function StorefrontsSection({
   content = DEFAULT_HOMEPAGE_CONTENT.websites,
 }: {
@@ -91,18 +138,30 @@ export function StorefrontsSection({
     <section
       id="websites"
       data-hud-section
+      data-hud-label="Websites"
       data-stage="browser"
       data-pos="right"
       data-cam="riva"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage
+        mode="scene"
+        className="relative z-10 w-full lg:max-w-[min(50vw,640px)] text-left pointer-events-auto"
+      >
+        {/* Oversized Translucent Architectural Numeral */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none select-none font-serif font-normal text-[110px] sm:text-[150px] leading-none text-[#d4af37]/[0.09] absolute -top-12 -left-4"
+        >
+          01
+        </span>
+
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase block mb-4 relative"
         >
           {content.eyebrow}
         </motion.span>
@@ -111,28 +170,32 @@ export function StorefrontsSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, ease: REVEAL_EASE }}
-          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+          className="font-serif font-normal text-3xl sm:text-5xl lg:text-[52px] tracking-[-0.01em] text-[#f4f1ea] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)] relative"
         >
           {content.headlineStart}{" "}
-          <span className="gold-title-glow">{content.headlineAccent}</span>
+          <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 14 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
+          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.75] max-w-[46ch] mb-9"
         >
           {content.body}
         </motion.p>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
-          {content.tags.map((tag) => (
-            <span
-              key={tag}
-              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-white/10 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
-            >
-              {tag}
-            </span>
+
+        {/* Clean 4-Column Architectural Spec Strip (Replaces Generic Tag Boxes) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-b border-white/[0.1] py-5 bg-[#040308]/40 backdrop-blur-sm px-4">
+          {WEBSITE_SPECS.map((item) => (
+            <div key={item.label}>
+              <p className="font-serif text-[26px] sm:text-[30px] font-normal text-[#d4af37] leading-none mb-1.5">
+                {item.metric}
+              </p>
+              <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#f4f1ea]/65">
+                {item.label}
+              </p>
+            </div>
           ))}
         </div>
       </DepthSceneStage>
@@ -141,8 +204,16 @@ export function StorefrontsSection({
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
- * SEC 04 · 02 — AUTOMATION (Stage 2 Interlocking Counter-Rotating Gears)
+ * SEC 04 · 02 — AUTOMATION — COMPOSITION #3:
+ * LIVE 4-STEP LUMINOUS PIPELINE TIMELINE (Stage 2 Interlocking Gears)
  * ─────────────────────────────────────────────────────────────────────────── */
+const PIPELINE_STEPS = [
+  { time: "00:00", title: "Enquiry Captured", desc: "Web form, WhatsApp, or booking request logged straight into your private CRM." },
+  { time: "00:45", title: "Instant Qualification & Dispatch", desc: "Prospect receives a tailored WhatsApp + email response inside 45 seconds." },
+  { time: "DAY 1 / 3 / 7", title: "Disciplined Follow-Up Loop", desc: "Automated multi-touch check-ins stop warm enquiries from going cold." },
+  { time: "BOOKED", title: "Calendar & Deposit Handover", desc: "Qualified calls land directly in your diary with full context ready." },
+]
+
 export function AutomationSection({
   content = DEFAULT_HOMEPAGE_CONTENT.automation,
 }: {
@@ -152,18 +223,22 @@ export function AutomationSection({
     <section
       id="automation"
       data-hud-section
+      data-hud-label="Automation"
       data-stage="gears"
       data-pos="right"
       data-cam="valle"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage
+        mode="scene"
+        className="relative z-10 w-full lg:max-w-[min(50vw,640px)] text-left pointer-events-auto"
+      >
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -172,28 +247,42 @@ export function AutomationSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, ease: REVEAL_EASE }}
-          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+          className="font-serif font-normal text-3xl sm:text-5xl lg:text-[52px] tracking-[-0.01em] text-[#f4f1ea] leading-[1.06] mb-5 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
         >
           {content.headlineStart}{" "}
-          <span className="gold-title-glow">{content.headlineAccent}</span>
+          <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.35 }}
-          transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
-        >
+        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[46ch] mb-8">
           {content.body}
-        </motion.p>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
-          {content.tags.map((tag) => (
-            <span
-              key={tag}
-              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-white/10 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
+        </p>
+
+        {/* Vertical Luminous 45-Second Pipeline Timeline */}
+        <div className="relative pl-6 border-l border-[#d4af37]/35 space-y-5">
+          {PIPELINE_STEPS.map((step, idx) => (
+            <motion.div
+              key={step.time}
+              initial={{ opacity: 0, x: -12 }}
+              whileInView={{ opacity: 1, x: 0 }}
+              viewport={{ once: false, amount: 0.3 }}
+              transition={{ duration: 0.5, delay: idx * 0.08 }}
+              className="relative"
             >
-              {tag}
-            </span>
+              <span
+                aria-hidden="true"
+                className="absolute -left-[29px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#040308] border border-[#d4af37] shadow-[0_0_12px_rgba(212,175,55,0.75)]"
+              />
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-0.5">
+                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#d4af37]">
+                  {step.time}
+                </span>
+                <h3 className="font-serif text-[20px] font-normal text-[#f4f1ea]">
+                  {step.title}
+                </h3>
+              </div>
+              <p className="font-sans text-[13px] leading-[1.6] text-[#eeede8]/65 max-w-[48ch]">
+                {step.desc}
+              </p>
+            </motion.div>
           ))}
         </div>
       </DepthSceneStage>
@@ -202,29 +291,68 @@ export function AutomationSection({
 }
 
 /* ───────────────────────────────────────────────────────────────────────────
- * SEC 05 · 03 — INTELLIGENCE & AI (Stage 3 Trio of 4-Pointed AI Stars)
+ * SEC 05 · 03 — BUSINESS OS & INTELLIGENCE — COMPOSITION #4:
+ * INTERACTIVE 4-DIVISION COMMAND SWITCHER (Stage 3 Trio of AI Stars)
  * ─────────────────────────────────────────────────────────────────────────── */
+const OS_DIVISIONS = [
+  {
+    code: "01",
+    short: "Commercial",
+    title: "Commercial Engine",
+    summary: "Bespoke storefront, private CRM, 45-second enquiry triage, WhatsApp & email follow-up loops, and prototype-first conversion.",
+    deliverables: "Storefront · CRM · Automated Follow-Ups",
+  },
+  {
+    code: "02",
+    short: "Financial",
+    title: "Financial Engine",
+    summary: "One-click digital quotes, automatic invoice generation, deposit tracking, and live revenue visibility without spreadsheet chaos.",
+    deliverables: "Digital Quotes · Invoices · Revenue Ledger",
+  },
+  {
+    code: "03",
+    short: "Delivery",
+    title: "Delivery Engine",
+    summary: "Branded client portal with live milestone progress, structured approvals, direct messaging, and clean project handovers.",
+    deliverables: "Client Portal · Milestones · Approvals",
+  },
+  {
+    code: "04",
+    short: "Growth",
+    title: "Growth & Intelligence Engine",
+    summary: "Executive KPI command cockpit, automated post-handover review loops, and private AI workflows running on your own infrastructure.",
+    deliverables: "Executive KPIs · Private AI · 100% Ownership",
+  },
+]
+
 export function TriageSection({
   content = DEFAULT_HOMEPAGE_CONTENT.intelligence,
 }: {
   content?: HomepageContent["intelligence"]
 }) {
+  const [activeDiv, setActiveDiv] = useState(0)
+  const current = OS_DIVISIONS[activeDiv]
+
   return (
     <section
       id="intelligence"
       data-hud-section
+      data-hud-label="Business OS"
       data-stage="stars"
       data-pos="right"
       data-cam="cielo"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage
+        mode="scene"
+        className="relative z-10 w-full lg:max-w-[min(52vw,660px)] text-left pointer-events-auto"
+      >
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.45 }}
-          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#eeede8]/75 uppercase block mb-4"
+          className="mw-diamond font-mono text-[11px] font-medium tracking-[0.16em] text-[#d4af37] uppercase block mb-4"
         >
           {content.eyebrow}
         </motion.span>
@@ -233,29 +361,59 @@ export function TriageSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, ease: REVEAL_EASE }}
-          className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-semibold uppercase tracking-[0.01em] text-[#eeede8] leading-[1.06] mb-6 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
+          className="font-serif font-normal text-3xl sm:text-5xl lg:text-[52px] tracking-[-0.01em] text-[#f4f1ea] leading-[1.06] mb-5 drop-shadow-[0_4px_20px_rgba(0,0,0,0.85)]"
         >
           {content.headlineStart}{" "}
-          <span className="gold-title-glow">{content.headlineAccent}</span>
+          <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <motion.p
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: false, amount: 0.35 }}
-          transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.7] max-w-[44ch] mb-7"
-        >
+        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[46ch] mb-7">
           {content.body}
-        </motion.p>
-        <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2.5">
-          {content.tags.map((tag) => (
-            <span
-              key={tag}
-              className="px-3.5 py-2 bg-[#0a0614]/65 backdrop-blur-md border border-[#b794f6]/25 font-mono text-[10px] tracking-[0.14em] text-[#eeede8]/85 uppercase text-center sm:text-left"
-            >
-              {tag}
-            </span>
-          ))}
+        </p>
+
+        {/* Interactive 4-Division Command Switcher */}
+        <div className="bg-[#080512]/72 backdrop-blur-md border border-white/[0.1]">
+          <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-white/[0.08]">
+            {OS_DIVISIONS.map((div, idx) => {
+              const isSelected = activeDiv === idx
+              return (
+                <button
+                  key={div.code}
+                  type="button"
+                  onClick={() => setActiveDiv(idx)}
+                  onMouseEnter={() => setActiveDiv(idx)}
+                  className={`min-h-[46px] px-3 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.16em] transition-colors border-b-2 ${
+                    isSelected
+                      ? "border-[#d4af37] bg-[#d4af37]/10 text-[#d4af37]"
+                      : "border-transparent text-[#f4f1ea]/55 hover:text-[#f4f1ea]"
+                  }`}
+                >
+                  <span className="opacity-60 mr-1.5">{div.code}</span>
+                  {div.short}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="p-5 sm:p-6">
+            <h3 className="font-serif text-[24px] font-normal text-[#f4f1ea] mb-2">
+              {current.title}
+            </h3>
+            <p className="font-sans text-[13.5px] sm:text-[14px] leading-[1.7] text-[#eeede8]/75 mb-4">
+              {current.summary}
+            </p>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.08]">
+              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#b794f6]">
+                {current.deliverables}
+              </span>
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d4af37] hover:text-[#f4f1ea] transition-colors"
+              >
+                <span>Inspect Scopes</span>
+                <ArrowRight size={12} />
+              </Link>
+            </div>
+          </div>
         </div>
       </DepthSceneStage>
     </section>
