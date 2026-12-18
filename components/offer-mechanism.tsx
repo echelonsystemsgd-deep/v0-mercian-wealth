@@ -40,16 +40,17 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
           </motion.h2>
         </div>
 
-        {/* 4 Sharp Architectural Glass Phase Cards (Top Gold Hairline, Zero Bloat) */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {/* 4 Sharp Architectural Glass Phase Cards Rising Out of 3D Floor Plane */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5" style={{ perspective: "1200px" }}>
           {content.phases.map((item, idx) => (
             <motion.div
               key={`${item.phase}-${idx}`}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
+              initial={{ opacity: 0, y: 36, rotateX: 24, scale: 0.94 }}
+              whileInView={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
               viewport={{ once: false, amount: 0.25 }}
-              transition={{ duration: 0.55, delay: idx * 0.08 }}
-              className="group relative p-6 sm:p-7 bg-[#080512]/72 backdrop-blur-md border border-white/[0.09] hover:border-[#d4af37]/45 transition-all duration-300 flex flex-col justify-between gap-6"
+              transition={{ duration: 0.7, delay: idx * 0.09, ease: [0.16, 1, 0.3, 1] }}
+              style={{ transformOrigin: "bottom center" }}
+              className="group relative p-6 sm:p-7 bg-[#080512]/72 backdrop-blur-md border border-white/[0.09] hover:border-[#d4af37]/45 transition-colors duration-300 flex flex-col justify-between gap-6 will-change-transform"
             >
               <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-[#d4af37]/70 via-[#d4af37]/20 to-transparent" />
               <div className="space-y-3">
@@ -57,8 +58,8 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
                   <span className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#d4af37] uppercase">
                     {item.phase}
                   </span>
-                  <span className="font-mono text-[10px] text-zinc-500">
-                    [ 0{idx + 1} ]
+                  <span className="font-mono text-[10px] tracking-[0.16em] text-zinc-500">
+                    0{idx + 1}
                   </span>
                 </div>
                 <h3 className="font-serif text-xl sm:text-2xl font-semibold uppercase text-white tracking-wide">

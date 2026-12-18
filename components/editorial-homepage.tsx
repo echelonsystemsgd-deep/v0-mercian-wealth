@@ -1,12 +1,13 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useRef } from "react"
 import Link from "next/link"
 import Image from "next/image"
-import { motion } from "framer-motion"
+import { motion, useScroll, useMotionValueEvent } from "framer-motion"
 import { ArrowRight, ExternalLink, Star } from "lucide-react"
 import { ProjectShowcaseModal } from "@/components/ui/project-showcase-modal"
 import { ArcPortfolioStage } from "@/components/cinema/arc-portfolio-stage"
+import { DepthSceneStage } from "@/components/cinema/depth-scene-stage"
 import {
   DEFAULT_HOMEPAGE_CONTENT,
   DEFAULT_REAL_PORTFOLIO_PROJECTS,
@@ -35,7 +36,7 @@ export function ApproachSection({
       data-cam="glide"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -73,7 +74,7 @@ export function ApproachSection({
         >
           {content.paragraph2}
         </motion.p>
-      </div>
+      </DepthSceneStage>
     </section>
   )
 }
@@ -95,7 +96,7 @@ export function StorefrontsSection({
       data-cam="riva"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -134,7 +135,7 @@ export function StorefrontsSection({
             </span>
           ))}
         </div>
-      </div>
+      </DepthSceneStage>
     </section>
   )
 }
@@ -156,7 +157,7 @@ export function AutomationSection({
       data-cam="valle"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -195,7 +196,7 @@ export function AutomationSection({
             </span>
           ))}
         </div>
-      </div>
+      </DepthSceneStage>
     </section>
   )
 }
@@ -217,7 +218,7 @@ export function TriageSection({
       data-cam="cielo"
       className="relative sm:min-h-[100svh] flex items-center py-20 sm:py-28 px-5 sm:px-[clamp(24px,4.2vw,88px)] pointer-events-none"
     >
-      <div className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
+      <DepthSceneStage mode="scene" className="relative z-10 w-full lg:max-w-[min(48vw,620px)] text-left pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -256,7 +257,7 @@ export function TriageSection({
             </span>
           ))}
         </div>
-      </div>
+      </DepthSceneStage>
     </section>
   )
 }
@@ -272,71 +273,93 @@ export function WorkTeaserSection({
   projects?: PortfolioProject[]
 }) {
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null)
+  const [scrollSlideIdx, setScrollSlideIdx] = useState<number>(0)
+  const trackRef = useRef<HTMLElement>(null)
   const displayProjects = projects.length > 0 ? projects.slice(0, 6) : DEFAULT_REAL_PORTFOLIO_PROJECTS
+
+  // Pinned Scroll-Driven 3D Moving Slides on Desktop (lg+):
+  // Scrolling through the 240vh track glides the 3D Arc Stage across all real builds automatically!
+  const { scrollYProgress } = useScroll({
+    target: trackRef,
+    offset: ["start start", "end end"],
+  })
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (typeof window !== "undefined" && window.innerWidth < 1024) return
+    const maxIdx = Math.max(0, displayProjects.length - 1)
+    const nextIdx = Math.min(maxIdx, Math.max(0, Math.floor(latest * displayProjects.length)))
+    if (nextIdx !== scrollSlideIdx) {
+      setScrollSlideIdx(nextIdx)
+    }
+  })
 
   return (
     <>
       <section
+        ref={trackRef}
         id="work"
         data-hud-section
         data-hud-label="Selected Work"
         data-stage="ring"
         data-pos="gallery"
         data-cam="galleria"
-        className="relative sm:min-h-[100svh] flex flex-col justify-center py-24 sm:py-32 px-4 sm:px-[clamp(24px,4.5vw,88px)] pointer-events-none overflow-x-clip"
+        className="relative lg:h-[240vh] pointer-events-none"
       >
-        <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
-          <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-12">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.45 }}
-              className="inline-flex items-center gap-3 mb-5"
-            >
-              <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
-              <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#D4AF37] uppercase">
-                {content.eyebrow}
-              </span>
-              <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
-            </motion.div>
-            <motion.h2
-              initial={{ opacity: 0, y: 18 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.35 }}
-              transition={{ duration: 0.75, ease: REVEAL_EASE }}
-              className="font-serif font-normal text-[clamp(2.25rem,4.4vw,4rem)] tracking-[-0.015em] text-[#F4F1EA] leading-[1.06] mb-4"
-            >
-              Real systems{" "}
-              <span className="italic text-[#D4AF37]">we&apos;ve built.</span>
-            </motion.h2>
-            <p className="font-sans text-sm sm:text-[15px] text-[#F4F1EA]/65 max-w-[48ch] mx-auto leading-[1.78]">
-              {content.body}
-            </p>
-          </div>
+        <div className="lg:sticky lg:top-0 lg:min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 lg:py-16 px-4 sm:px-[clamp(24px,4.5vw,88px)] overflow-x-clip">
+          <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
+            <div className="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{ duration: 0.45 }}
+                className="inline-flex items-center gap-3 mb-4"
+              >
+                <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
+                <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#D4AF37] uppercase">
+                  {content.eyebrow}
+                </span>
+                <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
+              </motion.div>
+              <motion.h2
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.35 }}
+                transition={{ duration: 0.75, ease: REVEAL_EASE }}
+                className="font-serif font-normal text-[clamp(2.25rem,4.4vw,4rem)] tracking-[-0.015em] text-[#F4F1EA] leading-[1.06] mb-3"
+              >
+                Real systems{" "}
+                <span className="italic text-[#D4AF37]">we&apos;ve built.</span>
+              </motion.h2>
+              <p className="font-sans text-sm sm:text-[15px] text-[#F4F1EA]/65 max-w-[48ch] mx-auto leading-[1.72]">
+                {content.body}
+              </p>
+            </div>
 
-          {/* 2027 Interactive 3D Perspective Arc Portfolio Stage + Bottom Precision Ruler Dial */}
-          <div className="mb-10">
-            <ArcPortfolioStage
-              projects={displayProjects}
-              onInspect={(project) => setSelectedProject(project)}
-            />
-          </div>
+            {/* Pinned Scroll-Driven 3D Perspective Arc Portfolio Stage + Bottom Precision Ruler Dial */}
+            <div className="mb-8">
+              <ArcPortfolioStage
+                projects={displayProjects}
+                scrollIndex={scrollSlideIdx}
+                onInspect={(project) => setSelectedProject(project)}
+              />
+            </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6">
-            <Link
-              href="/portfolio"
-              className="inline-flex items-center gap-2.5 px-7 py-3.5 min-h-[48px] bg-white/[0.03] hover:bg-[#D4AF37] text-[#F4F1EA] hover:text-[#04060A] border border-[#D4AF37]/45 font-mono text-[11px] uppercase tracking-[0.22em] transition-colors"
-            >
-              <span>{content.ctaText}</span>
-            </Link>
-            <Link
-              href="/services#scopes"
-              className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-[#F4F1EA]/65 hover:text-[#D4AF37] transition-colors"
-            >
-              <span>View Full Capabilities &amp; Scopes</span>
-              <ArrowRight size={13} />
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-6">
+              <Link
+                href="/portfolio"
+                className="inline-flex items-center gap-2.5 px-7 py-3.5 min-h-[48px] bg-white/[0.03] hover:bg-[#D4AF37] text-[#F4F1EA] hover:text-[#04060A] border border-[#D4AF37]/45 font-mono text-[11px] uppercase tracking-[0.22em] transition-colors"
+              >
+                <span>{content.ctaText}</span>
+              </Link>
+              <Link
+                href="/services#scopes"
+                className="inline-flex items-center gap-2 px-3 py-2 min-h-[44px] font-mono text-[11px] uppercase tracking-[0.2em] text-[#F4F1EA]/65 hover:text-[#D4AF37] transition-colors"
+              >
+                <span>View Full Capabilities &amp; Scopes</span>
+                <ArrowRight size={13} />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
@@ -468,7 +491,7 @@ export function ClosingCTASection({
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(3,2,6,0.28)_0%,rgba(3,2,6,0.86)_75%)]" />
       </div>
 
-      <div className="relative z-10 max-w-2xl mx-auto text-center pointer-events-auto">
+      <DepthSceneStage mode="finale" className="relative z-10 max-w-2xl mx-auto text-center pointer-events-auto">
         <motion.span
           initial={{ opacity: 0, y: 10 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -506,7 +529,7 @@ export function ClosingCTASection({
             <ArrowRight size={13} className="text-[#d4af37]" />
           </Link>
         </div>
-      </div>
+      </DepthSceneStage>
     </section>
   )
 }

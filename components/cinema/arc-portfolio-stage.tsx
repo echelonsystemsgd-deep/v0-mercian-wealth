@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useCallback } from "react"
+import { useState, useRef, useCallback, useEffect } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   ChevronLeft,
@@ -15,12 +15,19 @@ import type { PortfolioProject } from "@/lib/cms-defaults"
 interface ArcPortfolioStageProps {
   projects: PortfolioProject[]
   onInspect: (project: PortfolioProject) => void
+  scrollIndex?: number
 }
 
 const SPRING_ARC = { type: "spring", stiffness: 210, damping: 26, mass: 0.9 } as const
 
-export function ArcPortfolioStage({ projects, onInspect }: ArcPortfolioStageProps) {
+export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortfolioStageProps) {
   const [activeIndex, setActiveIndex] = useState<number>(0)
+
+  useEffect(() => {
+    if (typeof scrollIndex === "number" && Number.isFinite(scrollIndex)) {
+      setActiveIndex(scrollIndex)
+    }
+  }, [scrollIndex])
   const [deviceView, setDeviceView] = useState<"desktop" | "mobile">("desktop")
   const [isScrubbing, setIsScrubbing] = useState<boolean>(false)
 

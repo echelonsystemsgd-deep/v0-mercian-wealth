@@ -4,6 +4,7 @@ import { motion } from "framer-motion"
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
 import { DEFAULT_HOMEPAGE_CONTENT, type HomepageContent } from "@/lib/cms-defaults"
+import { DepthSceneStage } from "@/components/cinema/depth-scene-stage"
 
 interface HeroProps {
   content?: HomepageContent["hero"]
@@ -19,8 +20,8 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
       data-cam="apertura"
       className="relative min-h-[100svh] flex flex-col justify-end pt-[42svh] sm:pt-24 pb-20 sm:pb-[74px] px-5 sm:px-[clamp(24px,4.2vw,88px)] overflow-hidden pointer-events-none"
     >
-      {/* Tight Lower-Left Editorial Block — Guaranteed Zero Collision With Volumetric MW Crest */}
-      <div className="relative z-10 w-full lg:max-w-[50%] text-left pointer-events-auto">
+      {/* Tight Lower-Left Editorial Block — Z-Depth Fly-Through Exit into Approach */}
+      <DepthSceneStage mode="hero" className="relative z-10 w-full lg:max-w-[50%] text-left pointer-events-auto">
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -82,7 +83,7 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
             <ArrowRight size={13} className="text-[#d4af37]" />
           </Link>
         </motion.div>
-      </div>
+      </DepthSceneStage>
 
       {/* Animated Falling-Drop Hairline SCROLL Indicator */}
       <div className="hidden sm:flex absolute bottom-[clamp(36px,8svh,92px)] right-[clamp(24px,4.2vw,88px)] z-10 pointer-events-none items-end gap-3 select-none">
