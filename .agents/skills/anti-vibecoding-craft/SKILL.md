@@ -94,3 +94,12 @@ When designing luxury flagship homepages (wealth, bespoke software, luxury retai
 3. **Pinned Scroll-Scrubbed Exploded Stage:** On desktop (`lg+`), use a `220vh` sticky stage driven by Framer Motion `useScroll`/`useTransform` to smoothly separate isometric architectural plates vertically with an interactive cursor spotlight loupe; on mobile (`< lg`), render a clean `44px+` tap-to-inspect layer switcher.
 4. **Hairline Cadence Over Boxed Cards:** Present narrative contrast (`Off-The-Rack` vs `Bespoke`), operational divisions, and engagement steps using `divide-y divide-white/[0.08]` hairline grids instead of generic boxed cards.
 5. **Interactive 3D Arc Stage + Precision Ruler Dial:** Reserve dimensional interaction for real portfolio proof (`ArcPortfolioStage`), keeping every screen `0px` horizontal overflow and verified in real headless Chrome at `1440×900` and `390×844`.
+
+
+## Real-Time 3D WebGL Architectural City Flythrough Standard (Quai / Mercian 2027 Pattern)
+When building flagship 3D WebGL showcase sites (bespoke software, AI infrastructure, architectural wealth platforms):
+1. **GPU-Instanced 3D World (`Three.js` `InstancedMesh`):** Render 150+ procedural architectural towers, razor-fine gold edge seams (`0.055`), warm horizontal window bands, and animated fiber-optic laser data beams in 4–5 GPU draw calls for locked 60fps across desktop and mobile (`devicePixelRatio` capped at `1.75` desktop / `1.25` mobile).
+2. **1-to-1 Section-Synced `CatmullRomCurve3` Camera Rail:** Map camera waypoints directly to the exact scroll percentages of each section (`0%` Hero Core → `16%` Skyline Entrance → `32%` Laser Data Canyon → `48%` Dual Orbital Engine Plaza → `65%` Elevated Panorama Showroom → `81%–100%` Towering Gold Spire Ascent) with smooth `0.11` damping and subtle cursor parallax.
+3. **Transparent-Over-3D Editorial Overlays:** Keep section backgrounds transparent so the 3D world shines live behind and beside typography, using localized obsidian glass scrims (`bg-[#040308]/68 backdrop-blur-md`) with generous right-edge clearance (`lg:pr-32`) for the vertical chapter HUD rail.
+4. **Split-Screen Live Showroom:** Pair a high-contrast dark left spec/selector panel (`44px+` touch buttons) with a dramatic right preview plate and interactive live modal over the elevated 3D skyline.
+5. **Mandatory WebGL Visual Verification:** Always launch real Chrome with WebGL active and visually inspect every scroll waypoint on Desktop (`1440×900`) and Mobile (`390×844`) before committing.

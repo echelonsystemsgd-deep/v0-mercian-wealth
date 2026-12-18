@@ -280,9 +280,12 @@ export function WorkTeaserSection({
         id="work"
         data-hud-section
         data-hud-label="Selected Work"
-        className="relative sm:min-h-[100svh] flex flex-col justify-center py-24 sm:py-32 px-4 sm:px-[clamp(24px,4.5vw,88px)] bg-[#04060A] border-t border-white/[0.06] overflow-x-clip"
+        data-stage="ring"
+        data-pos="gallery"
+        data-cam="galleria"
+        className="relative sm:min-h-[100svh] flex flex-col justify-center py-24 sm:py-32 px-4 sm:px-[clamp(24px,4.5vw,88px)] pointer-events-none overflow-x-clip"
       >
-        <div className="relative z-10 w-full max-w-7xl mx-auto">
+        <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
           <div className="max-w-2xl mx-auto text-center mb-10 sm:mb-12">
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -293,7 +296,7 @@ export function WorkTeaserSection({
             >
               <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
               <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#D4AF37] uppercase">
-                05 &middot; Selected Work
+                {content.eyebrow}
               </span>
               <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
             </motion.div>
