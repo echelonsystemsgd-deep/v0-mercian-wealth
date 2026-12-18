@@ -608,3 +608,36 @@ Before any prospect email or follow-up is allowed into Autopilot:
 2. **Dropdown `href="#"` Exemption:** Never flag a header phone/menu icon with `href="#"` as a "dead link" if it toggles a submenu/dropdown containing valid `tel:` branch numbers (e.g., `kearns.co`).
 3. **Sync Both Metadata Layers:** Whenever re-auditing a lead, ALWAYS update BOTH top-level `scraped_metadata` (`observable_problem`, `email_sequence`, `whatsapp_sequence`, `auditor_version`) AND `scraped_metadata.audit_report` so no stale pre-v3 claim can ever survive in any modal or receipt.
 4. **Hard Dispatcher Guardrails (`lib/outreach-dispatcher.ts`):** Autopilot deterministically blocks any lead marked `Lost`, `Won`, `STOP`, `is_archived`, `automation_paused`, `pre_v3_paused`, `do_not_contact`, `outreach_stopped`, any non-v3 `auditor_version`, or any text matching legacy false-positive patterns.
+
+
+---
+
+## v5.0.0 Bulletproof Commercial-Loss & "Screenshare Test" Protocol
+
+### The Golden Rule: The 5-Second Screenshare Test
+Before ANY friction is saved for outreach, it **MUST** pass the **5-Second Screenshare Test**:
+> *"If the firm's Marketing Director puts me on a Teams screenshare tomorrow and opens their site live on mobile and desktop, can I point straight to this exact defect in 5 seconds and prove it is costing them clients?"*
+If the answer is **NO**, downgrade or discard the claim immediately. Reputation beats volume every single time.
+
+### Strictly Permitted Commercial-Loss Frictions (Real Client-Losing Defects Only)
+
+#### Tier 1 — Hard Client-Losing Blockers (Grade A · High-Confidence Outreach)
+1. **Broken Contact / Call Paths:** Malformed `tel:` links (e.g., extra leading zero `+4407...`), phone links routing to internal 404/error pages, broken contact forms, or missing `/contact` page (`HTTP 404/5xx`).
+2. **Zero Online Enquiry Path / PDF Wall:** Neither homepage nor contact page offers a working online enquiry form (or forces mobile users to download a PDF form).
+3. **Live Placeholder / Broken Brand Trust:** Leftover theme/demo text (`Lorem Ipsum`, `"Exciting updates due shortly"`, `"Coinage Finance"`, `"Creote"`, obvious banner typos like `"consulation"`), or broken visible images (`naturalWidth === 0`).
+4. **Severe Mobile Performance Bloat:** Real Chromium measured load `>= 5.0s` AND/OR page weight `>= 4.0MB` / `>= 85` requests (proven to cause 40–53% mobile prospect bounce before the page even settles).
+5. **Aggressive Mobile Screen Blockers:** Cookie/promo overlays verified in real `390×844` Chrome covering `>= 35%` of the initial mobile viewport.
+6. **Security / Trust Failure:** Missing HTTPS, expired SSL, or active mixed-content warnings.
+
+#### Tier 2 — Real Commercial Friction Leaks (Grade B · Solid Outreach)
+1. **Unclickable Plain-Text Phone on Mobile:** Phone number displayed only as plain text with `0` clickable `tel:` links anywhere on the site (forces manual copy-paste on mobile).
+2. **Dated Stack & Stale Brand Presence:** Copyright year `<= currentYear - 2` paired with legacy builder bloat (`WordPress + Elementor/Divi/Avada/WPBakery`, `Drupal`, `jQuery 1.x/2.x`) making an established firm look neglected next to modern local competitors.
+3. **High-Friction Intake Forms:** Un-paginated mobile forms demanding `>= 8` visible fields up front without a quick callback or WhatsApp option.
+4. **Missing Above-the-Fold Mobile CTA:** Opening `390×844` screen offers no direct enquiry/consultation button, forcing prospects to hunt through menus.
+
+#### Tier 3 — STRICTLY FORBIDDEN False Positives (NEVER Pitch as Broken Defects)
+- `href="#"` header icons or nav items that open a dropdown/submenu containing real links or branch `tel:` numbers (`uael-menu-item`, `elementor-item-anchor`, `has-submenu`, `menu-item-has-children`).
+- Unverified "blank white hero" or "hidden search bar" claims from static HTML fetches where JS/lazy-load renders the hero normally in real Chrome.
+- CSS-hidden honeypot inputs (`opacity: 0`, `display: none`, `1px×1px`).
+- Third-party chat badges sitting neatly in a corner unless visually verified in a `390×844` screenshot to physically cover a primary button.
+- Minor developer nitpicks (heading hierarchy, minor ARIA labels, cache headers) that never make a business owner lose a client.

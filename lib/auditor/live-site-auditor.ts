@@ -775,10 +775,10 @@ export async function auditLiveWebsite(
       const attrs = `${am[1] || ''} ${am[2] || ''}`.toLowerCase()
       const label = stripTags(am[3] || '').trim()
       if (!primaryNavLabels.has(label.toLowerCase())) continue
-      // Skip dropdown/accordion triggers cleanly
-      if (/dropdown|haspopup|aria-expanded|data-toggle|data-bs-toggle|sub-menu|has-children|nav-toggle/i.test(attrs)) continue
+      // Skip dropdown/accordion/Elementor/UAEL submenu triggers cleanly (never flag as dead links!)
+      if (/dropdown|haspopup|aria-expanded|data-toggle|data-bs-toggle|sub-menu|has-children|has-submenu|nav-toggle|uael-menu-item|elementor-item-anchor/i.test(attrs)) continue
       const surrounding = homeHtml.slice(Math.max(0, am.index - 120), am.index + am[0].length + 140).toLowerCase()
-      if (/menu-item-has-children|sub-menu|dropdown-menu|has-dropdown/i.test(surrounding)) continue
+      if (/menu-item-has-children|sub-menu|dropdown-menu|has-dropdown|uael-has-submenu|elementor-nav-menu/i.test(surrounding)) continue
       if (!deadNavLabels.includes(label)) deadNavLabels.push(label)
       if (deadNavLabels.length >= 4) break
     }
