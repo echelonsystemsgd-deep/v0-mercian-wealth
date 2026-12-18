@@ -600,3 +600,11 @@ Per site: one-page report readable on a phone (verdict and grade, build fingerpr
 - **Mandatory Post-Audit Update Rule (Runs Every Time New Prospects Are Audited)**:
   1. Whenever new prospects are audited via this skill, **append every newly audited prospect** (business name, domain, niche, grade, verified observable friction, prototype angle, direct WA flag — never personal emails or private phone numbers) into [prospect-audit-ledger.md](./references/prospect-audit-ledger.md) and update its header totals & date.
   2. If any new defect type, false-positive edge case, or CSV misclassification signature is discovered during a live audit, **add it to `SKILL.md` (next Taxonomy ID)**, **bump the Skill Version & Changelog**, and **sync the new detector/guardrail into `lib/auditor/live-site-auditor.ts`** so both manual audits and automated cloud audits get smarter together after every single drop.
+
+
+## Mandatory Zero-False-Positive Reputation Gate (Hard Production Rule)
+Before any prospect email or follow-up is allowed into Autopilot:
+1. **Real-Browser Verification Only (`v3-chromium-verified` / `v3-forensic-verified`):** Never rely on static HTML alone for visual layout, blank-hero, or popup-overlap claims. Every outbound claim must be verified in real Chrome or deterministic forensic telemetry (`lib/auditor/live-site-auditor.ts`).
+2. **Dropdown `href="#"` Exemption:** Never flag a header phone/menu icon with `href="#"` as a "dead link" if it toggles a submenu/dropdown containing valid `tel:` branch numbers (e.g., `kearns.co`).
+3. **Sync Both Metadata Layers:** Whenever re-auditing a lead, ALWAYS update BOTH top-level `scraped_metadata` (`observable_problem`, `email_sequence`, `whatsapp_sequence`, `auditor_version`) AND `scraped_metadata.audit_report` so no stale pre-v3 claim can ever survive in any modal or receipt.
+4. **Hard Dispatcher Guardrails (`lib/outreach-dispatcher.ts`):** Autopilot deterministically blocks any lead marked `Lost`, `Won`, `STOP`, `is_archived`, `automation_paused`, `pre_v3_paused`, `do_not_contact`, `outreach_stopped`, any non-v3 `auditor_version`, or any text matching legacy false-positive patterns.

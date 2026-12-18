@@ -92,6 +92,14 @@ const DEFAULT_SETTINGS: OutreachAutomationSettings = {
   updated_at: null,
 }
 
+const VERIFIED_AUDITOR_VERSIONS = new Set(['v3-chromium-verified', 'v3-forensic-verified'])
+const BANNED_LEGACY_CLAIM_REGEX =
+  /(blank opening hero|blank white space|broken header phone icon|farrah chat popup|hidden search bar)/i
+
+function containsBannedLegacyClaim(subject: string, body: string): boolean {
+  return BANNED_LEGACY_CLAIM_REGEX.test(`${subject}\n${body}`)
+}
+
 function getUkTimeParts(nowDate: Date) {
   const fmt = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Europe/London',
@@ -243,16 +251,30 @@ export async function computeOutreachQueuePreview(
       holdBlocked++
       continue
     }
-    if (lead.status === 'STOP' || (phoneDigits && suppressedPhones.has(phoneDigits))) {
+    if (
+      lead.status === 'STOP' ||
+      lead.status === 'Lost' ||
+      lead.status === 'Won' ||
+      lead.is_archived ||
+      meta.do_not_contact ||
+      meta.outreach_stopped ||
+      (phoneDigits && suppressedPhones.has(phoneDigits))
+    ) {
       suppressedBlocked++
       continue
     }
-    if (meta.replied_at || lead.status === 'Replied') {
+    if (meta.replied_at || lead.status === 'Replied' || meta.automation_paused || meta.pre_v3_paused) {
       repliedPaused++
       continue
     }
     if (meta.bounced_at) {
       bouncedBlocked++
+      continue
+    }
+    // Hard Reputation Gate: ONLY v3 Chromium/Forensic verified leads may ever be dispatched by Autopilot
+    const auditorVer = String(meta.auditor_version || '')
+    if (!VERIFIED_AUDITOR_VERSIONS.has(auditorVer)) {
+      holdBlocked++
       continue
     }
     if (!email || !email.includes('@')) continue
@@ -299,6 +321,11 @@ export async function computeOutreachQueuePreview(
           ? pack.emailSequence.day5_body
           : pack.emailSequence.day7_body
 
+      if (containsBannedLegacyClaim(subject, body)) {
+        holdBlocked++
+        continue
+      }
+
       const waMessage = buildWhatsAppBumpMessage(pack, stepKey)
       const phoneInfo = classifyPhoneNumber(lead.phone)
       const waUrl = meta.whatsapp_unavailable
@@ -335,6 +362,11 @@ export async function computeOutreachQueuePreview(
         receiptByEmailStep.has(`${email}|${cycle}|day1`) ||
         meta.contacted_at
       ) {
+        continue
+      }
+
+      if (containsBannedLegacyClaim(pack.emailSequence.day1_subject, pack.emailSequence.day1_body)) {
+        holdBlocked++
         continue
       }
 
