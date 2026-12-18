@@ -11,11 +11,12 @@ export function SmoothScroll() {
     if (prefersReduced || isCoarsePointer) return
 
     const lenis = new Lenis({
-      duration: 1.15,
+      lerp: 0.068,
+      duration: 1.55,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      wheelMultiplier: 0.95,
-      touchMultiplier: 1.5,
+      wheelMultiplier: 0.68,
+      touchMultiplier: 1.35,
     })
 
     document.documentElement.classList.add("lenis")
@@ -37,7 +38,7 @@ export function SmoothScroll() {
       const dest = document.querySelector(href)
       if (dest) {
         e.preventDefault()
-        lenis.scrollTo(dest as HTMLElement, { offset: 0, duration: 1.25 })
+        lenis.scrollTo(dest as HTMLElement, { offset: 0, duration: 1.6 })
       }
     }
 

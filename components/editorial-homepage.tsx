@@ -461,7 +461,7 @@ export function WorkTeaserSection({
         data-stage="ring"
         data-pos="gallery"
         data-cam="galleria"
-        className="relative lg:h-[240vh] pointer-events-none"
+        className="relative lg:h-[300vh] pointer-events-none"
       >
         <div className="lg:sticky lg:top-0 lg:min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 lg:py-16 px-4 sm:px-[clamp(24px,4.5vw,88px)] overflow-x-clip">
           <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, type ReactNode } from "react"
-import { motion, useScroll, useTransform } from "framer-motion"
+import { motion, useScroll, useTransform, useSpring } from "framer-motion"
 
 interface DepthSceneStageProps {
   children: ReactNode
@@ -30,22 +30,29 @@ export function DepthSceneStage({
           : ["start end", "end start"],
   })
 
+  // Weighted cinema spring damper so 3D depth glides like silk without snapping
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 72,
+    damping: 24,
+    mass: 0.95,
+  })
+
   // Hero: starts crisp at 0, then flies past the lens as you scroll into Scene 2
-  const heroScale = useTransform(scrollYProgress, [0, 0.85], [1, 1.09])
-  const heroY = useTransform(scrollYProgress, [0, 0.85], [0, -42])
-  const heroOpacity = useTransform(scrollYProgress, [0, 0.72, 1], [1, 0.35, 0.08])
+  const heroScale = useTransform(smoothProgress, [0, 0.88], [1, 1.09])
+  const heroY = useTransform(smoothProgress, [0, 0.88], [0, -44])
+  const heroOpacity = useTransform(smoothProgress, [0, 0.74, 1], [1, 0.38, 0.08])
 
   // Scene: emerges from Z-depth, locks sharp in the middle band, then pushes through the lens
-  const sceneScale = useTransform(scrollYProgress, [0, 0.28, 0.72, 1], [0.9, 1, 1, 1.08])
-  const sceneRotateX = useTransform(scrollYProgress, [0, 0.28, 0.72, 1], [7, 0, 0, -5])
-  const sceneY = useTransform(scrollYProgress, [0, 0.28, 0.72, 1], [44, 0, 0, -40])
-  const sceneOpacity = useTransform(scrollYProgress, [0, 0.22, 0.78, 1], [0.12, 1, 1, 0.12])
+  const sceneScale = useTransform(smoothProgress, [0, 0.26, 0.74, 1], [0.9, 1, 1, 1.08])
+  const sceneRotateX = useTransform(smoothProgress, [0, 0.26, 0.74, 1], [7, 0, 0, -5])
+  const sceneY = useTransform(smoothProgress, [0, 0.26, 0.74, 1], [44, 0, 0, -40])
+  const sceneOpacity = useTransform(smoothProgress, [0, 0.2, 0.8, 1], [0.12, 1, 1, 0.12])
 
   // Finale: rises out of depth with gold shutter hairlines and holds crisp at rest
-  const finaleScale = useTransform(scrollYProgress, [0, 1], [0.91, 1])
-  const finaleY = useTransform(scrollYProgress, [0, 1], [36, 0])
-  const finaleOpacity = useTransform(scrollYProgress, [0, 0.75, 1], [0.15, 0.95, 1])
-  const shutterScaleX = useTransform(scrollYProgress, [0.15, 0.9], [0, 1])
+  const finaleScale = useTransform(smoothProgress, [0, 1], [0.91, 1])
+  const finaleY = useTransform(smoothProgress, [0, 1], [36, 0])
+  const finaleOpacity = useTransform(smoothProgress, [0, 0.75, 1], [0.15, 0.95, 1])
+  const shutterScaleX = useTransform(smoothProgress, [0.15, 0.92], [0, 1])
 
   if (mode === "hero") {
     return (
