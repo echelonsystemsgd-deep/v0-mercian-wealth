@@ -10,7 +10,6 @@ import {
   ClosingCTASection,
 } from "@/components/editorial-homepage"
 import { OfferMechanism } from "@/components/offer-mechanism"
-import { SpeedToLeadCalculator } from "@/components/calculator/speed-to-lead-calculator"
 import { Footer } from "@/components/footer"
 import { ViewportHUD } from "@/components/hud/viewport-hud"
 import { WealthParticleCore } from "@/components/three/wealth-particle-core"
@@ -89,7 +88,7 @@ export default async function Home() {
       <WealthParticleCore />
 
       {/* Global Viewport HUD & Interactive 2027 Vertical Chapter Rail */}
-      <ViewportHUD totalSections={9} />
+      <ViewportHUD totalSections={8} />
 
       {/* Persistent Minimalist Single-Row Navigation */}
       <Navbar />
@@ -116,9 +115,6 @@ export default async function Home() {
 
         {/* SEC 07 · 05 — Method */}
         <OfferMechanism content={cms.method} />
-
-        {/* SEC 08 · Interactive Precision Ruler Dial Revenue Simulator */}
-        <SpeedToLeadCalculator />
 
         {/* Optional Verified Client Reviews (Strictly Hidden When 0 Published or Disabled) */}
         <VerifiedReviewsBand
