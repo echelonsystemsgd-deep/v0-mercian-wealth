@@ -1,10 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase/admin'
-import {
-  WEBSITE_TYPE_META,
-  type WebsiteType,
-} from '@/lib/auditor/matrix-6x19'
+import { WEBSITE_TYPE_META, type WebsiteType } from '@/lib/auditor/matrix-6x19'
 import { AaaPreviewClient, type AaaPreviewData } from '@/components/preview/aaa-preview-client'
 
 export const dynamic = 'force-dynamic'
@@ -14,14 +11,9 @@ function extractRatingFromNotes(notes?: string | null): string | null {
   return match ? match[1] : null
 }
 
-async function resolvePreviewData(slug: string): Promise<AaaPreviewData | null> {
-  const calendlyUrl =
-    process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/mercianwealthgs/30min'
-
-  // Built-in showcase fallback for instant testing
-  if (slug === 'wealth-showcase') {
-    return {
-      slug,
+function getBuiltInDemoPreview(slug: string, calendlyUrl: string): AaaPreviewData | null {
+  const demos: Record<string, Omit<AaaPreviewData, 'slug' | 'calendlyUrl'>> = {
+    'wealth-showcase': {
       businessName: 'Meridian Chartered Accountants',
       websiteType: 'enquiry_quote',
       websiteTypeLabel: WEBSITE_TYPE_META.enquiry_quote.label,
@@ -32,10 +24,98 @@ async function resolvePreviewData(slug: string): Promise<AaaPreviewData | null> 
       ratingText: '4.9★ (94 Google reviews)',
       primaryPainPointLabel: 'Long forms',
       proofEvidence: 'Contact page requires a 9-field form with no tap-to-call or instant consultation CTA on mobile.',
-      previewFixSummary: 'Streamlined 3-field 30-second enquiry form paired with sticky mobile tap-to-call and clear service pillars.',
-      calendlyUrl,
-    }
+      previewFixSummary: 'Savile Row editorial layout with a 3-field 30-second quote form and sticky mobile tap-to-call.',
+    },
+    'demo-enquiry-quote': {
+      businessName: 'Meridian Chartered Accountants',
+      websiteType: 'enquiry_quote',
+      websiteTypeLabel: WEBSITE_TYPE_META.enquiry_quote.label,
+      niche: 'Chartered Accountants & Tax Advisors',
+      location: 'London, UK',
+      phone: '+44 20 7946 0192',
+      website: 'https://example.co.uk',
+      ratingText: '4.9★ (94 Google reviews)',
+      primaryPainPointLabel: 'Long forms',
+      proofEvidence: 'Contact page requires a 9-field form with no tap-to-call alternative.',
+      previewFixSummary: '3-field fixed-quote form paired with sticky mobile tap-to-call.',
+    },
+    'demo-authority': {
+      businessName: 'Alder & Finch Private Wealth',
+      websiteType: 'authority',
+      websiteTypeLabel: WEBSITE_TYPE_META.authority.label,
+      niche: 'Independent Wealth Management',
+      location: 'Mayfair, London',
+      phone: '+44 20 7946 0410',
+      website: 'https://example.co.uk',
+      ratingText: '5.0★ (42 Google reviews)',
+      primaryPainPointLabel: 'Stale content',
+      proofEvidence: 'Homepage footer still shows © 2021 and lacks a clear above-the-fold consultation route.',
+      previewFixSummary: 'Private-bank obsidian editorial layout with partner credentials and confidential introduction form.',
+    },
+    'demo-lead-capture': {
+      businessName: 'Thames Commercial & Mortgage Advisory',
+      websiteType: 'lead_capture',
+      websiteTypeLabel: WEBSITE_TYPE_META.lead_capture.label,
+      niche: 'Whole-of-Market Mortgage Brokers',
+      location: 'Birmingham, UK',
+      phone: '+44 121 496 0280',
+      website: 'https://example.co.uk',
+      ratingText: '4.9★ (118 Google reviews)',
+      primaryPainPointLabel: 'No capture',
+      proofEvidence: 'Homepage lists services with no interactive eligibility check or fast callback capture.',
+      previewFixSummary: '3-step 60-second mobile eligibility qualifier with zero credit-check friction.',
+    },
+    'demo-booking': {
+      businessName: 'Kensington Private Client Office',
+      websiteType: 'booking',
+      websiteTypeLabel: WEBSITE_TYPE_META.booking.label,
+      niche: 'Private Tax & Advisory Appointments',
+      location: 'Kensington, London',
+      phone: '+44 20 7946 0821',
+      website: 'https://example.co.uk',
+      ratingText: '4.9★ (76 Google reviews)',
+      primaryPainPointLabel: 'No pricing',
+      proofEvidence: 'No upfront guide consultation fees or live time slots visible on mobile.',
+      previewFixSummary: 'Transparent guide consultation fees paired with a 2-tap live slot picker.',
+    },
+    'demo-ecom': {
+      businessName: 'Hatton Sovereign Jewellers & Bullion',
+      websiteType: 'ecom',
+      websiteTypeLabel: WEBSITE_TYPE_META.ecom.label,
+      niche: 'Fine Jewellery & UK Gold Bullion',
+      location: 'Hatton Garden, London',
+      phone: '+44 20 7946 0955',
+      website: 'https://example.co.uk',
+      ratingText: '5.0★ (164 Google reviews)',
+      primaryPainPointLabel: 'Clunky flow',
+      proofEvidence: 'Mobile shoppers had to tap through 5 pages with hidden GBP pricing and no email capture.',
+      previewFixSummary: 'Gallery minimalist catalogue with upfront GBP pricing, 1-tap bag, and VIP rate-alert capture.',
+    },
+    'demo-checkout': {
+      businessName: 'LedgerPro Fixed-Fee Accounting',
+      websiteType: 'checkout',
+      websiteTypeLabel: WEBSITE_TYPE_META.checkout.label,
+      niche: 'Fixed-Fee SME Accounting Subscriptions',
+      location: 'Manchester, UK',
+      phone: '+44 161 496 0311',
+      website: 'https://example.co.uk',
+      ratingText: '4.8★ (89 Google reviews)',
+      primaryPainPointLabel: 'Clunky flow',
+      proofEvidence: 'Prospects had to book a manual call just to see monthly retainer fees or start onboarding.',
+      previewFixSummary: 'Transparent 3-tier fixed monthly retainer selector with 1-screen digital onboarding.',
+    },
   }
+
+  const found = demos[slug]
+  return found ? { ...found, slug, calendlyUrl } : null
+}
+
+async function resolvePreviewData(slug: string): Promise<AaaPreviewData | null> {
+  const calendlyUrl =
+    process.env.NEXT_PUBLIC_CALENDLY_URL || 'https://calendly.com/mercianwealthgs/30min'
+
+  const builtIn = getBuiltInDemoPreview(slug, calendlyUrl)
+  if (builtIn) return builtIn
 
   if (!supabaseAdmin) return null
 
@@ -105,8 +185,8 @@ export async function generateMetadata({
     return { title: 'Preview Not Found | Mercian Wealth' }
   }
   return {
-    title: `${data.businessName} — Mobile-Fix Preview | Mercian Wealth`,
-    description: `Private 1-page AAA website preview prepared for ${data.businessName} by Mercian Wealth.`,
+    title: `${data.businessName} — Sample Preview | Mercian Wealth`,
+    description: `Private 1-page AAA website sample prepared for ${data.businessName} by Mercian Wealth.`,
     robots: { index: false, follow: false },
   }
 }
