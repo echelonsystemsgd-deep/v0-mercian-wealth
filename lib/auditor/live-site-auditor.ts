@@ -4,6 +4,12 @@ import {
   type EmailSequence1Week,
   type WhatsAppSequence1Week,
 } from '@/lib/outreach-sequences'
+import {
+  buildV3PainPointEmailSequence,
+  classifyWebsiteType,
+  evaluate6x19PainPoints,
+  type Matrix6x19Evaluation,
+} from '@/lib/auditor/matrix-6x19'
 
 export interface LiveAuditEvidence {
   requestedUrl: string
@@ -68,6 +74,7 @@ export interface LiveAuditResult {
   emailSequence: EmailSequence1Week
   whatsappSequence: WhatsAppSequence1Week
   evidence: LiveAuditEvidence
+  matrix6x19: Matrix6x19Evaluation
   report: {
     status: 'complete'
     pagesCrawled: string[]
@@ -1123,16 +1130,6 @@ export async function auditLiveWebsite(
         .join(' · '))
 
   const extractedEmail = plainTextEmailsFound[0] || leadContext.email || null
-  const { emailSequence, whatsappSequence } = buildSequencesFromAudit({
-    businessName,
-    firstName,
-    domain,
-    frictionTitle,
-    observableProblem,
-    commercialCost,
-    prototypeSolution,
-  })
-
   const auditedAt = new Date().toISOString()
 
   const evidence: LiveAuditEvidence = {
@@ -1176,6 +1173,33 @@ export async function auditLiveWebsite(
     unreachableReason: primaryRes.error,
     verifiedFindings,
   }
+
+  const websiteType = classifyWebsiteType({
+    businessName,
+    niche: leadContext.niche,
+    businessType: leadContext.businessType,
+    finalUrl: primaryRes.finalUrl,
+    hasEmbeddedBookingOrForm,
+  })
+  const matrix6x19 = evaluate6x19PainPoints(websiteType, evidence)
+
+  const legacySequences = buildSequencesFromAudit({
+    businessName,
+    firstName,
+    domain,
+    frictionTitle,
+    observableProblem,
+    commercialCost,
+    prototypeSolution,
+  })
+  const emailSequence = matrix6x19.primaryPainPoint
+    ? buildV3PainPointEmailSequence({
+        businessName,
+        firstName,
+        primaryPainPoint: matrix6x19.primaryPainPoint,
+      })
+    : legacySequences.emailSequence
+  const whatsappSequence = legacySequences.whatsappSequence
 
   const report: LiveAuditResult['report'] = {
     status: 'complete',
@@ -1240,6 +1264,7 @@ export async function auditLiveWebsite(
     emailSequence,
     whatsappSequence,
     evidence,
+    matrix6x19,
     report,
   }
 }

@@ -1,4 +1,5 @@
 import { auditLiveWebsite, type LiveAuditResult } from '@/lib/auditor/live-site-auditor'
+import { generatePreviewSlug } from '@/lib/auditor/matrix-6x19'
 
 function isUsableWebsite(raw?: string | null): boolean {
   const val = String(raw || '').trim()
@@ -58,16 +59,28 @@ export async function runAndPersistLeadAudit(
     existingVerificationNote: existingMeta.verification_note || null,
   })
 
+  const previewSlug =
+    lead.preview_slug ||
+    generatePreviewSlug(lead.business_name || lead.name || 'wealth-firm', lead.id)
+
   const mergedMetadata = {
     ...existingMeta,
     grade: result.grade,
     verification_status: result.verificationStatus,
     verification_note: result.verificationNote,
+    website_type: result.matrix6x19.websiteType,
+    website_type_label: result.matrix6x19.websiteTypeLabel,
+    primary_pain_point_id: result.matrix6x19.primaryPainPoint?.id ?? null,
+    primary_pain_point_label: result.matrix6x19.primaryPainPoint?.name ?? null,
+    pain_points_detected: result.matrix6x19.painPointsDetected,
+    proof_page_url: result.matrix6x19.proofPageUrl,
+    proof_evidence: result.matrix6x19.proofEvidence,
+    preview_slug: previewSlug,
     observable_problem: result.observableProblem,
     friction_title: result.frictionTitle,
     commercial_cost: result.commercialCost,
     prototype_solution: result.prototypeSolution,
-    micro_yes: 'Want me to send the link over? Yes or no is totally fine.',
+    micro_yes: 'Want me to send it? Yes or no is fine.',
     email_sequence: result.emailSequence,
     whatsapp_sequence: result.whatsappSequence,
     audit_evidence: result.evidence,
@@ -82,6 +95,13 @@ export async function runAndPersistLeadAudit(
   const updatePayload: Record<string, any> = {
     scraped_metadata: mergedMetadata,
     website: result.evidence.finalUrl || lead.website,
+    website_type: result.matrix6x19.websiteType,
+    primary_pain_point_id: result.matrix6x19.primaryPainPoint?.id ?? null,
+    primary_pain_point_label: result.matrix6x19.primaryPainPoint?.name ?? null,
+    pain_points_detected: result.matrix6x19.painPointsDetected,
+    proof_page_url: result.matrix6x19.proofPageUrl,
+    proof_evidence: result.matrix6x19.proofEvidence,
+    preview_slug: previewSlug,
     notes: buildForensicLeadNotes(lead, result),
     updated_at: result.report.auditedAt,
   }
