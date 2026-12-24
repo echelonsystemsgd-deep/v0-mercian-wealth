@@ -78,6 +78,7 @@ import { CallingCockpit } from '@/components/admin/outreach/calling-cockpit'
 import { AntigravityPromptModal } from '@/components/admin/antigravity-prompt-modal'
 import { GoogleSheetSyncModal } from '@/components/admin/google-sheet-sync-modal'
 import { OutreachAutomationModal } from '@/components/admin/outreach-automation-modal'
+import { V3ApprovalQueueModal } from '@/components/admin/v3-approval-queue-modal'
 
 export type Lead = OutreachLead
 
@@ -255,6 +256,7 @@ export function LeadsLedgerClient({
   // Dedicated Google Sheets / CSV Sync Modal & Auto-Audit Batch Runner State
   const [isSheetSyncOpen, setIsSheetSyncOpen] = useState(false)
   const [isAutopilotOpen, setIsAutopilotOpen] = useState(false)
+  const [isV3QueueOpen, setIsV3QueueOpen] = useState(false)
   const [autopilotEnabled, setAutopilotEnabled] = useState<boolean | null>(null)
   const [autopilotTodayDay1, setAutopilotTodayDay1] = useState<{ sent: number; cap: number }>({ sent: 0, cap: 10 })
 
@@ -1497,6 +1499,14 @@ export function LeadsLedgerClient({
           >
             <UploadCloud size={14} className="text-emerald-400" />
             <span>Import CSV</span>
+          </button>
+          <button
+            onClick={() => setIsV3QueueOpen(true)}
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/40 text-[#E0B84C] hover:text-[#070709] hover:bg-[#C9A227] transition-all cursor-pointer"
+            title="Review 6×19 forensic proof, open live AAA previews, and send V3 Email 1 in 1 click"
+          >
+            <Send size={14} />
+            <span>V3 Approval Queue</span>
           </button>
           <button
             onClick={() => setIsAutopilotOpen(true)}
@@ -3609,6 +3619,17 @@ export function LeadsLedgerClient({
         onClose={() => setIsAutopilotOpen(false)}
         onLeadsUpdated={() => fetchLeads()}
         onDripStateChange={setLiveDripState}
+      />
+
+      {/* ── V3 1-CLICK APPROVAL QUEUE (6x19 PROOF + LIVE PREVIEW + SEND) ── */}
+      <V3ApprovalQueueModal
+        isOpen={isV3QueueOpen}
+        onClose={() => setIsV3QueueOpen(false)}
+        leads={leads as any[]}
+        onUpdated={() => {
+          fetchLeads()
+          triggerToast('V3 outreach updated cleanly!')
+        }}
       />
     </div>
   )

@@ -20,6 +20,7 @@ import { OverviewTab } from '@/components/admin/lead-workspace/overview-tab'
 import { OutreachTab } from '@/components/admin/lead-workspace/outreach-tab'
 import { ActivityTab } from '@/components/admin/lead-workspace/activity-tab'
 import { IntelligenceTab } from '@/components/admin/lead-workspace/intelligence-tab'
+import { LeadMatrix6x19Card } from '@/components/admin/lead-matrix-6x19-card'
 
 type LeadStatus = 'New' | 'Contacted' | 'Call Booked' | 'Proposal Sent' | 'Won' | 'Lost'
 
@@ -354,6 +355,14 @@ export function LeadWorkspaceClient({ lead: initialLead, sessions, activities }:
 
       {/* ─────────────────── SCROLLABLE BODY CONTENT ─────────────────── */}
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 pb-24 space-y-4">
+        <LeadMatrix6x19Card
+          lead={lead}
+          onSent={() => {
+            setLead((prev) => ({ ...prev, status: 'Contacted' }))
+            showToast('V3 Email 1 dispatched via mercianwealthgs@gmail.com', 'success')
+            router.refresh()
+          }}
+        />
         
         {/* Pipeline Stage Progress (Scrolls naturally, never blocks view) */}
         <div className="p-3 rounded-xl bg-[#0F0F13] border border-white/5 space-y-2">
