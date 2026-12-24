@@ -246,20 +246,14 @@ export function evaluate6x19PainPoints(
     })
   }
 
-  // #6 No SSL (BROKEN)
-  if (!evidence.httpsSupported || evidence.httpRedirectsToHttps === false || evidence.hasMixedContent) {
-    const detail = !evidence.httpsSupported
-      ? `HTTPS failed on ${homeUrl}; visitors see a browser security warning.`
-      : evidence.httpRedirectsToHttps === false
-      ? `HTTP requests to ${homeUrl} do not redirect to HTTPS.`
-      : `Mixed insecure HTTP assets detected on ${homeUrl}.`
+  // #6 No SSL (BROKEN) — strictly flag ONLY when real HTTPS fails (never on WAF-blocked HTTP redirect probes)
+  if (!evidence.httpsSupported) {
+    const detail = `HTTPS failed on ${homeUrl}; visitors see a browser security warning.`
     pushIfApplicable(
       6,
       homeUrl,
       detail,
-      !evidence.httpsSupported
-        ? 'the browser shows a "Not Secure" warning when opening the site on mobile'
-        : 'opening the link without https does not automatically switch to a secure padlock',
+      'the browser shows a "Not Secure" warning when opening the site on mobile',
       'Full HTTPS enforcement, clean SSL padlock, and modern mobile trust header'
     )
   }
