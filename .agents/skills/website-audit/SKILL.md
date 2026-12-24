@@ -641,3 +641,17 @@ If the answer is **NO**, downgrade or discard the claim immediately. Reputation 
 - CSS-hidden honeypot inputs (`opacity: 0`, `display: none`, `1px×1px`).
 - Third-party chat badges sitting neatly in a corner unless visually verified in a `390×844` screenshot to physically cover a primary button.
 - Minor developer nitpicks (heading hierarchy, minor ARIA labels, cache headers) that never make a business owner lose a client.
+
+
+---
+
+## v5.1.0 — Eyes-On Visual QA & 6×19 False-Positive Hardening (2026-12-24)
+
+Lessons permanently enforced from eyes-on inspection of 88 live mobile (`390×844`) screenshots across the UK Wealth Market CRM:
+
+1. **Never Claim "Visually Checked" Without Literally Opening the Screenshot:** Running headless Chrome to capture metrics/screenshots is *automated rendering*, NOT eyes-on visual verification. Every Grade A/B claim must pass eyes-on image review (or explicit Vision AI check) before outreach.
+2. **Cloudflare / Bot-Verification Wall Guardrail:** Any page rendering `"Performing security verification"`, `"Just a moment..."`, or a Cloudflare challenge MUST be immediately marked **`Hold` (`automation_paused = true`)** — never flag `#1 No way to act` or `#6 No SSL` on a security challenge page.
+3. **Dropdown-Parent Nav Label Exemption (`#5 Dead links`):** Never flag common dropdown-parent labels (`Services`, `Our Services`, `About Us`, `Contact Us`, `Home`, `Locations`, `Resources`) as dead links. Only flag `#5 Dead links` on verified HTTP `404` destinations or malformed `tel:`/`mailto:` links (`http://tel:...`, `tel:http://...`, `/Tel:...`, `callTo:...`, `+440...` double-zero).
+4. **H2-Instead-of-H1 Exemption (`#14 Weak headline`):** Never flag "Missing `<h1>`" as a weak headline — modern WordPress/Elementor/Webflow themes routinely style clear visible hero headlines as `<h2>`. Only flag `#14 Weak headline` when an explicit generic `"Welcome to..."` / `"Home"` headline is visibly rendered.
+5. **Invisible Utility Image Exemption (`#8 Broken images`):** Never flag hidden CSS utility/spinner assets (`ajax-loader.gif`, `spacer.gif`, `pixel.gif`) as broken images on an otherwise clean modern site.
+6. **WAF HTTPS Probe Exemption (`#6 No SSL`):** If real Chrome (`ignoreHTTPSErrors: false`) loads `https://` cleanly, NEVER flag `#6 No SSL` or `#9 Domain issues` even if Node `fetch()` was blocked by Cloudflare/WAF.

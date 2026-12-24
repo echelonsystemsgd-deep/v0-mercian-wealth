@@ -269,20 +269,42 @@ export function evaluate6x19PainPoints(
     )
   }
 
-  // #5 Dead links (BROKEN)
-  if (evidence.brokenTelLinks.length > 0 || evidence.deadEmailLinksCount > 0 || evidence.deadNavLabels.length > 0) {
+const DROPDOWN_PARENT_NAV_LABELS = new Set([
+  'home',
+  'about',
+  'about us',
+  'services',
+  'our services',
+  'contact',
+  'contact us',
+  'locations',
+  'resources',
+  'more',
+  'menu',
+  'sectors',
+  'team',
+  'insights',
+  'news',
+  'blog',
+])
+
+  // #5 Dead links (BROKEN) — strictly exclude common dropdown-parent nav labels
+  const realDeadNavLabels = evidence.deadNavLabels.filter(
+    (lbl) => !DROPDOWN_PARENT_NAV_LABELS.has(String(lbl || '').trim().toLowerCase())
+  )
+  if (evidence.brokenTelLinks.length > 0 || evidence.deadEmailLinksCount > 0 || realDeadNavLabels.length > 0) {
     const parts: string[] = []
     if (evidence.brokenTelLinks.length > 0) parts.push(`broken tel: link (${evidence.brokenTelLinks[0]})`)
     if (evidence.deadEmailLinksCount > 0) parts.push(`${evidence.deadEmailLinksCount} broken mailto link(s)`)
-    if (evidence.deadNavLabels.length > 0) parts.push(`dead menu link (${evidence.deadNavLabels[0]})`)
+    if (realDeadNavLabels.length > 0) parts.push(`dead menu link (${realDeadNavLabels[0]})`)
     pushIfApplicable(
       5,
       homeUrl,
       `Verified dead link(s) on ${homeUrl}: ${parts.join(', ')}.`,
       evidence.brokenTelLinks.length > 0
         ? 'tapping the phone link on mobile does not dial properly'
-        : evidence.deadNavLabels.length > 0
-        ? `tapping "${evidence.deadNavLabels[0]}" leads to a dead link`
+        : realDeadNavLabels.length > 0
+        ? `tapping "${realDeadNavLabels[0]}" leads to a dead link`
         : 'the email link does not open a valid address when tapped on mobile',
       'Clean working tap-to-call, email, and navigation actions verified on iPhone and Android'
     )
@@ -303,12 +325,20 @@ export function evaluate6x19PainPoints(
     )
   }
 
-  // #1 No way to act (MISSING)
-  if (!evidence.hasHeroCta && evidence.telLinksCount === 0 && !evidence.hasEmbeddedBookingOrForm) {
+  // #1 No way to act (MISSING) — never flag if WhatsApp, phone, or contact/quote action exists
+  const hasAnyContactAction =
+    evidence.hasHeroCta ||
+    evidence.telLinksCount > 0 ||
+    evidence.validWhatsAppLinks > 0 ||
+    Boolean(evidence.discoveredWhatsAppUrl) ||
+    evidence.hasEmbeddedBookingOrForm ||
+    evidence.plainTextPhonesFound.length > 0
+
+  if (!hasAnyContactAction && !/performing security verification|just a moment|cloudflare/i.test(String(evidence.h1Text || ''))) {
     pushIfApplicable(
       1,
       homeUrl,
-      `No clickable phone link (tel:), hero CTA, or booking/enquiry button found above the fold on ${homeUrl}.`,
+      `No clickable phone link (tel:), WhatsApp, hero CTA, or booking/enquiry button found above the fold on ${homeUrl}.`,
       'there is no tap-to-call or clear enquiry button when the page loads on mobile, so someone has to hunt around to get in touch',
       'Clear above-the-fold tap-to-call button, instant consultation CTA, and mobile action bar'
     )
@@ -372,18 +402,15 @@ export function evaluate6x19PainPoints(
     )
   }
 
-  // #14 Weak headline (UNDERPERFORMING)
+  // #14 Weak headline (UNDERPERFORMING) — ONLY flag explicit generic "Welcome to / Home" H1s.
+  // Never flag missing <h1> because modern themes frequently style clear visible hero headlines as <h2>.
   const h1Lower = String(evidence.h1Text || '').trim().toLowerCase()
-  if (!evidence.hasH1 || /^welcome(\s+to)?\b|^home$|^index$/i.test(h1Lower)) {
+  if (evidence.hasH1 && /^welcome(\s+to)?\b|^home$|^index$/i.test(h1Lower)) {
     pushIfApplicable(
       14,
       homeUrl,
-      evidence.hasH1
-        ? `Generic opening headline "${evidence.h1Text}" on ${homeUrl}.`
-        : `Missing H1 opening headline on ${homeUrl}.`,
-      evidence.hasH1
-        ? `the opening headline just says "${evidence.h1Text}" instead of clearly showing who you help and how to get started`
-        : 'there is no clear headline at the top of the page explaining who you help and what to do next',
+      `Generic opening headline "${evidence.h1Text}" on ${homeUrl}.`,
+      `the opening headline just says "${evidence.h1Text}" instead of clearly showing who you help and how to get started`,
       'Sharp executive headline clearly stating your niche, UK location, and immediate next step'
     )
   }
