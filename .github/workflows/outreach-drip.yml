@@ -1,14 +1,7 @@
-name: Mercian Outreach Safe Email Drip
+name: Mercian Outreach Safe Email Drip (Legacy — Disabled, Migrated to n8n)
 
 on:
-  schedule:
-    # Runs every 5 minutes, Mon-Fri 08:00-18:55 UTC; server enforces exact UK send window, 4m spacing, and daily caps
-    - cron: '*/5 8-18 * * 1-5'
-  push:
-    branches:
-      - main
-    paths:
-      - '.github/workflows/outreach-drip.yml'
+  # Schedule & push triggers disabled — outreach, auditing, and reply handling now run natively in n8n.gurtej.win.
   workflow_dispatch:
 
 concurrency:
