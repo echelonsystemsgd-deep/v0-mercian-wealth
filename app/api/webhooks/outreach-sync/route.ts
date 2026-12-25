@@ -91,6 +91,13 @@ export async function POST(req: NextRequest) {
   if (body.email_sequence && typeof body.email_sequence === 'object') {
     mergedMeta.email_sequence = { ...(prevMeta.email_sequence || {}), ...body.email_sequence }
   }
+  if (body.email && typeof body.email === 'string') {
+    const cleanEmail = body.email.trim().toLowerCase()
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) && !existing.email) {
+      updateRow.email = cleanEmail
+      mergedMeta.harvested_email = cleanEmail
+    }
+  }
 
   // Outreach send fields (MW-03)
   if (body.step_key) {
