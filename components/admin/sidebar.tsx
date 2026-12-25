@@ -45,7 +45,7 @@ const sidebarGroups = [
     title: 'Pipelines & Revenue',
     key: 'pipeline',
     items: [
-      { href: '/admin/leads', label: 'Leads', icon: Inbox },
+      { href: '/admin/leads', label: 'Prospects', icon: Inbox },
       { href: '/admin/bookings', label: 'Bookings', icon: Calendar },
       { href: '/admin/quotes', label: 'Quotes & Invoices', icon: Receipt },
     ]

@@ -331,7 +331,7 @@ export function LeadsLedgerClient({
       ? leads.filter((l) => selectedIds.includes(l.id) && l.website)
       : unauditedLeads
     if (targets.length === 0) {
-      triggerToast('All leads with websites are already audited!')
+      triggerToast('All prospects with websites are already audited!')
       return
     }
     setIsBatchAuditing(true)
@@ -1435,89 +1435,35 @@ export function LeadsLedgerClient({
         </div>
       )}
 
-      {/* Header (Clean Executive Typography) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      {/* Header (De-Vibecoded Savile Row Obsidian + Champagne Gold Hierarchy) */}
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-white/10 pb-5">
         <div className="space-y-1">
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-white tracking-tight">Lead Outreach Ledger</h1>
+          <p className="text-[11px] font-mono uppercase tracking-[0.22em] text-[#C9A227]">
+            Mercian Wealth · Prospect Pipeline
+          </p>
+          <h1 className="text-2xl sm:text-3xl font-serif font-semibold text-[#F4EFE6] tracking-tight">
+            Prospects
+          </h1>
           <p className="text-sm text-zinc-400">
-            Import verified CSV prospect drops, send tailored Email &amp; WhatsApp 1-week sequences, and convert Wealth prospects into clients.
+            Verify 6×19 mobile proofs, dispatch V3 same-thread outreach, and open live AAA previews.
           </p>
         </div>
+
+        {/* Clean 4-Control Executive Action Bar (Zero Rainbow Clutter) */}
         <div className="flex items-center gap-2 self-start sm:self-center flex-wrap">
           <button
-            onClick={() => {
-              setCallingCockpitIndex(0)
-              setIsCallingCockpitOpen(true)
-            }}
-            disabled={displayedLeads.length === 0}
-            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-gradient-to-r from-[#DCAE53] to-[#DAA640] hover:from-[#E5B85C] hover:to-[#E5B85C] text-[#09090B] transition-all cursor-pointer shadow-lg shadow-[#DCAE53]/20 disabled:opacity-40 disabled:cursor-not-allowed active:scale-95"
-            title="Launch Calling & Outreach Cockpit"
-          >
-            <Phone size={14} className="fill-[#09090B]" />
-            <span>Calling Cockpit ({selectedIds.length > 0 ? selectedIds.length : displayedLeads.length})</span>
-          </button>
-          <button
-            onClick={() => setIsSprintOpen(true)}
-            disabled={displayedLeads.length === 0}
-            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl border transition-all cursor-pointer shadow-sm disabled:opacity-40 disabled:cursor-not-allowed ${
-              selectedIds.length > 0
-                ? 'bg-amber-400 text-black border-amber-400 shadow-amber-400/20'
-                : 'bg-amber-400/15 border-amber-400/30 text-amber-300 hover:bg-amber-400/25'
-            }`}
-            title="Start sequential Email & WhatsApp outreach sprint through current queue"
-          >
-            <Zap size={14} className={selectedIds.length > 0 ? 'text-black' : 'text-amber-400'} />
-            <span>
-              {selectedIds.length > 0
-                ? `Sprint Selected (${selectedIds.length})`
-                : `Sprint (${displayedLeads.length})`}
-            </span>
-          </button>
-          <button
-            onClick={handleBatchAutoAudit}
-            disabled={isBatchAuditing || (selectedIds.length === 0 && unauditedLeads.length === 0)}
-            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
-              unauditedLeads.length > 0 || selectedIds.length > 0
-                ? 'bg-sky-500/15 border-sky-500/35 text-sky-300 hover:bg-sky-500/25'
-                : 'bg-[#141417] border-white/10 text-zinc-400'
-            }`}
-            title="Run live forensic website audit and build verified 1-week Email & WhatsApp sequences"
-          >
-            <RefreshCw size={14} className={isBatchAuditing ? 'animate-spin text-sky-300' : 'text-sky-400'} />
-            <span>
-              {isBatchAuditing && batchAuditProgress
-                ? `Auditing (${batchAuditProgress.done}/${batchAuditProgress.total})…`
-                : selectedIds.length > 0
-                ? `Audit Selected (${selectedIds.length})`
-                : `Auto-Audit (${unauditedLeads.length})`}
-            </span>
-          </button>
-          <button
-            onClick={() => setIsSheetSyncOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl bg-[#141417] border border-emerald-500/30 text-emerald-300 hover:text-white hover:bg-emerald-500/10 transition-all cursor-pointer"
-            title="Upload CSV prospect drops or reset CRM to 0"
-          >
-            <UploadCloud size={14} className="text-emerald-400" />
-            <span>Import CSV</span>
-          </button>
-          <button
             onClick={() => setIsV3QueueOpen(true)}
-            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-[#C9A227]/15 border border-[#C9A227]/40 text-[#E0B84C] hover:text-[#070709] hover:bg-[#C9A227] transition-all cursor-pointer"
+            className="flex items-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-bold rounded-lg bg-[#C9A227] hover:bg-[#DFB943] text-[#070709] transition-colors cursor-pointer"
             title="Review 6×19 forensic proof, open live AAA previews, and send V3 Email 1 in 1 click"
           >
             <Send size={14} />
             <span>V3 Approval Queue</span>
           </button>
+
           <button
             onClick={() => setIsAutopilotOpen(true)}
-            className={`flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-bold rounded-xl border transition-all cursor-pointer ${
-              liveDripState.running
-                ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-100 animate-pulse'
-                : autopilotEnabled
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-200 hover:text-white hover:bg-emerald-500/25'
-                : 'bg-purple-500/15 border-purple-500/35 text-purple-200 hover:text-white hover:bg-purple-500/25'
-            }`}
-            title="Open Email Autopilot Control Center, Dry-Run Preview & Anti-Duplicate Guard"
+            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg bg-[#111115] border border-white/15 text-[#F4EFE6] hover:border-[#C9A227]/60 transition-colors cursor-pointer"
+            title="Open Email Autopilot Control Center & Anti-Duplicate Guard"
           >
             {liveDripState.running || autopilotEnabled ? (
               <span className="relative flex h-2 w-2 shrink-0">
@@ -1525,46 +1471,95 @@ export function LeadsLedgerClient({
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
               </span>
             ) : (
-              <ShieldCheck size={14} className="text-purple-300" />
+              <ShieldCheck size={14} className="text-[#C9A227]" />
             )}
             <span>
               {liveDripState.running
-                ? `Drip Live (${liveDripState.sent} sent${liveDripState.countdown > 0 ? ` · ${Math.floor(liveDripState.countdown / 60)}m ${liveDripState.countdown % 60}s` : ''})`
+                ? `Drip Live (${liveDripState.sent} sent)`
                 : autopilotEnabled
                 ? `Autopilot ON (${autopilotTodayDay1.sent}/${autopilotTodayDay1.cap})`
-                : autopilotEnabled === false
-                ? 'Autopilot Paused'
-                : 'Email Autopilot'}
+                : 'Autopilot Paused'}
             </span>
           </button>
-          <button
-            onClick={handleTestTelegram}
-            disabled={isTestingTelegram}
-            className="flex items-center gap-2 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-xl bg-[#141417] border border-sky-500/30 text-sky-300 hover:text-white hover:bg-sky-500/10 transition-all cursor-pointer disabled:opacity-50"
-            title="Send a live test notification to @mercian_lead_alert_bot on Telegram"
-          >
-            <Send size={13} className={isTestingTelegram ? 'animate-pulse text-sky-300' : 'text-sky-400'} />
-            <span>{isTestingTelegram ? 'Pinging…' : 'Test Telegram'}</span>
-          </button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg bg-[#111115] border border-white/15 text-zinc-300 hover:text-[#F4EFE6] hover:border-white/30 transition-colors cursor-pointer">
+                <SlidersHorizontal size={13} className="text-zinc-400" />
+                <span>Tools</span>
+                <ChevronDown size={13} className="text-zinc-500" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 bg-[#101014] border border-white/15 text-[#F4EFE6]">
+              <DropdownMenuItem
+                disabled={displayedLeads.length === 0}
+                onClick={() => {
+                  setCallingCockpitIndex(0)
+                  setIsCallingCockpitOpen(true)
+                }}
+                className="cursor-pointer text-xs gap-2 focus:bg-white/10"
+              >
+                <Phone size={13} className="text-[#C9A227]" />
+                Calling Cockpit ({selectedIds.length > 0 ? selectedIds.length : displayedLeads.length})
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={displayedLeads.length === 0}
+                onClick={() => setIsSprintOpen(true)}
+                className="cursor-pointer text-xs gap-2 focus:bg-white/10"
+              >
+                <Zap size={13} className="text-[#C9A227]" />
+                {selectedIds.length > 0 ? `Outreach Sprint (${selectedIds.length})` : `Outreach Sprint (${displayedLeads.length})`}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isBatchAuditing || (selectedIds.length === 0 && unauditedLeads.length === 0)}
+                onClick={handleBatchAutoAudit}
+                className="cursor-pointer text-xs gap-2 focus:bg-white/10"
+              >
+                <RefreshCw size={13} className={isBatchAuditing ? 'animate-spin text-[#C9A227]' : 'text-zinc-400'} />
+                {isBatchAuditing && batchAuditProgress
+                  ? `Auditing (${batchAuditProgress.done}/${batchAuditProgress.total})…`
+                  : selectedIds.length > 0
+                  ? `Audit Selected (${selectedIds.length})`
+                  : `Auto-Audit (${unauditedLeads.length})`}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator className="bg-white/10" />
+              <DropdownMenuItem
+                onClick={() => setIsSheetSyncOpen(true)}
+                className="cursor-pointer text-xs gap-2 focus:bg-white/10"
+              >
+                <UploadCloud size={13} className="text-zinc-400" />
+                Import Prospect CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                disabled={isTestingTelegram}
+                onClick={handleTestTelegram}
+                className="cursor-pointer text-xs gap-2 focus:bg-white/10"
+              >
+                <Send size={13} className="text-zinc-400" />
+                {isTestingTelegram ? 'Pinging Telegram…' : 'Test Telegram Alert'}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <button
             onClick={() => {
               setLeadForm({ name: '', business_name: '', email: '', phone: '', website: '', service_interested: '', source: 'manual', status: 'New', notes: '' })
               setShowNewModal(true)
             }}
-            className="flex items-center gap-2 px-4 py-2.5 min-h-[42px] text-xs font-bold rounded-xl bg-[#DAA640] hover:bg-[#F5D90A] text-black shadow-sm transition-all cursor-pointer"
+            className="flex items-center gap-1.5 px-3.5 py-2.5 min-h-[42px] text-xs font-semibold rounded-lg bg-[#111115] border border-white/15 text-[#F4EFE6] hover:border-[#C9A227]/60 transition-colors cursor-pointer"
           >
-            <Plus size={14} />
-            <span>Add Lead</span>
+            <Plus size={14} className="text-[#C9A227]" />
+            <span>Add Prospect</span>
           </button>
         </div>
       </div>
 
       {/* Persistent Fetch Error Banner (never silently show 0) */}
       {loadError && (
-        <div className="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 text-xs text-rose-200">
+        <div className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/30 flex items-center justify-between gap-3 text-xs text-rose-200">
           <div className="flex items-center gap-2">
             <AlertTriangle size={15} className="text-rose-400 shrink-0" />
-            <span>Unable to refresh leads: {loadError}</span>
+            <span>Unable to refresh prospects: {loadError}</span>
           </div>
           <button
             onClick={() => fetchLeads()}
@@ -1677,7 +1672,7 @@ export function LeadsLedgerClient({
           <div className="flex items-center gap-2.5">
             <span className="text-xl">📥</span>
             <div>
-              <div className="text-xs font-bold text-white">All Leads Pool</div>
+              <div className="text-xs font-bold text-white">All Prospects Pool</div>
               <div className="text-[10px] text-zinc-400 font-mono">Full Active CRM</div>
             </div>
           </div>
@@ -1869,7 +1864,7 @@ export function LeadsLedgerClient({
               }`}
             >
               <Inbox size={13} />
-              <span>All Leads</span>
+              <span>All Prospects</span>
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'all' && statusFilter.length === 0 && queueFilter === 'all' ? 'bg-black/15 text-black' : 'bg-white/5 text-zinc-400'}`}>
                 {filterCounts.total}
               </span>
@@ -1884,7 +1879,7 @@ export function LeadsLedgerClient({
               }`}
             >
               <Zap size={13} className={quickFilter === 'new' ? 'text-black' : 'text-amber-400'} />
-              <span>New Leads</span>
+              <span>New Prospects</span>
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'new' ? 'bg-black/20 text-black' : 'bg-amber-400/10 text-amber-400'}`}>
                 {filterCounts.freshNew}
               </span>
@@ -2703,7 +2698,7 @@ export function LeadsLedgerClient({
                           className="cursor-pointer text-xs flex items-center gap-2 text-rose-400 focus:bg-rose-500/10 focus:text-rose-300"
                         >
                           <Trash2 size={12} />
-                          <span>Delete Lead</span>
+                          <span>Delete Prospect</span>
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -3401,7 +3396,7 @@ export function LeadsLedgerClient({
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-3 sm:p-4">
           <div className="w-full max-w-lg max-h-[92dvh] overflow-y-auto bg-[#0B0B0D] border border-white/10 rounded-2xl shadow-2xl p-5 sm:p-6 space-y-5">
             <div className="flex justify-between items-center border-b border-white/5 pb-3">
-              <h2 className="font-serif text-lg font-bold text-white">Add New Lead</h2>
+              <h2 className="font-serif text-lg font-bold text-white">Add New Prospect</h2>
               <button
                 onClick={() => setShowNewModal(false)}
                 className="w-9 h-9 rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer"
@@ -3531,7 +3526,7 @@ export function LeadsLedgerClient({
                   disabled={savingLead}
                   className="px-5 min-h-[44px] text-xs font-bold bg-[#DAA640] hover:bg-[#F5D90A] text-black rounded-xl shadow transition-all cursor-pointer disabled:opacity-50"
                 >
-                  {savingLead ? 'Creating...' : 'Create Lead'}
+                  {savingLead ? 'Creating...' : 'Create Prospect'}
                 </button>
               </div>
             </form>

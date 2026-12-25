@@ -130,7 +130,7 @@ export function V3ApprovalQueueModal({ isOpen, onClose, leads, onUpdated }: Prop
             <ShieldCheck className="h-5 w-5 text-[#C9A227]" />
             <div>
               <h2 className="text-sm font-bold tracking-wide text-[#F3EFE6]">
-                V3 1-Click Approval Queue ({queue.length} Ready)
+                V3 Prospect Approval Queue ({queue.length} Ready)
               </h2>
               <p className="text-xs text-zinc-400">
                 Verify the 6×19 proof in 5 seconds, preview their AAA fix, and dispatch via mercianwealthgs@gmail.com
@@ -166,10 +166,10 @@ export function V3ApprovalQueueModal({ isOpen, onClose, leads, onUpdated }: Prop
           <div className="flex flex-col items-center justify-center p-12 text-center">
             <Sparkles className="h-8 w-8 text-[#C9A227]/60" />
             <p className="mt-3 text-sm font-semibold text-zinc-200">
-              No uncontacted leads waiting for V3 approval
+              No uncontacted prospects waiting for V3 approval
             </p>
             <p className="mt-1 max-w-md text-xs text-zinc-400">
-              Run your n8n UK Wealth Market finder or audit a lead with a valid email to populate this queue.
+              Run your n8n UK Wealth Market finder or audit a prospect with a valid email to populate this queue.
             </p>
           </div>
         ) : (
