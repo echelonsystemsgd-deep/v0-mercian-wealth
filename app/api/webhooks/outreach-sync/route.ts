@@ -173,6 +173,27 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: saveErr.message }, { status: 500 })
   }
 
+  // Emit live website notification on verified Grade A/B audit completion
+  if (
+    String(body?.event || '').includes('audit_complete') &&
+    ['A', 'B'].includes(String(mergedMeta.grade || ''))
+  ) {
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin')
+    if (admins && admins.length > 0) {
+      await supabaseAdmin
+        .from('user_notifications')
+        .insert(
+          admins.map((a: { id: string }) => ({
+            user_id: a.id,
+            title: `6×19 Audit Ready · ${saved.business_name} (Grade ${mergedMeta.grade})`,
+            description: `${pricing.tier} (£${pricing.setupGbp}) · ${saved.primary_pain_point_label || 'Verified friction'}`,
+            link: `/admin/leads/${saved.id}`,
+            is_read: false,
+          }))
+        )
+    }
+  }
+
   return NextResponse.json({
     ok: true,
     prospect: saved,

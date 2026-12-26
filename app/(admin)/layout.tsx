@@ -10,6 +10,7 @@ import { InspectorProvider } from '@/hooks/use-inspector'
 import { InspectorPanel } from '@/components/dashboard/inspector-panel'
 import { InspectorToggle } from '@/components/dashboard/inspector-toggle'
 import { AutopilotStatusPill } from '@/components/admin/autopilot-status-pill'
+import { AdminLiveNotifier } from '@/components/admin/admin-live-notifier'
 
 export const metadata: Metadata = {
   title: 'Admin Dashboard',
@@ -62,6 +63,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         </div>
 
         {/* Zone 2: Navigation */}
+        <AdminLiveNotifier userId={user.id} />
         <AdminSidebar
           initialProfile={{
             full_name: displayName,

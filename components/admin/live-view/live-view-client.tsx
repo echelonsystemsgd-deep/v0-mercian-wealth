@@ -109,6 +109,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [desktopNotifs, setDesktopNotifs] = useState(true)
   const [privacyMode, setPrivacyMode] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
+  const [cssFullscreen, setCssFullscreen] = useState(false)
   const [banner, setBanner] = useState<{ title: string; sub: string; href?: string } | null>(null)
   const [hoveredCluster, setHoveredCluster] = useState<ClusterBlock | null>(null)
   const [saleModalOpen, setSaleModalOpen] = useState(false)
@@ -385,10 +386,35 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   }
 
   const handleToggleFullscreen = async () => {
-    if (!document.fullscreenElement) {
-      await rootRef.current?.requestFullscreen().catch(() => {})
+    const el = rootRef.current as any
+    const isCurrentlyFs = Boolean(document.fullscreenElement) || cssFullscreen
+    if (!isCurrentlyFs) {
+      // Native Fullscreen API on Desktop/Android; clean CSS Full-Viewport fallback on iOS Safari (prevents Sentry TypeError!)
+      if (el && typeof el.requestFullscreen === 'function') {
+        try {
+          await el.requestFullscreen()
+          return
+        } catch {}
+      } else if (el && typeof el.webkitRequestFullscreen === 'function') {
+        try {
+          el.webkitRequestFullscreen()
+          return
+        } catch {}
+      }
+      setCssFullscreen(true)
+      setIsFullscreen(true)
     } else {
-      await document.exitFullscreen().catch(() => {})
+      if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+        try {
+          await document.exitFullscreen()
+        } catch {}
+      } else if ((document as any).webkitFullscreenElement && typeof (document as any).webkitExitFullscreen === 'function') {
+        try {
+          (document as any).webkitExitFullscreen()
+        } catch {}
+      }
+      setCssFullscreen(false)
+      setIsFullscreen(false)
     }
   }
 
@@ -492,7 +518,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   return (
     <div
       ref={rootRef}
-      className="relative min-h-[calc(100vh-4.5rem)] w-full max-w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-3.5 sm:p-7 flex flex-col justify-between select-none"
+      className={
+        cssFullscreen
+          ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] overflow-y-auto bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] p-3.5 sm:p-7 flex flex-col justify-between select-none'
+          : 'relative min-h-[calc(100vh-4.5rem)] w-full max-w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-3.5 sm:p-7 flex flex-col justify-between select-none'
+      }
     >
       {/* FULL-BLEED CENTER 3D HALFTONE GLOBE LAYER (Exact Shopify Live View depth!) */}
       <div className="hidden lg:block absolute inset-0 z-0">
@@ -612,8 +642,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
-            title="Full-Screen Wall TV Mode"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
+            title="Full-Screen TV / Mobile Mode"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
             <span>{isFullscreen ? 'Exit' : 'TV'}</span>

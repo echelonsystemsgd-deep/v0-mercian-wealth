@@ -78,18 +78,20 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
   }
 
-  // Optional instant Telegram celebration ping
-  const tgToken = process.env.TELEGRAM_BOT_TOKEN?.trim()
-  const tgChat = process.env.TELEGRAM_CHAT_ID?.trim()
-  if (tgToken && tgChat) {
-    fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: tgChat,
-        text: `💰 NEW SALE RECORDED · £${amount.toFixed(2)}\nClient: ${clientName}\nLocation: ${city}\nType: ${saleType}\nRef: ${invNumber}`,
-      }),
-    }).catch(() => {})
+  // Fan out live website notification to all admin devices (Shopify-style instant ping!)
+  const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin')
+  if (admins && admins.length > 0) {
+    await supabaseAdmin
+      .from('user_notifications')
+      .insert(
+        admins.map((a: { id: string }) => ({
+          user_id: a.id,
+          title: `New Sale Recorded · £${amount.toFixed(2)}`,
+          description: `${clientName} (${city}) · ${saleType} · Ref ${invNumber}`,
+          link: '/admin/live',
+          is_read: false,
+        }))
+      )
   }
 
   return NextResponse.json({ ok: true, invoice: data })
