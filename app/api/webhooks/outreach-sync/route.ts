@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { generatePreviewSlug, WEBSITE_TYPE_META, type WebsiteType } from '@/lib/auditor/matrix-6x19'
+import { classifyProspectAutoPricing } from '@/lib/auditor/auto-pricing'
 
 export const dynamic = 'force-dynamic'
 
@@ -141,6 +142,23 @@ export async function POST(req: NextRequest) {
     generatePreviewSlug(existing.business_name || existing.name || 'wealth-firm', existing.id)
   updateRow.preview_slug = previewSlug
   mergedMeta.preview_slug = previewSlug
+
+  // Auto-price into preset Mercian Wealth commercial tier (£595 Core / £1,495 Growth OS / £4,995 Institutional / £0 Hold)
+  const pricing = classifyProspectAutoPricing({
+    businessName: existing.business_name || existing.name,
+    companySize: mergedMeta.company_size,
+    niche: existing.local_business_niche,
+    businessType: mergedMeta.business_type,
+    websiteType: updateRow.website_type || existing.website_type,
+    grade: mergedMeta.grade,
+    status: updateRow.status || existing.status,
+    primaryPainPointId: updateRow.primary_pain_point_id ?? existing.primary_pain_point_id,
+    isDisqualified: mergedMeta.verification_status === 'disqualified_misclassified',
+  })
+  updateRow.tier = pricing.tier
+  mergedMeta.preset_tier = pricing.tier
+  mergedMeta.estimated_value_gbp = pricing.setupGbp
+  mergedMeta.estimated_mrr_gbp = pricing.mrrGbp
 
   updateRow.scraped_metadata = mergedMeta
 

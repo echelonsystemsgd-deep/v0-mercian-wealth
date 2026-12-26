@@ -422,7 +422,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   return (
     <div
       ref={rootRef}
-      className="relative min-h-[calc(100vh-4.5rem)] w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-5 sm:p-7 flex flex-col justify-between select-none"
+      className="relative min-h-[calc(100vh-4.5rem)] w-full max-w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-3.5 sm:p-7 flex flex-col justify-between select-none"
     >
       {/* FULL-BLEED CENTER 3D HALFTONE GLOBE LAYER (Exact Shopify Live View depth!) */}
       <div className="hidden lg:block absolute inset-0 z-0">
@@ -561,7 +561,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 {heroMode === 'revenue' ? 'View pipeline' : 'View revenue'}
               </button>
             </div>
-            <div className="mt-1 font-sans text-[44px] xl:text-[52px] font-bold tracking-tight text-white tabular-nums leading-[1.06]">
+            <div className="mt-1 font-sans text-3xl sm:text-[44px] xl:text-[52px] font-bold tracking-tight text-white tabular-nums leading-[1.06]">
               {formatGbp(heroValue)}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">

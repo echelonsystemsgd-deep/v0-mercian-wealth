@@ -29,6 +29,9 @@ export interface ProspectPing {
   niche: string
   grade: string
   status: string
+  tier: string
+  estimatedValueGbp: number
+  estimatedMrrGbp: number
   website?: string | null
   email?: string | null
   phone?: string | null
@@ -531,10 +534,19 @@ export function HalftoneGlobe({
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 text-zinc-300 border border-white/10">
                   {hovered.ping.status}
                 </span>
+                {hovered.ping.estimatedValueGbp > 0 && (
+                  <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    £{hovered.ping.estimatedValueGbp.toLocaleString('en-GB')}
+                  </span>
+                )}
               </div>
               <h3 className="text-sm font-bold text-white truncate">
                 {privacyMode ? hovered.ping.maskedName : hovered.ping.businessName}
               </h3>
+              <div className="text-[10.5px] font-medium text-[#F5D68E] mt-0.5">
+                {hovered.ping.tier}
+                {hovered.ping.estimatedMrrGbp > 0 ? ` · £${hovered.ping.estimatedMrrGbp}/mo` : ''}
+              </div>
               <div className="flex items-center gap-1 text-[11px] text-zinc-400 mt-0.5">
                 <MapPin className="w-3 h-3 text-[#DAA640] shrink-0" />
                 <span className="truncate">

@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isAuthorizedAdminEmail } from '@/lib/admin-auth'
 import { resolveGeoPoint } from '@/lib/geo-coords'
+import { classifyProspectAutoPricing } from '@/lib/auditor/auto-pricing'
 import {
   LiveViewClient,
   type ClusterBlock,
@@ -36,7 +37,7 @@ export default async function AdminLiveViewPage() {
     db
       .from('leads')
       .select(
-        'id, name, business_name, email, phone, website, local_business_niche, status, source, notes, primary_pain_point_label, proof_evidence, created_at, updated_at, scraped_metadata'
+        'id, name, business_name, email, phone, website, local_business_niche, website_type, tier, status, source, notes, primary_pain_point_id, primary_pain_point_label, proof_evidence, created_at, updated_at, scraped_metadata'
       )
       .eq('is_archived', false)
       .order('updated_at', { ascending: false })
@@ -75,7 +76,23 @@ export default async function AdminLiveViewPage() {
   const gradeABCount = leads.filter(
     (l) => ['A', 'B'].includes(String(l.scraped_metadata?.grade || '')) && !l.scraped_metadata?.automation_paused
   ).length
-  const pipelineValueGbp = openQuotesGbp + gradeABCount * 1495
+  const autoPricedPipelineGbp = leads.reduce((sum, l) => {
+    const meta = (l.scraped_metadata || {}) as Record<string, any>
+    if (typeof meta.estimated_value_gbp === 'number') return sum + meta.estimated_value_gbp
+    const p = classifyProspectAutoPricing({
+      businessName: l.business_name || l.name,
+      companySize: meta.company_size,
+      niche: l.local_business_niche,
+      businessType: meta.business_type,
+      websiteType: l.website_type || meta.website_type,
+      grade: meta.grade,
+      status: l.status,
+      primaryPainPointId: l.primary_pain_point_id ?? meta.primary_pain_point_id,
+      isDisqualified: meta.verification_status === 'disqualified_misclassified',
+    })
+    return sum + p.setupGbp
+  }, 0)
+  const pipelineValueGbp = openQuotesGbp + autoPricedPipelineGbp
 
   const latestPaid = paidInvoices[0]
   const latestDealAmountGbp = latestPaid ? Number(latestPaid.amount || 0) : 470.25
@@ -145,6 +162,17 @@ export default async function AdminLiveViewPage() {
     const jLng = ((((hash >> 7) % 100) / 100) - 0.5) * 0.44
     const grade = String(meta.grade || 'B')
     const isHot = l.status === 'Contacted' || l.status === 'Replied' || l.status === 'Won'
+    const pricing = classifyProspectAutoPricing({
+      businessName: l.business_name || l.name,
+      companySize: meta.company_size,
+      niche: l.local_business_niche,
+      businessType: meta.business_type,
+      websiteType: l.website_type || meta.website_type,
+      grade,
+      status: l.status,
+      primaryPainPointId: l.primary_pain_point_id ?? meta.primary_pain_point_id,
+      isDisqualified: meta.verification_status === 'disqualified_misclassified',
+    })
     return {
       id: l.id,
       lat: geo.lat + jLat,
@@ -158,6 +186,9 @@ export default async function AdminLiveViewPage() {
       niche: meta.business_type || l.local_business_niche || 'Wealth',
       grade,
       status: l.status || 'New',
+      tier: l.tier || pricing.tier,
+      estimatedValueGbp: typeof meta.estimated_value_gbp === 'number' ? meta.estimated_value_gbp : pricing.setupGbp,
+      estimatedMrrGbp: typeof meta.estimated_mrr_gbp === 'number' ? meta.estimated_mrr_gbp : pricing.mrrGbp,
       website: l.website || null,
       email: l.email || null,
       phone: l.phone || null,
