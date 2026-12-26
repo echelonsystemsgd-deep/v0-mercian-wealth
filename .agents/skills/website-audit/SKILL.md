@@ -655,3 +655,15 @@ Lessons permanently enforced from eyes-on inspection of 88 live mobile (`390×84
 4. **H2-Instead-of-H1 Exemption (`#14 Weak headline`):** Never flag "Missing `<h1>`" as a weak headline — modern WordPress/Elementor/Webflow themes routinely style clear visible hero headlines as `<h2>`. Only flag `#14 Weak headline` when an explicit generic `"Welcome to..."` / `"Home"` headline is visibly rendered.
 5. **Invisible Utility Image Exemption (`#8 Broken images`):** Never flag hidden CSS utility/spinner assets (`ajax-loader.gif`, `spacer.gif`, `pixel.gif`) as broken images on an otherwise clean modern site.
 6. **WAF HTTPS Probe Exemption (`#6 No SSL`):** If real Chrome (`ignoreHTTPSErrors: false`) loads `https://` cleanly, NEVER flag `#6 No SSL` or `#9 Domain issues` even if Node `fetch()` was blocked by Cloudflare/WAF.
+
+
+---
+
+## v5.2.0 — UK + USA Wealth Market Parity, Direct Contact Harvesting & Zero-Hallucination n8n V3.2 Standard (2026-12-26)
+
+1. **UK & USA Wealth Market Parity:** Both UK and USA Wealth Market practices (Chartered Accountants, CPAs, Wealth Management, IFAs, Mortgage Brokers, Business/Estate Lawyers, Conveyancing Solicitors, Property Developers, Insurance & Tax Advisors, Bookkeepers, Management Consultants) are **equally valid outreach targets**. NEVER flag or hold a prospect solely for being US-based or having a `+1` phone number.
+2. **Strict Non-Wealth Market Disqualification Only:** Flag (`Hold` / `disqualified_misclassified`) ONLY entities outside the Wealth Market — Home Services & Trades (garage doors, fencing, HVAC, solar, windows & doors, kitchen fitters, plasterers, plumbers, roofers), Health/Dental clinics, Charities/Churches, Schools, Public-Sector/Government agencies, Regional Networking/Membership clubs, and National Chains.
+3. **Actual UK Mobile & WhatsApp Priority Rule:** When harvesting UK prospect phone numbers from `/` + `/contact` + `/team`, prioritize **real UK mobile numbers (`+44 7...` / `07...`) and direct WhatsApp links (`wa.me/`)** over `01`/`02`/`03`/`08` landlines. If only a landline is published, store it truthfully as a landline (`phone_type: landline_or_intl`) — NEVER invent or guess a mobile number.
+4. **Actual Contact Name & Direct Email Verification Rule:** Crawl `/` + `/contact` + `/team` (or `/about`) to extract real Partner/Director/Founder names and verified business emails. Rank personal corporate emails (`firstname@firm.co.uk`) above role inboxes (`info@`, `enquiries@`), strip junk (`noreply@`, `sentry@`, `wixpress.com`, image filenames), and NEVER fabricate an email address or person's name.
+5. **Dual-Page Verification Before Friction Claims:** Never claim `#1 No way to act` ("no online enquiry form") from homepage HTML alone without also probing the firm's `/contact` or `/contact-us` page.
+6. **Full 4-Touch Same-Thread V3 Cadence + Spacing & Idempotency:** Every verified audit generates all 4 plain-English emails (`day1`, `day3`, `day5`, `day7`) with **0 em-dashes** and **0 cold links in Email 1**. Stage 3 enforces **48h / 72h / 96h spacing**, a **15/day warm-up cap**, and `V3_Send_Receipts` double-send protection.

@@ -93,10 +93,35 @@ export async function POST(req: NextRequest) {
   }
   if (body.email && typeof body.email === 'string') {
     const cleanEmail = body.email.trim().toLowerCase()
-    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) && !existing.email) {
-      updateRow.email = cleanEmail
-      mergedMeta.harvested_email = cleanEmail
+    if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cleanEmail) && !/^(noreply|no-reply|donotreply|sentry|example)@/.test(cleanEmail)) {
+      const existingIsRole = !existing.email || /^(info|enquiries|contact|hello|admin|office|reception|support)@/i.test(existing.email)
+      const incomingIsPersonal = !/^(info|enquiries|contact|hello|admin|office|reception|support)@/i.test(cleanEmail)
+      if (!existing.email || (existingIsRole && incomingIsPersonal)) {
+        updateRow.email = cleanEmail
+        mergedMeta.harvested_email = cleanEmail
+      }
     }
+  }
+  if (body.contact_name && typeof body.contact_name === 'string') {
+    const cleanName = body.contact_name.trim()
+    const isGeneric = /^(director|owner|team|partner|unknown|n\/a|none|admin)$/i.test(cleanName)
+    const existingSameAsBiz = !existing.name || existing.name.trim().toLowerCase() === (existing.business_name || '').trim().toLowerCase()
+    if (cleanName.length >= 3 && !isGeneric && existingSameAsBiz) {
+      updateRow.name = cleanName
+      mergedMeta.harvested_contact_name = cleanName
+    }
+  }
+  if (body.phone && typeof body.phone === 'string') {
+    const cleanPhone = body.phone.trim()
+    const isUkMobile = /^(?:\+44\s?7|07)\d{3}[\s-]?\d{6}$/.test(cleanPhone.replace(/[()]/g, ''))
+    const existingIsUkMobile = existing.phone && /^(?:\+44\s?7|07)\d{3}[\s-]?\d{6}$/.test(String(existing.phone).replace(/[()]/g, ''))
+    if (cleanPhone.length >= 8 && (!existing.phone || (isUkMobile && !existingIsUkMobile))) {
+      updateRow.phone = cleanPhone
+      mergedMeta.phone_type = isUkMobile ? 'uk_mobile' : 'landline_or_intl'
+    }
+  }
+  if (body.whatsapp_url && typeof body.whatsapp_url === 'string') {
+    mergedMeta.whatsapp_url = body.whatsapp_url.trim()
   }
 
   // Outreach send fields (MW-03)
