@@ -297,7 +297,7 @@ export function CallingCockpit({
                 <h1 className="text-sm sm:text-base font-bold text-white tracking-tight flex items-center gap-2">
                   Mercian Wealth Calling Cockpit
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DCAE53]/20 text-[#DCAE53] border border-[#DCAE53]/30">
-                    Lead {currentIndex + 1} of {leads.length}
+                    Prospect {currentIndex + 1} of {leads.length}
                   </span>
                 </h1>
                 <p className="text-[11px] text-white/50 hidden sm:block">
@@ -338,7 +338,7 @@ export function CallingCockpit({
                 onClick={handlePrevLead}
                 disabled={currentIndex === 0}
                 className="p-1.5 text-white/60 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                title="Previous Lead (K)"
+                title="Previous Prospect (K)"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -350,7 +350,7 @@ export function CallingCockpit({
                 onClick={handleNextLead}
                 disabled={currentIndex === leads.length - 1}
                 className="p-1.5 text-white/60 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
-                title="Next Lead (J)"
+                title="Next Prospect (J)"
               >
                 <ChevronRight size={18} />
               </button>

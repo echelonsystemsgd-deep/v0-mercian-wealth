@@ -691,7 +691,7 @@ export function LeadsLedgerClient({
       triggerToast('🟢 Deal marked as WON! Revenue & Retainer unlocked.')
       setWonDeal({ businessName: targetLead?.business_name || targetLead?.name || 'New Client' })
     } else if (status === 'Lost') {
-      triggerToast('🔴 Lead marked as Lost.')
+      triggerToast('🔴 Prospect marked as Lost.')
     } else if (status === 'Contacted') {
       triggerToast('🟡 Marked Contacted & time-marked! Day 3 follow-up auto-unlocks in 44h.')
     } else {
@@ -835,7 +835,7 @@ export function LeadsLedgerClient({
   const handleDeleteLead = async (id: string) => {
     const leadToDelete = leads.find(l => l.id === id)
     setLeads(prev => prev.filter(l => l.id !== id))
-    triggerToast('Lead removed.')
+    triggerToast('Prospect removed.')
 
     try {
       const { error } = await supabase
@@ -923,7 +923,7 @@ export function LeadsLedgerClient({
           is_mobile: classifyPhoneNumber(leadForm.phone).isWhatsAppViable,
         }),
       }).catch(() => {})
-      triggerToast('Lead created successfully.')
+      triggerToast('Prospect created successfully.')
       setShowNewModal(false)
       fetchLeads()
     } catch (err: any) {
@@ -1591,7 +1591,7 @@ export function LeadsLedgerClient({
           <div className="flex items-center gap-2.5">
             <span className="text-xl">🔥</span>
             <div>
-              <div className="text-xs font-bold text-white">Inbound Leads</div>
+              <div className="text-xs font-bold text-white">Website Leads</div>
               <div className="text-[10px] text-zinc-400 font-mono">Website & /book</div>
             </div>
           </div>
@@ -1685,7 +1685,7 @@ export function LeadsLedgerClient({
       {/* Motion Stats Grid */}
       <section className="grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-3 sm:gap-4">
         {[
-          { key: 'New', label: 'Fresh Leads', dot: 'bg-zinc-400', icon: Inbox, iconColor: 'text-zinc-300', iconBg: 'bg-white/5', trend: 'Uncontacted' },
+          { key: 'New', label: 'Fresh Prospects', dot: 'bg-zinc-400', icon: Inbox, iconColor: 'text-zinc-300', iconBg: 'bg-white/5', trend: 'Uncontacted' },
           { key: 'Contacted', label: 'Contacted', dot: 'bg-amber-400', icon: MessageSquare, iconColor: 'text-amber-400', iconBg: 'bg-amber-400/10', trend: 'Outreach Sent' },
           { key: 'Call Booked', label: 'Call Booked', dot: 'bg-amber-400', icon: Calendar, iconColor: 'text-amber-400', iconBg: 'bg-amber-400/10', trend: 'Audit Set' },
           { key: 'Proposal Sent', label: 'Proposal Sent', dot: 'bg-amber-400', icon: Send, iconColor: 'text-amber-400', iconBg: 'bg-amber-400/10', trend: 'Pending Sign' },
@@ -1909,7 +1909,7 @@ export function LeadsLedgerClient({
               }`}
             >
               <MessageSquare size={13} className={quickFilter === 'contacted' ? 'text-black' : 'text-amber-400'} />
-              <span>Contacted Leads</span>
+              <span>Contacted Prospects</span>
               <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'contacted' ? 'bg-black/20 text-black' : 'bg-amber-400/10 text-amber-400'}`}>
                 {filterCounts.contacted}
               </span>
@@ -1987,7 +1987,7 @@ export function LeadsLedgerClient({
                 },
                 {
                   id: 'all',
-                  label: 'All Queue Leads',
+                  label: 'All Queue Prospects',
                   icon: Inbox,
                   count: filterCounts.total,
                   highlight: false,
@@ -2305,7 +2305,7 @@ export function LeadsLedgerClient({
             <div className="w-12 h-12 rounded-full bg-[#141417] border border-white/10 flex items-center justify-center text-zinc-400">
               <Inbox size={22} />
             </div>
-            <h3 className="font-serif text-lg font-bold text-white">No Leads in this Queue</h3>
+            <h3 className="font-serif text-lg font-bold text-white">No Prospects in this Queue</h3>
             <p className="text-xs text-zinc-400">
               Adjust your search or select another operational queue above.
             </p>
@@ -3069,7 +3069,7 @@ export function LeadsLedgerClient({
                 <Inbox size={20} />
               </div>
               <div>
-                <h3 className="font-serif text-sm font-bold text-white">No Leads in this Queue</h3>
+                <h3 className="font-serif text-sm font-bold text-white">No Prospects in this Queue</h3>
                 <p className="text-xs text-zinc-400 mt-1">
                   Adjust your search or select another operational queue above.
                 </p>

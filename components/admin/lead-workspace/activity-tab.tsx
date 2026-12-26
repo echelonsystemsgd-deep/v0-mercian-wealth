@@ -57,15 +57,15 @@ interface ActivityTabProps {
 function getEventMeta(type: string, details: Record<string, unknown>) {
   switch (type) {
     case 'lead_created':
-      return { label: 'Lead added to pipeline', Icon: UserPlus, colour: 'text-emerald-400', dot: 'bg-emerald-400' }
+      return { label: 'Prospect added to pipeline', Icon: UserPlus, colour: 'text-emerald-400', dot: 'bg-emerald-400' }
     case 'outreach_sent':
       return { label: `Outreach sent via ${details.channel || 'WhatsApp'}`, Icon: Send, colour: 'text-[#DAA640]', dot: 'bg-[#DAA640]' }
     case 'status_changed':
       return { label: `Status updated to ${details.new_status || details.status || ''}`, Icon: CheckCircle2, colour: 'text-blue-400', dot: 'bg-blue-400' }
     case 'lead_won':
-      return { label: 'Lead marked Won', Icon: Star, colour: 'text-emerald-400', dot: 'bg-emerald-400' }
+      return { label: 'Prospect marked Won', Icon: Star, colour: 'text-emerald-400', dot: 'bg-emerald-400' }
     case 'lead_lost':
-      return { label: 'Lead marked Lost', Icon: XCircle, colour: 'text-rose-400', dot: 'bg-rose-400' }
+      return { label: 'Prospect marked Lost', Icon: XCircle, colour: 'text-rose-400', dot: 'bg-rose-400' }
     case 'call_outcome':
       return { label: `Call outcome: ${details.outcome || ''}`, Icon: PhoneCall, colour: 'text-purple-400', dot: 'bg-purple-400' }
     case 'note_added':

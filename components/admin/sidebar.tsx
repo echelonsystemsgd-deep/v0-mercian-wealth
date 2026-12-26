@@ -27,6 +27,7 @@ import {
   ChevronDown,
   DollarSign,
   Receipt,
+  UserCheck,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { performClientSignOut } from '@/lib/client-signout'
@@ -46,6 +47,7 @@ const sidebarGroups = [
     key: 'pipeline',
     items: [
       { href: '/admin/leads', label: 'Prospects', icon: Inbox },
+      { href: '/admin/inbound-leads', label: 'Leads', icon: UserCheck },
       { href: '/admin/bookings', label: 'Bookings', icon: Calendar },
       { href: '/admin/quotes', label: 'Quotes & Invoices', icon: Receipt },
     ]

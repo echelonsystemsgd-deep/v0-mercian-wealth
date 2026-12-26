@@ -283,7 +283,7 @@ export function IntelligenceTab({
               onClick={() => handleUseExtractedEmail(audit.contactEmail!)}
               className="py-1 px-3 rounded-lg bg-[#DAA640] hover:bg-[#C4932C] text-black font-semibold text-xs transition-all cursor-pointer shrink-0"
             >
-              Save as Lead Email
+              Save as Prospect Email
             </button>
           )}
         </div>

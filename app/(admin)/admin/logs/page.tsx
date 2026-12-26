@@ -195,7 +195,7 @@ export default function LogsPage() {
               <option value="all">All Activity</option>
               <option value="messages">Messages Only</option>
               <option value="project_updates">Project Updates Only</option>
-              <option value="leads">Lead Activity Only</option>
+              <option value="leads">Prospect Activity Only</option>
               <option value="strategy_sessions">Bookings Only</option>
               <option value="login_history">Auth Sign-Ins Only</option>
             </select>

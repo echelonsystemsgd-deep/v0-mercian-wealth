@@ -655,7 +655,7 @@ export default function SettingsPage() {
                 <div className="space-y-1.5">
                   <div className="flex items-center gap-1.5 text-xs font-mono uppercase tracking-wider text-zinc-400">
                     <Shield size={13} className="text-[#DAA640]" />
-                    <span>Lead Threshold (Target Leads Month)</span>
+                    <span>Prospect Threshold (Target Prospects / Month)</span>
                   </div>
                   <input
                     type="number"

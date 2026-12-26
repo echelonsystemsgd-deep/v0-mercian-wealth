@@ -17,7 +17,7 @@ interface OutreachFunnelChartProps {
 }
 
 const DEFAULT_STAGES: FunnelStage[] = [
-  { label: 'Fresh Leads', shortLabel: 'Leads', count: 18, color: '#A1A1AA' },
+  { label: 'Fresh Prospects', shortLabel: 'Prospects', count: 18, color: '#A1A1AA' },
   { label: 'WhatsApp Contacted', shortLabel: 'Contacted', count: 12, color: '#F59E0B' },
   { label: 'Strategy Call Booked', shortLabel: 'Booked', count: 6, color: '#F59E0B' },
   { label: 'Proposal Sent', shortLabel: 'Proposal', count: 3, color: '#DAA640' },

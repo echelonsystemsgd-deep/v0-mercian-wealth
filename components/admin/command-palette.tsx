@@ -94,7 +94,7 @@ export function AdminCommandPalette() {
             results.push({
               id: `lead-${lead.id}`,
               title: lead.business_name || lead.name,
-              subtitle: `Lead · ${lead.phone || lead.name}`,
+              subtitle: `Prospect · ${lead.phone || lead.name}`,
               type: 'lead',
               url: `/admin/leads/${lead.id}`,
             })
@@ -166,7 +166,7 @@ export function AdminCommandPalette() {
         className="bg-[#0B0B0D] border border-white/15 text-white max-w-xl"
       >
         <CommandInput
-          placeholder="Search leads, projects, clients, or type a command…"
+          placeholder="Search prospects, projects, clients, or type a command…"
           value={query}
           onValueChange={setQuery}
           className="text-white placeholder:text-zinc-500"
@@ -218,7 +218,7 @@ export function AdminCommandPalette() {
               className="px-3 py-2 rounded-xl hover:bg-[#141417] text-xs cursor-pointer flex items-center gap-2.5"
             >
               <Plus size={14} className="text-[#DAA640]" />
-              <span>Create New Lead</span>
+              <span>Create New Prospect</span>
             </CommandItem>
             <CommandItem
               onSelect={() => handleSelect('/admin/quotes')}
