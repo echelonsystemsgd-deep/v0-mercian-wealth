@@ -59,7 +59,7 @@ export function Footer({ content = DEFAULT_HOMEPAGE_CONTENT.footer }: FooterProp
         {/* Bottom Row: Legal & Verified Google Business Profile */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-[10px] text-zinc-500 text-center sm:text-left">
           <span>
-            &copy; {new Date().getFullYear()} {content.copyright}
+            &copy; {Math.max(2027, new Date().getFullYear())} {content.copyright}
           </span>
           <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-4">
             {content.googleProfileUrl && (
