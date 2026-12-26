@@ -10,6 +10,7 @@ export default function robots(): MetadataRoute.Robots {
     '/api/',
     '/invoice/',
     '/quote/',
+    '/preview/',
     '/login',
     '/signup',
     '/forgot-password',
@@ -26,16 +27,22 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: [
           'GPTBot',
+          'ChatGPT-User',
           'OAI-SearchBot',
           'PerplexityBot',
           'ClaudeBot',
+          'Claude-SearchBot',
           'Google-Extended',
+          'GoogleOther',
           'Applebot-Extended',
+          'Bingbot',
+          'meta-externalagent',
         ],
         allow: '/',
         disallow: protectedRoutes,
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
+    host: baseUrl,
   }
 }

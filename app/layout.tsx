@@ -34,11 +34,14 @@ export const metadata: Metadata = {
   applicationName: 'Mercian Wealth',
   keywords: [
     "bespoke website design UK",
+    "website design for accountants UK",
+    "CPA firm website design USA",
+    "wealth management web design",
+    "mortgage broker website design UK",
+    "law firm website architecture",
+    "AI automation for professional services",
     "high-performance web architecture",
-    "Three.js particle websites",
     "conversion-focused web design",
-    "mobile storefronts UK",
-    "practice infrastructure UK",
     "speed to lead automation",
     "Mercian Wealth"
   ],
@@ -131,8 +134,8 @@ const jsonLd = {
       },
       image: 'https://mercianwealth.com/og-image.jpg',
       telephone: '+447851055929',
-      email: 'info@mercianwealth.com',
-      priceRange: '££££',
+      email: 'mercianwealthgs@gmail.com',
+      priceRange: '£££',
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Reading',
@@ -145,9 +148,24 @@ const jsonLd = {
         latitude: 51.4543,
         longitude: -0.9781,
       },
-      areaServed: {
-        '@type': 'Country',
-        name: 'United Kingdom',
+      areaServed: [
+        { '@type': 'Country', name: 'United Kingdom' },
+        { '@type': 'Country', name: 'United States' },
+      ],
+      potentialAction: {
+        '@type': 'ReserveAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: 'https://mercianwealth.com/book',
+          actionPlatform: [
+            'http://schema.org/DesktopWebPlatform',
+            'http://schema.org/MobileWebPlatform',
+          ],
+        },
+        result: {
+          '@type': 'Reservation',
+          name: '15-Minute Practice & Website Diagnostic Call',
+        },
       },
       openingHoursSpecification: [
         {
@@ -210,6 +228,52 @@ const jsonLd = {
         target: 'https://mercianwealth.com/?s={search_term_string}',
         'query-input': 'required name=search_term_string'
       }
+    },
+    {
+      '@type': 'FAQPage',
+      '@id': 'https://mercianwealth.com/#faq',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'What does Mercian Wealth build?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Mercian Wealth engineers sub-second conversion websites (Booking, Enquiry & Quote, Authority, Lead Capture, E-Commerce, and Checkout) and AI speed-to-lead automation systems for accountants, CPAs, mortgage brokers, wealth practices, law firms, and commercial businesses in the UK and USA.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'How quickly can Mercian Wealth deliver a working prototype or live website?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'We deliver a live interactive mobile-first prototype within 48 hours so partners can test the conversion flow on their own phone before committing, with full Practice Core launches in 48 hours and Growth OS deployments in 7 to 10 days.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'Does Mercian Wealth work with both UK and US firms?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Headquartered in Reading, Berkshire (UK), Mercian Wealth serves independent Wealth Market and professional services firms across the entire United Kingdom and the United States.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'Do clients own 100% of their website code and domain?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Every client retains 100% intellectual property ownership of their completed Next.js codebase, domain, and data assets with zero agency lock-in.'
+          }
+        },
+        {
+          '@type': 'Question',
+          name: 'How do I book a diagnostic consultation with Mercian Wealth?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'You can book a free 15-minute website and automation diagnostic call directly online at https://mercianwealth.com/book or reach us on WhatsApp at +44 7851 055929.'
+          }
+        }
+      ]
     }
   ]
 }
@@ -250,6 +314,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <link rel="alternate" type="text/plain" title="LLMs Context" href="https://mercianwealth.com/llms.txt" />
         <link rel="preconnect" href="https://assets.calendly.com" crossOrigin="anonymous" />
         <link rel="dns-prefetch" href="https://assets.calendly.com" />
         <link
