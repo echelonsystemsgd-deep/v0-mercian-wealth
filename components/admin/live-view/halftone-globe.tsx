@@ -167,7 +167,7 @@ export function HalftoneGlobe({ pins, focusTarget }: HalftoneGlobeProps) {
       const dy = e.clientY - dragRef.current.lastY
       dragRef.current.lastX = e.clientX
       dragRef.current.lastY = e.clientY
-      rotRef.current.yaw += dx * 0.0045
+      rotRef.current.yaw -= dx * 0.0045
       rotRef.current.pitch = Math.max(-0.75, Math.min(0.85, rotRef.current.pitch + dy * 0.0045))
     }
     const onPointerUp = () => {
