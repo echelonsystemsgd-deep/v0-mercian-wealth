@@ -85,27 +85,29 @@ export function AdminLiveNotifier({ userId }: { userId: string }) {
       } catch {}
     }
 
-    // 1. Seed existing IDs so page load doesn't replay old notifications, then poll every 12s as mobile-sleep fallback
+    // 1. Seed existing IDs via server-verified API (never blocked by RLS) & poll every 10s + on mobile tab focus
     const syncLatest = async () => {
-      const { data } = await supabase
-        .from('user_notifications')
-        .select('id, title, description, link, created_at')
-        .eq('user_id', userId)
-        .eq('is_read', false)
-        .order('created_at', { ascending: false })
-        .limit(5)
-      if (!data) return
-      if (!initialized) {
-        data.forEach((r: any) => seenIds.add(String(r.id)))
-        initialized = true
-        return
-      }
-      for (const row of [...data].reverse()) {
-        if (!seenIds.has(String(row.id))) triggerToast(row)
-      }
+      try {
+        const res = await fetch('/api/admin/notifications/latest', { cache: 'no-store' })
+        if (!res.ok) return
+        const json = await res.json()
+        const data = Array.isArray(json?.notifications) ? json.notifications : []
+        if (!initialized) {
+          data.forEach((r: any) => seenIds.add(String(r.id)))
+          initialized = true
+          return
+        }
+        for (const row of [...data].reverse()) {
+          if (!seenIds.has(String(row.id))) triggerToast(row)
+        }
+      } catch {}
     }
-    syncLatest().catch(() => {})
-    const pollId = setInterval(() => { syncLatest().catch(() => {}) }, 12000)
+    syncLatest()
+    const pollId = setInterval(syncLatest, 10000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncLatest()
+    }
+    document.addEventListener('visibilitychange', onVisible)
 
     // 2. Instant Supabase Realtime push
     const channel = supabase
@@ -126,6 +128,7 @@ export function AdminLiveNotifier({ userId }: { userId: string }) {
 
     return () => {
       clearInterval(pollId)
+      document.removeEventListener('visibilitychange', onVisible)
       supabase.removeChannel(channel)
     }
   }, [userId])
