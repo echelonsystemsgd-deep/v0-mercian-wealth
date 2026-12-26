@@ -150,7 +150,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       if (soundRef.current) unlockLiveViewAudio()
     }
     window.addEventListener('pointerdown', unlockOnce, { once: true })
-    return () => window.removeEventListener('pointerdown', unlockOnce)
+    window.addEventListener('touchend', unlockOnce, { once: true })
+    return () => {
+      window.removeEventListener('pointerdown', unlockOnce)
+      window.removeEventListener('touchend', unlockOnce)
+    }
   }, [])
 
   useEffect(() => {
@@ -519,26 +523,34 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         </div>
       )}
 
-      {/* TOP HEADER BAR — Exact Shopify Live View structure */}
-      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3">
-        {/* Left Brand Mark */}
-        <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-[#DAA640]/15 border border-[#DAA640]/40 flex items-center justify-center text-[#F5D68E] font-serif font-bold text-xs">
-            MW
+      {/* TOP HEADER BAR — Clean mobile 2-row & desktop 1-row structure */}
+      <header className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div className="flex items-center justify-between gap-2">
+          {/* Left Brand Mark */}
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[#DAA640]/15 border border-[#DAA640]/40 flex items-center justify-center text-[#F5D68E] font-serif font-bold text-xs shrink-0">
+              MW
+            </div>
+            <span className="font-serif text-base sm:text-xl font-bold tracking-[0.06em] text-white uppercase truncate">
+              MERCIAN WEALTH
+            </span>
+            <span className="text-white/20 text-base font-light">|</span>
+            <span className="text-xs sm:text-base font-medium text-zinc-200 whitespace-nowrap">Live View</span>
           </div>
-          <span className="font-serif text-lg sm:text-xl font-bold tracking-[0.06em] text-white uppercase">
-            MERCIAN WEALTH
-          </span>
-          <span className="text-white/20 text-lg font-light mx-0.5">|</span>
-          <span className="text-sm sm:text-base font-medium text-zinc-200">Live View</span>
+
+          {/* Mobile-only LIVE pill */}
+          <div className="flex lg:hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[10px] font-bold tracking-wider text-emerald-300 shrink-0">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+            <span>LIVE</span>
+          </div>
         </div>
 
-        {/* Center Compact Floating Controls Pill */}
-        <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#0D1322]/80 border border-white/[0.08] backdrop-blur-md">
+        {/* Center Compact Floating Controls Pill (touch-friendly on mobile!) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar px-2 py-1.5 rounded-full bg-[#0D1322]/85 border border-white/[0.08] backdrop-blur-md max-w-full">
           <button
             type="button"
             onClick={handleToggleSound}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               soundEnabled
                 ? 'bg-emerald-500/20 text-emerald-300'
                 : 'text-zinc-400 hover:text-white'
@@ -546,13 +558,13 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             title="Toggle synthesized chimes"
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span className="hidden xl:inline">{soundEnabled ? 'Sound' : 'Muted'}</span>
+            <span>{soundEnabled ? 'Sound' : 'Muted'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleDesktopNotifs}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               desktopNotifs
                 ? 'bg-emerald-500/20 text-emerald-300'
                 : 'text-zinc-400 hover:text-white'
@@ -560,13 +572,13 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             title="Toggle OS Desktop Alerts"
           >
             {desktopNotifs ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
-            <span className="hidden xl:inline">Alerts</span>
+            <span>Alerts</span>
           </button>
 
           <button
             type="button"
             onClick={() => setPrivacyMode((p) => !p)}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium whitespace-nowrap shrink-0 transition-colors ${
               privacyMode
                 ? 'bg-[#DAA640]/20 text-[#F5D68E]'
                 : 'text-zinc-400 hover:text-white'
@@ -574,13 +586,13 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             title="Mask firm/client names for filming Reels or VSLs"
           >
             {privacyMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            <span className="hidden xl:inline">VSL Mask</span>
+            <span>VSL</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSaleModalOpen(true)}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-300 transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-300 whitespace-nowrap shrink-0 transition-colors"
             title="Log a new sale (auto-feeds Realtime counter, 3D globe & Telegram)"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -590,26 +602,26 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           <button
             type="button"
             onClick={handleTestPulse}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-300 hover:text-[#F5D68E] transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium text-zinc-300 hover:text-[#F5D68E] whitespace-nowrap shrink-0 transition-colors"
             title="Test chime & globe ripple"
           >
             <Zap className="w-3.5 h-3.5 text-[#DAA640]" />
-            <span className="hidden xl:inline">Test</span>
+            <span>Test</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white transition-colors"
+            className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white whitespace-nowrap shrink-0 transition-colors"
             title="Full-Screen Wall TV Mode"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'TV'}</span>
+            <span>{isFullscreen ? 'Exit' : 'TV'}</span>
           </button>
         </div>
 
-        {/* Right LIVE Pill + Month */}
-        <div className="flex items-center gap-2.5">
+        {/* Desktop Right LIVE Pill + Month */}
+        <div className="hidden lg:flex items-center gap-2.5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold tracking-wider text-emerald-300">
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>LIVE</span>
@@ -772,7 +784,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             <span className="text-[10px] font-mono text-zinc-400">{feed.length} live</span>
           </div>
 
-          <div className="space-y-2 overflow-y-auto max-h-[520px] pr-0.5">
+          <div className="space-y-2 lg:overflow-y-auto lg:max-h-[520px] pr-0.5">
             {feed.map((ev, idx) => {
               const isWarmHighlight = idx < 2
               const Icon =

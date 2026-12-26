@@ -504,9 +504,9 @@ export function HalftoneGlobe({
       className="relative w-full h-full cursor-grab active:cursor-grabbing select-none"
       title="Drag to rotate · Hover or click any glowing prospect dot"
     >
-      <canvas ref={canvasRef} className="block w-full h-full" />
+      <canvas ref={canvasRef} className="block w-full h-full touch-none" />
 
-      {/* HOVER / CLICK PROSPECT INTELLIGENCE MODAL */}
+      {/* HOVER / CLICK PROSPECT INTELLIGENCE MODAL (Bottom sheet on mobile, anchored card on desktop) */}
       {hovered && (
         <div
           onMouseEnter={() => {
@@ -520,10 +520,10 @@ export function HalftoneGlobe({
             }
           }}
           style={{
-            left: `clamp(16px, ${Math.round(hovered.x + 18)}px, calc(100% - 316px))`,
-            top: `clamp(68px, ${Math.round(hovered.y - 70)}px, calc(100% - 230px))`,
+            left: `clamp(12px, ${Math.round(hovered.x + 18)}px, calc(100% - 312px))`,
+            top: `clamp(12px, ${Math.round(hovered.y - 70)}px, calc(100% - 220px))`,
           }}
-          className="absolute z-30 w-[300px] rounded-xl bg-[#0C101B]/95 backdrop-blur-xl border border-[#DAA640]/45 shadow-[0_18px_48px_rgba(0,0,0,0.75)] p-4 text-left pointer-events-auto"
+          className="fixed inset-x-3 bottom-3 sm:absolute sm:inset-auto z-40 sm:w-[300px] rounded-xl bg-[#0C101B]/95 backdrop-blur-xl border border-[#DAA640]/45 shadow-[0_18px_48px_rgba(0,0,0,0.8)] p-4 text-left pointer-events-auto"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
