@@ -450,53 +450,43 @@ function detectMisclassification(params: {
   combinedText: string
   domain: string
 }): string | null {
-  const country = (params.country || '').trim().toLowerCase()
-  const phone = (params.phone || '').trim()
   const lowerText = params.combinedText.toLowerCase()
   const lowerBiz = params.businessName.toLowerCase()
+  const lowerNiche = `${params.niche || ''} ${params.businessType || ''}`.toLowerCase()
   const domain = params.domain.toLowerCase()
 
-  // 1. Outside UK / Ireland check
+  // NOTE: UK, Ireland, USA, and international Wealth Market firms are ALL valid outreach targets.
+  // Only flag entities that are NOT inside the Wealth Market (trades, home services, health/dental, charities, govt, clubs).
+
+  // 1. Registered charity / church / public-sector grant body
   if (
-    country &&
-    !country.includes('uk') &&
-    !country.includes('ireland') &&
-    !country.includes('united kingdom') &&
-    !country.includes('gb')
+    (domain.endsWith('.org.uk') || domain.endsWith('.gov') || domain.endsWith('.gov.uk')) &&
+    (/\b(registered charity|church|parish|diocese|charity no|public sector|government agency)\b/i.test(lowerText) || /\bchurch\b/i.test(lowerBiz))
   ) {
-    return `Outside UK/Ireland market (${params.country})`
-  }
-  if (phone.startsWith('+1') && !lowerText.includes('united kingdom') && !lowerText.includes('london')) {
-    return 'Non-UK US/North America phone (+1)'
-  }
-  if (
-    /\b(plano,\s*tx|texas|california|new jersey|geico|allstate|state farm|progressive insurance)\b/i.test(lowerText) &&
-    !/\b(fca|financial conduct authority|england and wales|london|manchester|birmingham|kent|surrey|essex)\b/i.test(lowerText)
-  ) {
-    return 'US-based business (outside UK Wealth market)'
+    return 'Registered charity / church / public-sector body (non-Wealth)'
   }
 
-  // 2. Registered charity / church / public-sector grant body
-  if (
-    domain.endsWith('.org.uk') &&
-    (/\b(registered charity|church|parish|diocese|charity no)\b/i.test(lowerText) || /\bchurch\b/i.test(lowerBiz))
-  ) {
-    return 'Registered charity / church (non-commercial)'
+  // 2. Non-Wealth Home Services, Trades, Construction & Health niches
+  const nonWealthNicheMatch = lowerNiche.match(
+    /\b(garage doors?|fencing|heating|hvac|solar installers?|windows? & doors?|kitchen fitters?|plasterers?|plumbers?|roofers?|electricians?|landscap|dentists?|dental|chiropract|physio|salon|barber|restaurant|cafe|gym|fitness)\b/i
+  )
+  if (nonWealthNicheMatch) {
+    return `Non-Wealth market niche (${params.businessType || params.niche || nonWealthNicheMatch[0]})`
   }
 
   // 3. Clearly non-Wealth industry misclassified in CSV (e.g. timber wholesaler, dentist, membership club)
-  const expectedWealth = /wealth|finance|account|tax|mortgage|payment|property|estate|invest|solicitor|probate|insurance|surveyor/i.test(
-    `${params.niche || ''} ${params.businessType || ''}`
+  const expectedWealth = /wealth|finance|account|tax|mortgage|payment|property|estate|invest|solicitor|lawyer|law firm|probate|insurance|surveyor|consult|bookkeep|pension|retire/i.test(
+    lowerNiche
   )
   if (expectedWealth) {
     if (/\b(timber|moulding|hardwood|softwood|joinery|sawmill|builders merchant)\b/i.test(lowerText) && !/\b(mortgage|fca|chartered accountant|estate agent)\b/i.test(lowerText)) {
-      return 'Timber / building supplies wholesaler (misclassified non-Wealth business)'
+      return 'Timber / building supplies wholesaler (non-Wealth business)'
     }
     if (/\b(dental care|dentist|orthodont|invisalign|teeth whitening)\b/i.test(lowerText) && !/\b(accountant|wealth|finance)\b/i.test(lowerText)) {
       return 'Dental clinic (non-Wealth business)'
     }
     if (/\b(business development organisation|membership organisation|networking events|chamber of commerce)\b/i.test(lowerText) && !/\b(fca|authorised and regulated|mortgage|wealth management|chartered accountant)\b/i.test(lowerText)) {
-      return 'Regional business networking / membership club (non-Wealth SME)'
+      return 'Regional business networking / membership club (non-Wealth)'
     }
   }
 
