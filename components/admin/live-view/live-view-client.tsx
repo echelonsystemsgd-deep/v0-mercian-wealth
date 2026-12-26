@@ -520,8 +520,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       ref={rootRef}
       className={
         cssFullscreen
-          ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] overflow-y-auto bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] p-3.5 sm:p-7 flex flex-col justify-between select-none'
-          : 'relative min-h-[calc(100vh-4.5rem)] w-full max-w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-3.5 sm:p-7 flex flex-col justify-between select-none'
+          ? 'fixed inset-0 z-[9999] w-screen h-[100dvh] overflow-y-auto overscroll-y-contain bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] px-3.5 sm:px-7 pt-[calc(0.875rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col justify-between select-none'
+          : 'relative min-h-[calc(100dvh-5rem)] w-full max-w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-3.5 sm:p-7 flex flex-col justify-between select-none'
       }
     >
       {/* FULL-BLEED CENTER 3D HALFTONE GLOBE LAYER (Exact Shopify Live View depth!) */}
@@ -536,7 +536,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
 
       {/* Floating Live Event Banner */}
       {banner && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-full bg-[#0F1524]/95 border border-[#DAA640]/50 shadow-[0_0_32px_rgba(218,166,64,0.25)] backdrop-blur-xl">
+        <div className="fixed top-[calc(1.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-full bg-[#0F1524]/95 border border-[#DAA640]/50 shadow-[0_0_32px_rgba(218,166,64,0.25)] backdrop-blur-xl">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
           <div className="text-xs">
             <span className="font-semibold text-white">{banner.title}</span>

@@ -136,7 +136,7 @@ export function AdminLiveNotifier({ userId }: { userId: string }) {
   if (!toast) return null
 
   return (
-    <div className="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[360px] z-[9998] rounded-2xl bg-[#0D111C]/95 backdrop-blur-xl border border-[#DAA640]/45 shadow-[0_18px_48px_rgba(0,0,0,0.75)] p-3.5 animate-in fade-in slide-in-from-bottom-3">
+    <div className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 left-4 sm:left-auto sm:w-[360px] z-[9998] rounded-2xl bg-[#0D111C]/95 backdrop-blur-xl border border-[#DAA640]/45 shadow-[0_18px_48px_rgba(0,0,0,0.75)] p-3.5 animate-in fade-in slide-in-from-bottom-3">
       <div className="flex items-start gap-3">
         <div className="w-8 h-8 rounded-lg bg-[#DAA640]/15 border border-[#DAA640]/40 flex items-center justify-center text-[#F5D68E] shrink-0">
           <Bell className="w-4 h-4" />

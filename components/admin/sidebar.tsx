@@ -156,12 +156,13 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
 
   return (
     <>
-      {/* Floating Toggle Button for Mobile */}
+      {/* Floating Toggle Button for Mobile (aligned inside safe-area top bar) */}
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="lg:hidden fixed top-3 z-50 p-3 w-10 h-10 rounded-xl bg-[#0B0B0D] border border-white/10 text-white hover:bg-white/5 transition-all duration-200 cursor-pointer flex items-center justify-center"
+        className="lg:hidden fixed z-50 p-2.5 w-10 h-10 rounded-xl bg-[#0B0B0D] border border-white/10 text-white hover:bg-white/5 transition-all duration-200 cursor-pointer flex items-center justify-center"
         style={{
-          left: isOpen ? '268px' : '16px'
+          left: isOpen ? '268px' : '12px',
+          top: 'calc(0.5rem + env(safe-area-inset-top))',
         }}
       >
         {isOpen ? <X size={16} /> : <Menu size={16} />}
@@ -175,7 +176,7 @@ export function AdminSidebar({ initialProfile }: AdminSidebarProps) {
         />
       )}
 
-      <aside className={`flex flex-col h-dvh w-64 border-r border-white/10 bg-[#0B0B0D] fixed inset-y-0 z-40 lg:z-20 transition-[left] duration-300 lg:left-auto ${isOpen ? 'left-0' : 'left-[-256px]'} lg:relative lg:left-0`}>
+      <aside className={`flex flex-col h-dvh w-64 border-r border-white/10 bg-[#0B0B0D] fixed inset-y-0 z-40 lg:z-20 transition-[left] duration-300 lg:left-auto pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] ${isOpen ? 'left-0' : 'left-[-256px]'} lg:relative lg:left-0`}>
         {/* Logo */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
           <div className="flex items-center gap-3">
