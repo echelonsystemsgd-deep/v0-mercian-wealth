@@ -1,3 +1,5 @@
+import { supabaseAdmin } from '@/lib/supabase/admin'
+
 const TELEGRAM_API_BASE = 'https://api.telegram.org'
 
 function escapeHtml(value?: string | number | null): string {
@@ -39,75 +41,46 @@ export function isTelegramConfigured(): {
 
 export async function sendTelegramMessage(
   htmlText: string,
-  options?: TelegramSendOptions
+  _options?: TelegramSendOptions
 ): Promise<TelegramSendResult> {
-  const botToken = process.env.TELEGRAM_BOT_TOKEN?.trim()
-  const chatId = process.env.TELEGRAM_CHAT_ID?.trim()
-
-  if (!botToken || !chatId) {
-    console.warn('[Telegram] TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID missing — alert skipped.')
-    return {
-      ok: false,
-      skipped: true,
-      error: 'Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID in Vercel Environment Variables',
-    }
-  }
-
-  const validRows = (options?.inlineButtons || [])
-    .map((row) =>
-      row.filter(
-        (btn) =>
-          Boolean(btn?.text?.trim()) &&
-          /^https?:\/\//i.test(String(btn?.url || '').trim()) &&
-          String(btn.url).length <= 1800
-      )
-    )
-    .filter((row) => row.length > 0)
-
-  const postToTelegram = async (includeButtons: boolean): Promise<TelegramSendResult> => {
-    const payload: Record<string, any> = {
-      chat_id: chatId,
-      text: htmlText,
-      parse_mode: 'HTML',
-      disable_web_page_preview: true,
-    }
-    if (includeButtons && validRows.length > 0) {
-      payload.reply_markup = { inline_keyboard: validRows }
-    }
-
-    const res = await fetch(`${TELEGRAM_API_BASE}/bot${botToken}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(6000),
-    })
-
-    const data = await res.json().catch(() => ({}))
-    if (!res.ok || !data?.ok) {
-      const errMsg = data?.description || `HTTP ${res.status}`
-      return { ok: false, error: errMsg }
-    }
-
-    return { ok: true, messageId: data?.result?.message_id }
+  // All notifications have been migrated from Telegram directly to the Mercian Wealth
+  // Admin Dashboard (public.user_notifications -> Shopify-style global <AdminLiveNotifier />).
+  if (!supabaseAdmin) {
+    return { ok: false, skipped: true, error: 'Supabase admin unavailable' }
   }
 
   try {
-    const firstTry = await postToTelegram(true)
-    if (firstTry.ok) return firstTry
+    const plainLines = String(htmlText || '')
+      .replace(/<a[^>]+href=["']([^"']+)["'][^>]*>[\s\S]*?<\/a>/gi, '')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter(Boolean)
 
-    // Resilience fallback: if Telegram ever rejects inline_keyboard markup, still deliver the alert cleanly
-    if (validRows.length > 0) {
-      console.warn('[Telegram] Retrying without inline_keyboard after error:', firstTry.error)
-      const fallback = await postToTelegram(false)
-      if (fallback.ok) return fallback
+    const linkMatch = String(htmlText || '').match(/href=["']https?:\/\/[^/]+(\/[^"']*)["']/i)
+    const link = linkMatch ? linkMatch[1] : '/admin/live'
+    const title = (plainLines[0] || 'Mercian Wealth Update').slice(0, 140)
+    const description = plainLines.slice(1).join(' · ').slice(0, 600)
+
+    const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin')
+    if (admins && admins.length > 0) {
+      await supabaseAdmin.from('user_notifications').insert(
+        admins.map((a: { id: string }) => ({
+          user_id: a.id,
+          title,
+          description,
+          link,
+          is_read: false,
+        }))
+      )
     }
 
-    console.error('[Telegram] sendMessage failed:', firstTry.error)
-    return firstTry
+    return { ok: true, skipped: false }
   } catch (err: any) {
-    const msg = err?.message || 'Telegram request timed out'
-    console.error('[Telegram] sendMessage error:', msg)
-    return { ok: false, error: msg }
+    return { ok: false, error: err?.message || 'Website notification insert failed' }
   }
 }
 
