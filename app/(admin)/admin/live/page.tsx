@@ -36,7 +36,7 @@ export default async function AdminLiveViewPage() {
     db
       .from('leads')
       .select(
-        'id, name, business_name, email, phone, status, source, notes, created_at, updated_at, scraped_metadata'
+        'id, name, business_name, email, phone, website, local_business_niche, status, source, notes, primary_pain_point_label, proof_evidence, created_at, updated_at, scraped_metadata'
       )
       .eq('is_archived', false)
       .order('updated_at', { ascending: false })
@@ -128,27 +128,41 @@ export default async function AdminLiveViewPage() {
     return { id: `blk-${idx}`, label, count: matchCount, state }
   })
 
-  // 3b. Map EVERY SINGLE active prospect onto the 3D globe with deterministic micro-jitter
+  // 3b. Map EVERY SINGLE active prospect onto the 3D globe with accurate city coords + rich hover modal data
   const prospectPings: ProspectPing[] = leads.map((l, idx) => {
+    const meta = (l.scraped_metadata || {}) as Record<string, any>
     const geo = resolveGeoPoint({
-      text: `${l.business_name || ''} ${l.notes || ''}`,
-      country: l.scraped_metadata?.country,
+      text: `${l.business_name || ''} ${meta.city || ''} ${meta.location || ''} ${meta.address || ''} ${l.notes || ''} ${l.website || ''}`,
+      country: meta.country,
       phone: l.phone,
       seed: l.id,
     })
     let hash = 0
     const s = String(l.id || idx)
     for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0
-    const jLat = (((hash % 100) / 100) - 0.5) * 1.15
-    const jLng = ((((hash >> 7) % 100) / 100) - 0.5) * 1.35
-    const grade = String(l.scraped_metadata?.grade || '')
+    // Tight realistic city cluster jitter (±0.18 deg) so Leeds stays on Leeds, London on London, Boston on Boston
+    const jLat = (((hash % 100) / 100) - 0.5) * 0.36
+    const jLng = ((((hash >> 7) % 100) / 100) - 0.5) * 0.44
+    const grade = String(meta.grade || 'B')
     const isHot = l.status === 'Contacted' || l.status === 'Replied' || l.status === 'Won'
     return {
       id: l.id,
       lat: geo.lat + jLat,
       lng: geo.lng + jLng,
       tone: isHot ? 'emerald' : grade === 'A' || grade === 'B' ? 'gold' : 'zinc',
-      phaseOffset: ((hash % 1000) / 1000),
+      phaseOffset: (hash % 1000) / 1000,
+      businessName: l.business_name || l.name || 'Wealth Practice',
+      maskedName: `Wealth Practice · ${geo.city}`,
+      city: geo.city,
+      country: geo.country,
+      niche: meta.business_type || l.local_business_niche || 'Wealth',
+      grade,
+      status: l.status || 'New',
+      website: l.website || null,
+      email: l.email || null,
+      phone: l.phone || null,
+      friction: l.primary_pain_point_label || meta.primary_pain_point_label || meta.friction_title || l.proof_evidence || null,
+      href: `/admin/leads/${l.id}`,
     }
   })
 

@@ -104,8 +104,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [bookedCalls, setBookedCalls] = useState(initial.bookedCallsCount)
   const [feed, setFeed] = useState<LiveFeedEvent[]>(initial.initialFeed)
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number; nonce: number } | null>(null)
-  const [soundEnabled, setSoundEnabled] = useState(false)
-  const [desktopNotifs, setDesktopNotifs] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [desktopNotifs, setDesktopNotifs] = useState(true)
   const [privacyMode, setPrivacyMode] = useState(false)
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [banner, setBanner] = useState<{ title: string; sub: string; href?: string } | null>(null)
@@ -116,6 +116,32 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   soundRef.current = soundEnabled
   const notifRef = useRef(desktopNotifs)
   notifRef.current = desktopNotifs
+
+  // Persist Alerts & Sound preferences in localStorage and auto-unlock audio on first interaction
+  useEffect(() => {
+    try {
+      const savedSound = localStorage.getItem('mw_live_sound')
+      if (savedSound === 'false') setSoundEnabled(false)
+      const savedAlerts = localStorage.getItem('mw_live_alerts')
+      if (savedAlerts === 'false') {
+        setDesktopNotifs(false)
+      } else if (typeof window !== 'undefined' && 'Notification' in window) {
+        if (Notification.permission === 'default') {
+          Notification.requestPermission().then((p) => {
+            setDesktopNotifs(p === 'granted')
+          }).catch(() => {})
+        } else if (Notification.permission === 'denied') {
+          setDesktopNotifs(false)
+        }
+      }
+    } catch {}
+
+    const unlockOnce = () => {
+      if (soundRef.current) unlockLiveViewAudio()
+    }
+    window.addEventListener('pointerdown', unlockOnce, { once: true })
+    return () => window.removeEventListener('pointerdown', unlockOnce)
+  }, [])
 
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 30000)
@@ -291,20 +317,26 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       unlockLiveViewAudio()
       playReplyPing()
     }
+    try { localStorage.setItem('mw_live_sound', String(next)) } catch {}
     setSoundEnabled(next)
   }
 
   const handleToggleDesktopNotifs = async () => {
     if (typeof window === 'undefined' || !('Notification' in window)) return
     if (desktopNotifs) {
+      try { localStorage.setItem('mw_live_alerts', 'false') } catch {}
       setDesktopNotifs(false)
       return
     }
     if (Notification.permission === 'granted') {
+      try { localStorage.setItem('mw_live_alerts', 'true') } catch {}
       setDesktopNotifs(true)
     } else {
       const perm = await Notification.requestPermission()
-      if (perm === 'granted') setDesktopNotifs(true)
+      if (perm === 'granted') {
+        try { localStorage.setItem('mw_live_alerts', 'true') } catch {}
+        setDesktopNotifs(true)
+      }
     }
   }
 
@@ -397,6 +429,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         <HalftoneGlobe
           pins={globePins}
           prospectPings={initial.prospectPings}
+          privacyMode={privacyMode}
           focusTarget={focusTarget}
         />
       </div>
@@ -652,6 +685,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           <HalftoneGlobe
             pins={globePins}
             prospectPings={initial.prospectPings}
+            privacyMode={privacyMode}
             focusTarget={focusTarget}
           />
         </div>

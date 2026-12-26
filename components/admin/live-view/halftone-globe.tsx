@@ -1,6 +1,8 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import Link from 'next/link'
+import { ArrowUpRight, Mail, Phone, MapPin, ShieldAlert, X } from 'lucide-react'
 
 export interface GlobePin {
   id: string
@@ -20,18 +22,30 @@ export interface ProspectPing {
   lng: number
   tone: 'gold' | 'emerald' | 'zinc'
   phaseOffset: number
+  businessName: string
+  maskedName: string
+  city: string
+  country: string
+  niche: string
+  grade: string
+  status: string
+  website?: string | null
+  email?: string | null
+  phone?: string | null
+  friction?: string | null
+  href: string
 }
 
 interface HalftoneGlobeProps {
   pins: GlobePin[]
   prospectPings?: ProspectPing[]
+  privacyMode?: boolean
   focusTarget?: { lat: number; lng: number; nonce: number } | null
 }
 
 /**
  * Compact 72x36 equirectangular world land-mask bitmap (real coastlines for UK,
- * Ireland, Europe, North/South America, Africa, Asia, Japan, Australia) so the
- * 3D halftone dot-matrix globe matches Shopify Live View's iconic Earth silhouette.
+ * Ireland, Europe, North/South America, Africa, Asia, Japan, Australia).
  */
 const WORLD_MASK_36 = [
   '........................................................................',
@@ -73,10 +87,8 @@ const WORLD_MASK_36 = [
 ]
 
 function isLand(lat: number, lng: number): boolean {
-  // Fine-tuned UK & Ireland islands for razor-sharp home market silhouette
   if (lat >= 50.0 && lat <= 58.8 && lng >= -6.2 && lng <= 1.8) return true
   if (lat >= 51.4 && lat <= 55.4 && lng >= -10.5 && lng <= -5.5) return true
-
   const row = Math.floor(((90 - lat) / 180) * 36)
   const col = Math.floor(((lng + 180) / 360) * 72)
   if (row < 0 || row >= 36 || col < 0 || col >= 72) return false
@@ -93,7 +105,12 @@ function latLngToXYZ(lat: number, lng: number) {
   }
 }
 
-export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: HalftoneGlobeProps) {
+export function HalftoneGlobe({
+  pins,
+  prospectPings = [],
+  privacyMode = false,
+  focusTarget,
+}: HalftoneGlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const pinsRef = useRef<GlobePin[]>(pins)
@@ -101,14 +118,24 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
   const pingsRef = useRef<ProspectPing[]>(prospectPings)
   pingsRef.current = prospectPings
 
-  // Aimed cleanly across North Atlantic (UK/Europe + USA East Coast both visible on load)
+  const [hovered, setHovered] = useState<{
+    ping: ProspectPing
+    x: number
+    y: number
+    locked: boolean
+  } | null>(null)
+  const hoveredRef = useRef<{ id: string; locked: boolean } | null>(null)
+  const projectedPingsRef = useRef<Array<{ ping: ProspectPing; sx: number; sy: number }>>([])
+  const hoveringCardRef = useRef(false)
+
+  // Aimed across North Atlantic (UK/Europe + USA East Coast both visible on load)
   const rotRef = useRef({
     yaw: -0.62,
     pitch: 0.44,
     targetYaw: null as number | null,
     targetPitch: null as number | null,
   })
-  const dragRef = useRef({ active: false, lastX: 0, lastY: 0 })
+  const dragRef = useRef({ active: false, moved: false, lastX: 0, lastY: 0 })
 
   useEffect(() => {
     if (!focusTarget) return
@@ -125,7 +152,6 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
     const ctx = canvas.getContext('2d')
     if (!ctx) return
 
-    // 9,500 high-density Fibonacci halftone dots — razor-sharp Shopify Live View aesthetic
     const N = 9500
     const goldenAngle = Math.PI * (3 - Math.sqrt(5))
     const landPoints: Array<{ x: number; y: number; z: number }> = []
@@ -167,22 +193,72 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
     const ro = new ResizeObserver(resize)
     ro.observe(container)
 
+    const findNearestPing = (clientX: number, clientY: number) => {
+      const rect = canvas.getBoundingClientRect()
+      const mx = clientX - rect.left
+      const my = clientY - rect.top
+      let best: { ping: ProspectPing; sx: number; sy: number; dist: number } | null = null
+      for (const item of projectedPingsRef.current) {
+        const dx = item.sx - mx
+        const dy = item.sy - my
+        const dist = Math.hypot(dx, dy)
+        if (dist <= 13 && (!best || dist < best.dist)) {
+          best = { ...item, dist }
+        }
+      }
+      return best
+    }
+
     const onPointerDown = (e: PointerEvent) => {
-      dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY }
+      dragRef.current = { active: true, moved: false, lastX: e.clientX, lastY: e.clientY }
       rotRef.current.targetYaw = null
       rotRef.current.targetPitch = null
     }
+
     const onPointerMove = (e: PointerEvent) => {
-      if (!dragRef.current.active) return
-      const dx = e.clientX - dragRef.current.lastX
-      const dy = e.clientY - dragRef.current.lastY
-      dragRef.current.lastX = e.clientX
-      dragRef.current.lastY = e.clientY
-      rotRef.current.yaw -= dx * 0.0045
-      rotRef.current.pitch = Math.max(-0.75, Math.min(0.85, rotRef.current.pitch + dy * 0.0045))
+      if (dragRef.current.active) {
+        const dx = e.clientX - dragRef.current.lastX
+        const dy = e.clientY - dragRef.current.lastY
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragRef.current.moved = true
+        dragRef.current.lastX = e.clientX
+        dragRef.current.lastY = e.clientY
+        // Natural trackball direction
+        rotRef.current.yaw -= dx * 0.0045
+        rotRef.current.pitch = Math.max(-0.75, Math.min(0.85, rotRef.current.pitch + dy * 0.0045))
+        return
+      }
+
+      if (hoveringCardRef.current || hoveredRef.current?.locked) return
+
+      const hit = findNearestPing(e.clientX, e.clientY)
+      if (hit) {
+        canvas.style.cursor = 'pointer'
+        if (hoveredRef.current?.id !== hit.ping.id) {
+          hoveredRef.current = { id: hit.ping.id, locked: false }
+          setHovered({ ping: hit.ping, x: hit.sx, y: hit.sy, locked: false })
+        }
+      } else {
+        canvas.style.cursor = 'grab'
+        if (hoveredRef.current && !hoveredRef.current.locked) {
+          hoveredRef.current = null
+          setHovered(null)
+        }
+      }
     }
-    const onPointerUp = () => {
+
+    const onPointerUp = (e: PointerEvent) => {
+      const wasClick = dragRef.current.active && !dragRef.current.moved
       dragRef.current.active = false
+      if (wasClick) {
+        const hit = findNearestPing(e.clientX, e.clientY)
+        if (hit) {
+          hoveredRef.current = { id: hit.ping.id, locked: true }
+          setHovered({ ping: hit.ping, x: hit.sx, y: hit.sy, locked: true })
+        } else if (!hoveringCardRef.current) {
+          hoveredRef.current = null
+          setHovered(null)
+        }
+      }
     }
 
     canvas.addEventListener('pointerdown', onPointerDown)
@@ -193,10 +269,10 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
       ctx.clearRect(0, 0, width, height)
       const cx = width * 0.5
       const cy = height * 0.52
-      // Massive Shopify Live View globe scale (~45% of min dimension = huge 85% vertical fill)
       const radius = Math.min(width * 0.32, height * 0.44)
 
-      if (!dragRef.current.active) {
+      const isPausedForHover = Boolean(hoveredRef.current) || hoveringCardRef.current
+      if (!dragRef.current.active && !isPausedForHover) {
         if (rotRef.current.targetYaw !== null && rotRef.current.targetPitch !== null) {
           rotRef.current.yaw += (rotRef.current.targetYaw - rotRef.current.yaw) * 0.045
           rotRef.current.pitch += (rotRef.current.targetPitch - rotRef.current.pitch) * 0.045
@@ -214,7 +290,7 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
       const cosP = Math.cos(rotRef.current.pitch)
       const sinP = Math.sin(rotRef.current.pitch)
 
-      // 1. Iconic luminous Shopify Live View outer atmospheric halo (cool ice-blue rim)
+      // 1. Atmospheric outer halo
       const halo = ctx.createRadialGradient(cx, cy, radius * 0.85, cx, cy, radius * 1.28)
       halo.addColorStop(0, 'rgba(96, 165, 250, 0.20)')
       halo.addColorStop(0.35, 'rgba(56, 189, 248, 0.14)')
@@ -225,7 +301,7 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
       ctx.arc(cx, cy, radius * 1.28, 0, Math.PI * 2)
       ctx.fill()
 
-      // 2. Deep midnight-navy 3D sphere base with soft top-left specular shading
+      // 2. Midnight-navy 3D sphere base
       const sphereGrad = ctx.createRadialGradient(
         cx - radius * 0.25,
         cy - radius * 0.3,
@@ -243,12 +319,11 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
       ctx.arc(cx, cy, radius, 0, Math.PI * 2)
       ctx.fill()
 
-      // Crisp Fresnel rim light
       ctx.strokeStyle = 'rgba(147, 197, 253, 0.32)'
       ctx.lineWidth = 1.5
       ctx.stroke()
 
-      // 3. Faint ocean grid micro-dots
+      // 3. Faint ocean dots
       ctx.fillStyle = 'rgba(148, 163, 184, 0.08)'
       for (let i = 0; i < oceanPoints.length; i++) {
         const pt = oceanPoints[i]
@@ -260,7 +335,7 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         ctx.fillRect(cx + x1 * radius, cy - y2 * radius, 1, 1)
       }
 
-      // 4. High-density luminous silver-ice halftone land dots
+      // 4. High-density silver-ice halftone land dots
       for (let i = 0; i < landPoints.length; i++) {
         const pt = landPoints[i]
         const x1 = pt.x * cosY - pt.z * sinY
@@ -268,7 +343,6 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         const y2 = pt.y * cosP - z1 * sinP
         const z2 = pt.y * sinP + z1 * cosP
         if (z2 < -0.02) continue
-
         const depth = Math.max(0, (z2 + 0.02) / 1.02)
         const sx = cx + x1 * radius
         const sy = cy - y2 * radius
@@ -280,8 +354,11 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         ctx.fill()
       }
 
-      // 4b. Render EVERY active prospect as a live glowing beacon ping on the globe
+      // 4b. Render EVERY active prospect beacon & record screen coords for hover modal
       const allPings = pingsRef.current
+      const visibleProjected: Array<{ ping: ProspectPing; sx: number; sy: number }> = []
+      const activeHoverId = hoveredRef.current?.id || null
+
       for (let i = 0; i < allPings.length; i++) {
         const pg = allPings[i]
         const p3 = latLngToXYZ(pg.lat, pg.lng)
@@ -294,12 +371,20 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         const depth = Math.min(1, (z2 - 0.04) * 2.2)
         const sx = cx + x1 * radius
         const sy = cy - y2 * radius
-        const wave = ((timeMs * 0.00045 + pg.phaseOffset) % 1)
+        visibleProjected.push({ ping: pg, sx, sy })
+
+        const isHovered = pg.id === activeHoverId
+        const wave = (timeMs * 0.00045 + pg.phaseOffset) % 1
         const isGold = pg.tone === 'gold'
         const isEmerald = pg.tone === 'emerald'
 
-        // Expanding ripple pulse every few seconds per prospect
-        if (wave < 0.35) {
+        if (isHovered) {
+          ctx.strokeStyle = 'rgba(245, 214, 142, 0.95)'
+          ctx.lineWidth = 2
+          ctx.beginPath()
+          ctx.arc(sx, sy, 8.5, 0, Math.PI * 2)
+          ctx.stroke()
+        } else if (wave < 0.35) {
           const pFrac = wave / 0.35
           ctx.strokeStyle = isEmerald
             ? `rgba(52, 211, 153, ${((1 - pFrac) * 0.55 * depth).toFixed(2)})`
@@ -312,18 +397,20 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
           ctx.stroke()
         }
 
-        // Core prospect beacon dot
-        ctx.fillStyle = isEmerald
-          ? `rgba(74, 222, 128, ${(0.5 + depth * 0.5).toFixed(2)})`
+        ctx.fillStyle = isHovered
+          ? '#FFFFFF'
+          : isEmerald
+          ? `rgba(74, 222, 128, ${(0.55 + depth * 0.45).toFixed(2)})`
           : isGold
-          ? `rgba(245, 214, 142, ${(0.48 + depth * 0.52).toFixed(2)})`
-          : `rgba(148, 163, 184, ${(0.3 + depth * 0.45).toFixed(2)})`
+          ? `rgba(245, 214, 142, ${(0.55 + depth * 0.45).toFixed(2)})`
+          : `rgba(148, 163, 184, ${(0.35 + depth * 0.45).toFixed(2)})`
         ctx.beginPath()
-        ctx.arc(sx, sy, isGold || isEmerald ? 2.2 : 1.6, 0, Math.PI * 2)
+        ctx.arc(sx, sy, isHovered ? 4.2 : isGold || isEmerald ? 2.4 : 1.7, 0, Math.PI * 2)
         ctx.fill()
       }
+      projectedPingsRef.current = visibleProjected
 
-      // 5. Floating Shopify-style dark-glass geo-location pins
+      // 5. Floating Shopify-style dark-glass geo-location pins (dim slightly if inspecting a prospect modal)
       const activePins = pinsRef.current.slice(0, 6)
       const pulsePhase = (timeMs % 2400) / 2400
 
@@ -335,13 +422,14 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         const z2 = p3.y * sinP + z1 * cosP
         if (z2 < 0.12) continue
 
-        const alpha = Math.min(1, (z2 - 0.12) * 3.2)
+        const baseAlpha = Math.min(1, (z2 - 0.12) * 3.2)
+        const alpha = activeHoverId ? baseAlpha * 0.3 : baseAlpha
         const sx = cx + x1 * radius
         const sy = cy - y2 * radius
         const accent =
           pin.tone === 'emerald' ? '#22C55E' : pin.tone === 'gold' ? '#DAA640' : '#38BDF8'
 
-        if (pin.pulse) {
+        if (pin.pulse && !activeHoverId) {
           const ringR = 5 + pulsePhase * 22
           ctx.strokeStyle =
             pin.tone === 'emerald'
@@ -353,14 +441,12 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
           ctx.stroke()
         }
 
-        // Pin anchor dot
         ctx.globalAlpha = alpha
         ctx.fillStyle = accent
         ctx.beginPath()
         ctx.arc(sx, sy, 3.6, 0, Math.PI * 2)
         ctx.fill()
 
-        // Crisp dark-glass pill card (exact match to Shopify's Fairbanks / Berlin pins)
         const cardW = 158
         const cardH = 40
         const bx = Math.max(12, Math.min(width - cardW - 12, sx + (sx > cx ? 12 : -(cardW + 12))))
@@ -374,7 +460,6 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
         ctx.fill()
         ctx.stroke()
 
-        // Small status dot inside pill
         ctx.fillStyle = accent
         ctx.beginPath()
         ctx.arc(bx + 11, by + 14, 2.8, 0, Math.PI * 2)
@@ -414,9 +499,101 @@ export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: Halfton
     <div
       ref={containerRef}
       className="relative w-full h-full cursor-grab active:cursor-grabbing select-none"
-      title="Drag to rotate 3D Live Globe"
+      title="Drag to rotate · Hover or click any glowing prospect dot"
     >
       <canvas ref={canvasRef} className="block w-full h-full" />
+
+      {/* HOVER / CLICK PROSPECT INTELLIGENCE MODAL */}
+      {hovered && (
+        <div
+          onMouseEnter={() => {
+            hoveringCardRef.current = true
+          }}
+          onMouseLeave={() => {
+            hoveringCardRef.current = false
+            if (!hovered.locked) {
+              hoveredRef.current = null
+              setHovered(null)
+            }
+          }}
+          style={{
+            left: `clamp(16px, ${Math.round(hovered.x + 18)}px, calc(100% - 316px))`,
+            top: `clamp(68px, ${Math.round(hovered.y - 70)}px, calc(100% - 230px))`,
+          }}
+          className="absolute z-30 w-[300px] rounded-xl bg-[#0C101B]/95 backdrop-blur-xl border border-[#DAA640]/45 shadow-[0_18px_48px_rgba(0,0,0,0.75)] p-4 text-left pointer-events-auto"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 mb-1">
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-[#DAA640]/20 text-[#F5D68E] border border-[#DAA640]/35">
+                  Grade {hovered.ping.grade || 'B'}
+                </span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-white/5 text-zinc-300 border border-white/10">
+                  {hovered.ping.status}
+                </span>
+              </div>
+              <h3 className="text-sm font-bold text-white truncate">
+                {privacyMode ? hovered.ping.maskedName : hovered.ping.businessName}
+              </h3>
+              <div className="flex items-center gap-1 text-[11px] text-zinc-400 mt-0.5">
+                <MapPin className="w-3 h-3 text-[#DAA640] shrink-0" />
+                <span className="truncate">
+                  {hovered.ping.city}, {hovered.ping.country} · {hovered.ping.niche}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                hoveringCardRef.current = false
+                hoveredRef.current = null
+                setHovered(null)
+              }}
+              className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+              aria-label="Close prospect card"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {hovered.ping.friction && (
+            <div className="mt-2.5 rounded-lg bg-white/[0.04] border border-white/[0.07] px-2.5 py-2 text-[11px] text-zinc-300 leading-snug flex items-start gap-1.5">
+              <ShieldAlert className="w-3.5 h-3.5 text-[#DAA640] shrink-0 mt-0.5" />
+              <span className="line-clamp-2">{hovered.ping.friction}</span>
+            </div>
+          )}
+
+          {!privacyMode && (hovered.ping.email || hovered.ping.phone) && (
+            <div className="mt-2.5 space-y-1 text-[11px] text-zinc-400">
+              {hovered.ping.email && (
+                <div className="flex items-center gap-1.5 truncate">
+                  <Mail className="w-3 h-3 text-[#DAA640] shrink-0" />
+                  <span className="truncate">{hovered.ping.email}</span>
+                </div>
+              )}
+              {hovered.ping.phone && (
+                <div className="flex items-center gap-1.5 truncate">
+                  <Phone className="w-3 h-3 text-emerald-400 shrink-0" />
+                  <span className="truncate">{hovered.ping.phone}</span>
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="mt-3 pt-2.5 border-t border-white/10 flex items-center justify-between">
+            <span className="text-[10px] font-mono text-zinc-500">
+              {hovered.locked ? 'Pinned · click globe to close' : 'Click dot to pin'}
+            </span>
+            <Link
+              href={hovered.ping.href}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#DAA640]/20 hover:bg-[#DAA640]/30 border border-[#DAA640]/40 text-[11px] font-semibold text-[#F5D68E]"
+            >
+              <span>Open Prospect</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
