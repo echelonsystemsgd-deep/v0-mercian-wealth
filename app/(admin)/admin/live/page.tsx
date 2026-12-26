@@ -1,0 +1,207 @@
+import { redirect } from 'next/navigation'
+import { createClient } from '@/lib/supabase/server'
+import { supabaseAdmin } from '@/lib/supabase/admin'
+import { isAuthorizedAdminEmail } from '@/lib/admin-auth'
+import { resolveGeoPoint } from '@/lib/geo-coords'
+import {
+  LiveViewClient,
+  type ClusterBlock,
+  type LiveFeedEvent,
+  type LiveViewInitialData,
+} from '@/components/admin/live-view/live-view-client'
+
+export const dynamic = 'force-dynamic'
+export const revalidate = 0
+
+export default async function AdminLiveViewPage() {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) redirect('/login?redirect=/admin/live')
+
+  const db = supabaseAdmin || supabase
+  const { data: profile } = await db
+    .from('profiles')
+    .select('role, is_suspended')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  const isAdmin = profile?.role === 'admin' || isAuthorizedAdminEmail(user.email)
+  if (!isAdmin || profile?.is_suspended) redirect('/unauthorized')
+
+  const [leadsRes, bookingsRes, invoicesRes, quotesRes] = await Promise.all([
+    db
+      .from('leads')
+      .select(
+        'id, name, business_name, email, phone, status, source, notes, created_at, updated_at, scraped_metadata'
+      )
+      .eq('is_archived', false)
+      .order('updated_at', { ascending: false })
+      .limit(350),
+    db
+      .from('bookings')
+      .select('id, lead_id, scheduled_at, status, service_type, notes, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50),
+    db
+      .from('invoices')
+      .select('id, amount, status, created_at, paid_at, title, client_name')
+      .order('created_at', { ascending: false })
+      .limit(100),
+    db
+      .from('quotes')
+      .select('id, total_amount, status, created_at, title')
+      .order('created_at', { ascending: false })
+      .limit(100),
+  ])
+
+  const leads = (leadsRes.data || []) as any[]
+  const bookings = (bookingsRes.data || []) as any[]
+  const invoices = (invoicesRes.data || []) as any[]
+  const quotes = (quotesRes.data || []) as any[]
+
+  // 1. Live Revenue & Pipeline
+  const paidInvoices = invoices.filter((i) => String(i.status || '').toLowerCase() === 'paid')
+  const totalRevenueGbp = paidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0)
+  const openQuotesGbp = quotes
+    .filter((q) => !['declined', 'cancelled', 'expired'].includes(String(q.status || '').toLowerCase()))
+    .reduce((sum, q) => sum + Number(q.total_amount || 0), 0)
+  const gradeABCount = leads.filter(
+    (l) => ['A', 'B'].includes(String(l.scraped_metadata?.grade || '')) && !l.scraped_metadata?.automation_paused
+  ).length
+  const pipelineValueGbp = openQuotesGbp + gradeABCount * 1495
+
+  const latestPaid = paidInvoices[0]
+  const latestDealAmountGbp = latestPaid ? Number(latestPaid.amount || 0) : 1495
+  const latestDealLabel = latestPaid ? 'latest paid invoice' : 'target Growth OS retainer'
+
+  const websiteLeadsCount = leads.filter((l) =>
+    /website|book|contact|inbound|survey|qualify|review/i.test(String(l.source || ''))
+  ).length
+
+  // 2. Build 14-day Velocity Sparkline from real lead & audit timestamps
+  const velocityPoints: Array<{ label: string; value: number }> = []
+  const now = new Date()
+  for (let d = 13; d >= 0; d--) {
+    const day = new Date(now.getTime() - d * 86400000)
+    const key = day.toISOString().slice(0, 10)
+    const label = day.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })
+    const count = leads.filter(
+      (l) =>
+        String(l.created_at || '').startsWith(key) ||
+        String(l.scraped_metadata?.n8n_last_synced_at || '').startsWith(key)
+    ).length
+    velocityPoints.push({ label, value: count })
+  }
+
+  // 3. Build 24 Live UK/USA Market & Engine Cluster Blocks
+  const clusterDefs = [
+    'London UK', 'Leeds UK', 'Manchester UK', 'Birmingham UK', 'Reading UK', 'Bristol UK',
+    'Surrey/Kent UK', 'Scotland/Wales', 'New York USA', 'Boston USA', 'Austin/TX USA', 'Chicago USA',
+    'Miami/FL USA', 'LA/CA USA', 'Accountants', 'Mortgage Brokers', 'Wealth Advisors', 'Business Law',
+    'Stage 1 Finder', 'Stage 2 Auditor', 'Stage 3 Outreach', 'Stage 4 Closer', 'Stage 5 Guard', 'Stage 6 Digest',
+  ]
+  const clusters: ClusterBlock[] = clusterDefs.map((label, idx) => {
+    const token = label.split(' ')[0].toLowerCase()
+    const matchCount =
+      idx >= 18
+        ? idx === 20
+          ? 0
+          : 1
+        : leads.filter((l) =>
+            `${l.business_name || ''} ${l.notes || ''} ${l.local_business_niche || ''} ${l.scraped_metadata?.country || ''}`
+              .toLowerCase()
+              .includes(token)
+          ).length
+    const state: ClusterBlock['state'] =
+      idx === 1 || idx === 0 || idx === 19 || matchCount >= 12
+        ? 'hot'
+        : matchCount > 0 || idx >= 18
+        ? 'active'
+        : 'idle'
+    return { id: `blk-${idx}`, label, count: matchCount, state }
+  })
+
+  // 4. Build Live Activity & Mandate Feed (Paid Invoices -> Bookings -> Website Leads -> Top Audited Prospects)
+  const feedEvents: LiveFeedEvent[] = []
+
+  for (const inv of paidInvoices.slice(0, 3)) {
+    const geo = resolveGeoPoint({ text: inv.client_name || 'London', seed: inv.id })
+    feedEvents.push({
+      id: `inv-${inv.id}`,
+      kind: 'payment',
+      title: inv.client_name || inv.title || 'Paid Retainer',
+      maskedTitle: 'Client Retainer Paid',
+      city: geo.city,
+      country: geo.country,
+      lat: geo.lat,
+      lng: geo.lng,
+      amountGbp: Number(inv.amount || 0),
+      badgeText: 'Paid',
+      timestamp: inv.paid_at || inv.created_at,
+      href: '/admin/quotes',
+    })
+  }
+
+  for (const b of bookings.slice(0, 3)) {
+    const geo = resolveGeoPoint({ text: b.notes || 'Reading', seed: b.id })
+    feedEvents.push({
+      id: `bk-${b.id}`,
+      kind: 'booking',
+      title: b.service_type || 'Discovery Call Booked',
+      maskedTitle: 'Consultation Booked',
+      city: geo.city,
+      country: geo.country,
+      lat: geo.lat,
+      lng: geo.lng,
+      badgeText: 'Call Booked',
+      timestamp: b.created_at || b.scheduled_at,
+      href: '/admin/bookings',
+    })
+  }
+
+  for (const l of leads.slice(0, 10)) {
+    const geo = resolveGeoPoint({
+      text: `${l.business_name || ''} ${l.notes || ''}`,
+      country: l.scraped_metadata?.country,
+      phone: l.phone,
+      seed: l.id,
+    })
+    const isWeb = /website|book|contact|inbound|survey|qualify|review/i.test(String(l.source || ''))
+    const grade = l.scraped_metadata?.grade
+    feedEvents.push({
+      id: `lead-${l.id}`,
+      kind: l.status === 'Replied' ? 'reply' : isWeb ? 'lead' : 'audit',
+      title: l.business_name || l.name || 'Wealth Prospect',
+      maskedTitle: isWeb ? 'Website Lead' : `Wealth Practice · ${geo.city}`,
+      city: geo.city,
+      country: geo.country,
+      lat: geo.lat,
+      lng: geo.lng,
+      badgeText: isWeb ? 'Website Lead' : grade ? `Grade ${grade}` : l.status || 'Audited',
+      timestamp: l.updated_at || l.created_at,
+      href: `/admin/leads/${l.id}`,
+    })
+  }
+
+  feedEvents.sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
+
+  const initial: LiveViewInitialData = {
+    totalRevenueGbp,
+    pipelineValueGbp,
+    latestDealAmountGbp,
+    latestDealLabel,
+    activeProspectsCount: leads.length,
+    gradeABCount,
+    websiteLeadsCount,
+    bookedCallsCount: bookings.length,
+    velocityPoints,
+    clusters,
+    initialFeed: feedEvents.slice(0, 10),
+    monthLabel: now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
+  }
+
+  return <LiveViewClient initial={initial} />
+}

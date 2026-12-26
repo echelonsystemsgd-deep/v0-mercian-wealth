@@ -28,6 +28,7 @@ import {
   DollarSign,
   Receipt,
   UserCheck,
+  Radio,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { performClientSignOut } from '@/lib/client-signout'
@@ -38,6 +39,7 @@ const sidebarGroups = [
     key: 'control',
     items: [
       { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/admin/live', label: 'Live View', icon: Radio },
       { href: '/admin/messages', label: 'Message Desk', icon: MessageSquare },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
     ]
