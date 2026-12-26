@@ -84,14 +84,14 @@ export type Lead = OutreachLead
 
 const STATUS_DOT_COLORS: Record<string, string> = {
   New: 'bg-zinc-400',
-  'Review requested': 'bg-cyan-400',
+  'Review requested': 'bg-[#DAA640]',
   Contacted: 'bg-amber-400',
   'Call Booked': 'bg-amber-400',
   'Proposal Sent': 'bg-amber-400',
   Won: 'bg-emerald-400',
   Lost: 'bg-rose-500',
   Spam: 'bg-zinc-600',
-  STOP: 'bg-purple-500',
+  STOP: 'bg-zinc-500',
 }
 
 const ALL_STATUSES = ['New', 'Review requested', 'Contacted', 'Call Booked', 'Proposal Sent', 'Won', 'Lost', 'Spam', 'STOP']
@@ -1637,7 +1637,7 @@ export function LeadsLedgerClient({
           }}
           className={`p-3.5 rounded-xl flex items-center justify-between text-left transition-all cursor-pointer ${
             masterStream === 'follow_up'
-              ? 'bg-[#141417] border border-sky-400/50 shadow-md shadow-sky-400/5'
+              ? 'bg-[#141417] border border-[#DAA640]/50 shadow-md shadow-[#DAA640]/5'
               : 'hover:bg-white/5 border border-transparent text-zinc-400'
           }`}
         >
@@ -1645,10 +1645,10 @@ export function LeadsLedgerClient({
             <span className="text-xl">🔄</span>
             <div>
               <div className="text-xs font-bold text-white">Follow-Up Cadence</div>
-              <div className="text-[10px] text-sky-400 font-mono">All Contacted</div>
+              <div className="text-[10px] text-[#DAA640] font-mono">All Contacted</div>
             </div>
           </div>
-          <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30">
+          <span className="text-xs font-bold font-mono px-2 py-0.5 rounded-lg bg-[#DAA640]/15 text-[#F5D68E] border border-[#DAA640]/30">
             {filterCounts.contacted}
           </span>
         </button>
@@ -1762,10 +1762,10 @@ export function LeadsLedgerClient({
             </div>
             <p className="text-xs text-zinc-400 mt-0.5">
               <span className="text-amber-300 font-semibold">{filterCounts.dueDay3} Day 3</span> •{' '}
-              <span className="text-orange-300 font-semibold">{filterCounts.dueDay5} Day 5</span> •{' '}
+              <span className="text-[#F5D68E] font-semibold">{filterCounts.dueDay5} Day 5</span> •{' '}
               <span className="text-rose-300 font-semibold">{filterCounts.dueDay7} Day 7</span> •{' '}
               <span className="text-[#F5D90A] font-semibold">{filterCounts.dueColdCall} Week-2 Cold Calls</span> •{' '}
-              <span className="text-sky-300 font-semibold">{filterCounts.coolingDown} cooling</span> · Auto-refreshes every other day (Week 1) → Week 2 Cold Calling loop.
+              <span className="text-[#F5D68E] font-semibold">{filterCounts.coolingDown} cooling</span> · Auto-refreshes every other day (Week 1) → Week 2 Cold Calling loop.
             </p>
           </div>
         </div>
@@ -1934,13 +1934,13 @@ export function LeadsLedgerClient({
               onClick={() => { setMasterStream('all'); setQuickFilter('landlines'); setStatusFilter([]); setQueueFilter('all'); }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-2 ${
                 quickFilter === 'landlines'
-                  ? 'bg-sky-400 text-black font-bold shadow-md shadow-sky-400/20'
+                  ? 'bg-[#DAA640] text-black font-bold shadow-md shadow-[#DAA640]/20'
                   : 'bg-[#141417] text-zinc-400 hover:text-white border border-white/10 hover:border-white/20'
               }`}
             >
-              <Phone size={13} className={quickFilter === 'landlines' ? 'text-black' : 'text-sky-400'} />
+              <Phone size={13} className={quickFilter === 'landlines' ? 'text-black' : 'text-[#DAA640]'} />
               <span>Office Landlines</span>
-              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'landlines' ? 'bg-black/20 text-black' : 'bg-sky-400/10 text-sky-400'}`}>
+              <span className={`px-1.5 py-0.5 rounded text-[10px] font-mono ${quickFilter === 'landlines' ? 'bg-black/20 text-black' : 'bg-[#DAA640]/10 text-[#DAA640]'}`}>
                 {filterCounts.landlines}
               </span>
             </button>
@@ -2097,12 +2097,12 @@ export function LeadsLedgerClient({
                     onClick={() => setFollowUpSubFilter('due_day5')}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                       followUpSubFilter === 'due_day5'
-                        ? 'bg-orange-400 text-black font-bold shadow-sm'
-                        : 'bg-[#141417] text-orange-300 hover:text-orange-200 border border-orange-400/30'
+                        ? 'bg-[#DAA640] text-black font-bold shadow-sm'
+                        : 'bg-[#141417] text-[#F5D68E] hover:text-white border border-[#DAA640]/35'
                     }`}
                   >
                     <span>Day 5</span>
-                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-orange-400/20">
+                    <span className="px-1.5 py-0.2 rounded text-[10px] font-mono bg-[#DAA640]/20">
                       {filterCounts.dueDay5}
                     </span>
                   </button>
@@ -2407,7 +2407,7 @@ export function LeadsLedgerClient({
                                 <AlertTriangle size={9} /> Flagged
                               </span>
                             ) : isEnterprise ? (
-                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-sky-500/15 text-sky-300 border border-sky-500/35">
+                              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold bg-[#DAA640]/15 text-[#F5D68E] border border-[#DAA640]/30">
                                 <Building2 size={9} /> Enterprise
                               </span>
                             ) : (
@@ -2455,7 +2455,7 @@ export function LeadsLedgerClient({
                           : grade === 'B'
                           ? 'bg-amber-500/15 border-amber-500/30 text-amber-400'
                           : grade === 'C'
-                          ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                          ? 'bg-[#DAA640]/15 border-[#DAA640]/30 text-[#F5D68E]'
                           : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
 
                       return (
@@ -2523,10 +2523,10 @@ export function LeadsLedgerClient({
                         <div className="flex items-center justify-between gap-2">
                           <a
                             href={mailtoDay1 || `mailto:${pack.email}`}
-                            className="flex items-center gap-1.5 font-mono text-[11px] text-sky-300 hover:text-sky-200 truncate min-w-0"
+                            className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-300 hover:text-[#F5D68E] truncate min-w-0"
                             title="Open Day 1 email pre-filled in mail client"
                           >
-                            <Mail size={11} className="shrink-0 text-sky-400" />
+                            <Mail size={11} className="shrink-0 text-[#DAA640]" />
                             <span className="truncate">{pack.email}</span>
                           </a>
                         </div>
@@ -2535,7 +2535,7 @@ export function LeadsLedgerClient({
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 min-w-0">
                           <span className="flex items-center gap-1.5 font-mono text-zinc-300 font-medium truncate">
-                            <Phone size={12} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400 shrink-0' : 'text-sky-400 shrink-0'} />
+                            <Phone size={12} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400 shrink-0' : 'text-[#DAA640] shrink-0'} />
                             {phoneInfo.displayNational}
                           </span>
                           <span
@@ -2543,7 +2543,7 @@ export function LeadsLedgerClient({
                               phoneInfo.isWhatsAppViable
                                 ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
                                 : phoneInfo.type === 'uk_landline'
-                                ? 'bg-sky-500/10 text-sky-400 border border-sky-500/20'
+                                ? 'bg-white/5 text-zinc-300 border border-white/10'
                                 : 'bg-white/5 text-zinc-400'
                             }`}
                           >
@@ -2601,19 +2601,19 @@ export function LeadsLedgerClient({
                         onClick={() => {
                           if (lead.status === 'New') handleUpdateLeadStatus(lead.id, 'Contacted', true)
                         }}
-                        className="py-2 px-3 min-h-[42px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                        className="py-2 px-3 min-h-[42px] rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
                         title="Open Day 1 Verified Email in Mail Client"
                       >
-                        <Send size={13} className="text-sky-400" />
+                        <Send size={13} className="text-[#DAA640]" />
                         <span className="hidden sm:inline">Email</span>
                       </a>
                     ) : telUrl ? (
                       <a
                         href={telUrl}
-                        className="py-2 px-3 min-h-[42px] rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
+                        className="py-2 px-3 min-h-[42px] rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] font-semibold text-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer shadow-sm active:scale-95"
                         title="Direct Call to Office"
                       >
-                        <Phone size={13} className="text-sky-400" />
+                        <Phone size={13} className="text-[#DAA640]" />
                         <span className="hidden sm:inline">Call</span>
                       </a>
                     ) : null}
@@ -2761,7 +2761,7 @@ export function LeadsLedgerClient({
                             <Clock size={12} className="text-amber-400" />
                             <span>2-Week Loop (Wk 1 Email/WA → Wk 2 Calls)</span>
                             {cadence.cycle > 1 && (
-                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300">
+                              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-[#DAA640]/15 text-[#F5D68E]">
                                 Cycle {cadence.cycle}
                               </span>
                             )}
@@ -2774,7 +2774,7 @@ export function LeadsLedgerClient({
                                 type="button"
                                 onClick={() => setFollowUpChannelByLead((p) => ({ ...p, [lead.id]: 'email' }))}
                                 className={`px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer ${
-                                  activeCh === 'email' ? 'bg-sky-400 text-black' : 'text-zinc-400 hover:text-white'
+                                  activeCh === 'email' ? 'bg-[#DAA640] text-black' : 'text-zinc-400 hover:text-white'
                                 }`}
                               >
                                 Email
@@ -2854,7 +2854,7 @@ export function LeadsLedgerClient({
                                               handleMarkFollowUpSent(lead.id, step.markStage)
                                             }
                                           }}
-                                          className="px-2 py-0.5 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-semibold flex items-center gap-1"
+                                          className="px-2 py-0.5 rounded bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] text-[10px] font-semibold flex items-center gap-1"
                                         >
                                           <Mail size={10} /> Open
                                         </a>
@@ -2894,7 +2894,7 @@ export function LeadsLedgerClient({
                                 cadence.stage === 'due_cold_call'
                                   ? 'bg-[#DAA640]/10 border-[#DAA640]/50 ring-1 ring-[#DAA640]/30'
                                   : cadence.stage === 'due_reloop'
-                                  ? 'bg-purple-500/10 border-purple-500/40'
+                                  ? 'bg-[#DAA640]/10 border-[#DAA640]/35'
                                   : 'bg-black/60 border-white/10'
                               }`}
                             >
@@ -2931,7 +2931,7 @@ export function LeadsLedgerClient({
                                     <button
                                       type="button"
                                       onClick={() => handleRestartCadenceLoop(lead.id)}
-                                      className="px-2.5 py-1 rounded bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/40 text-purple-200 text-[10px] font-bold flex items-center gap-1 cursor-pointer"
+                                      className="px-2.5 py-1 rounded bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] text-[10px] font-bold flex items-center gap-1 cursor-pointer"
                                     >
                                       <RefreshCw size={10} /> Restart Loop (Cycle {cadence.cycle + 1})
                                     </button>
@@ -3003,7 +3003,7 @@ export function LeadsLedgerClient({
                             </div>
                             <div className="flex items-center justify-between text-[10px] text-zinc-400 mt-0.5">
                               <span className="truncate font-mono">{phoneInfo.displayNational}</span>
-                              <span className={`px-1 py-0.2 rounded text-[8px] font-mono shrink-0 ${phoneInfo.isWhatsAppViable ? 'text-emerald-400 bg-emerald-500/10' : 'text-sky-400 bg-sky-500/10'}`}>
+                              <span className={`px-1 py-0.2 rounded text-[8px] font-mono shrink-0 ${phoneInfo.isWhatsAppViable ? 'text-emerald-400 bg-emerald-500/10' : 'text-[#DAA640] bg-[#DAA640]/10'}`}>
                                 {phoneInfo.isWhatsAppViable ? 'Mob' : 'Land'}
                               </span>
                             </div>
@@ -3026,9 +3026,9 @@ export function LeadsLedgerClient({
                             ) : telUrl ? (
                               <a
                                 href={telUrl}
-                                className="px-2 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                                className="px-2 py-1 rounded bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] text-[10px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
                               >
-                                <Phone size={10} className="text-sky-400" /> Call
+                                <Phone size={10} className="text-[#DAA640]" /> Call
                               </a>
                             ) : null}
                             <Link
@@ -3145,7 +3145,7 @@ export function LeadsLedgerClient({
                                   : pack.grade === 'B'
                                   ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                                   : pack.grade === 'C'
-                                  ? 'bg-sky-500/15 text-sky-300 border-sky-500/30'
+                                  ? 'bg-[#DAA640]/15 text-[#F5D68E] border-[#DAA640]/30'
                                   : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
                               }`}>
                                 {pack.grade}
@@ -3176,20 +3176,20 @@ export function LeadsLedgerClient({
                             {pack.email && (
                               <a
                                 href={mailtoDay1 || `mailto:${pack.email}`}
-                                className="flex items-center gap-1 font-mono text-[11px] text-sky-300 hover:text-sky-200 max-w-[210px] truncate"
+                                className="flex items-center gap-1 font-mono text-[11px] text-zinc-300 hover:text-[#F5D68E] max-w-[210px] truncate"
                               >
-                                <Mail size={10} className="shrink-0 text-sky-400" />
+                                <Mail size={10} className="shrink-0 text-[#DAA640]" />
                                 <span className="truncate">{pack.email}</span>
                               </a>
                             )}
                             <div className="flex items-center gap-1.5 font-mono text-xs text-zinc-200">
-                              <Phone size={11} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400' : 'text-sky-400'} />
+                              <Phone size={11} className={phoneInfo.isWhatsAppViable ? 'text-emerald-400' : 'text-[#DAA640]'} />
                               <span>{phoneInfo.displayNational}</span>
                               <span
                                 className={`px-1.5 py-0.2 rounded text-[9px] font-mono ${
                                   phoneInfo.isWhatsAppViable
                                     ? 'bg-emerald-500/10 text-emerald-400'
-                                    : 'bg-sky-500/10 text-sky-400'
+                                    : 'bg-white/5 text-zinc-300'
                                 }`}
                               >
                                 {phoneInfo.isWhatsAppViable ? 'WA Mobile' : 'Landline'}
@@ -3207,9 +3207,9 @@ export function LeadsLedgerClient({
                               {telUrl && (
                                 <a
                                   href={telUrl}
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-[10px] font-medium transition-all cursor-pointer"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] text-[10px] font-medium transition-all cursor-pointer"
                                 >
-                                  <Phone size={10} className="text-sky-400" /> Call
+                                  <Phone size={10} className="text-[#DAA640]" /> Call
                                 </a>
                               )}
                             </div>
@@ -3358,7 +3358,7 @@ export function LeadsLedgerClient({
             </button>
             <button
               onClick={() => handleBulkMarkFollowUp(1)}
-              className="px-2.5 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-300 text-xs font-semibold transition-all cursor-pointer flex items-center gap-1"
+              className="px-2.5 py-1.5 rounded-xl bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/35 text-[#F5D68E] text-xs font-semibold transition-all cursor-pointer flex items-center gap-1"
             >
               <Clock size={12} /> Mark FU 1
             </button>
