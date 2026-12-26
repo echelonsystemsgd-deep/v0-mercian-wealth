@@ -1695,7 +1695,7 @@ export function LeadsLedgerClient({
           const Icon = item.icon
           const activeCount = statusCounts[item.key] || 0
           const historicalCount = item.key === 'New' ? 0 : (historicalStatusCounts[item.key] || 0)
-          const count = activeCount + historicalCount
+          const allTimeCount = activeCount + historicalCount
           const isSelected = statusFilter.includes(item.key)
           return (
             <button
@@ -1716,11 +1716,11 @@ export function LeadsLedgerClient({
               </div>
               <div className="my-1 flex items-baseline gap-2">
                 <span className="text-2xl font-bold text-white font-sans tracking-tight">
-                  {count}
+                  {activeCount}
                 </span>
                 {historicalCount > 0 && (
                   <span className="text-[10px] font-mono text-zinc-500">
-                    ({activeCount} active)
+                    ({allTimeCount} all-time)
                   </span>
                 )}
               </div>
