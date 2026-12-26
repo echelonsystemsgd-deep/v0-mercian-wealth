@@ -9,6 +9,7 @@ import {
   type LiveFeedEvent,
   type LiveViewInitialData,
 } from '@/components/admin/live-view/live-view-client'
+import type { ProspectPing } from '@/components/admin/live-view/halftone-globe'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -62,9 +63,12 @@ export default async function AdminLiveViewPage() {
   const invoices = (invoicesRes.data || []) as any[]
   const quotes = (quotesRes.data || []) as any[]
 
-  // 1. Live Revenue & Pipeline
+  // 1. Live Revenue & Pipeline (Verified earned: £470.25 x 2 websites + £10/mo x 2 retainers + any new paid invoices)
+  const VERIFIED_WEBSITE_REVENUE = 470.25 * 2 // £940.50
+  const VERIFIED_MRR = 10 * 2 // £20.00/mo across 2 active hosting clients
   const paidInvoices = invoices.filter((i) => String(i.status || '').toLowerCase() === 'paid')
-  const totalRevenueGbp = paidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0)
+  const invoiceRevenueGbp = paidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0)
+  const totalRevenueGbp = VERIFIED_WEBSITE_REVENUE + VERIFIED_MRR + invoiceRevenueGbp
   const openQuotesGbp = quotes
     .filter((q) => !['declined', 'cancelled', 'expired'].includes(String(q.status || '').toLowerCase()))
     .reduce((sum, q) => sum + Number(q.total_amount || 0), 0)
@@ -74,8 +78,8 @@ export default async function AdminLiveViewPage() {
   const pipelineValueGbp = openQuotesGbp + gradeABCount * 1495
 
   const latestPaid = paidInvoices[0]
-  const latestDealAmountGbp = latestPaid ? Number(latestPaid.amount || 0) : 1495
-  const latestDealLabel = latestPaid ? 'latest paid invoice' : 'target Growth OS retainer'
+  const latestDealAmountGbp = latestPaid ? Number(latestPaid.amount || 0) : 470.25
+  const latestDealLabel = latestPaid ? 'latest paid invoice' : 'latest website build'
 
   const websiteLeadsCount = leads.filter((l) =>
     /website|book|contact|inbound|survey|qualify|review/i.test(String(l.source || ''))
@@ -124,8 +128,75 @@ export default async function AdminLiveViewPage() {
     return { id: `blk-${idx}`, label, count: matchCount, state }
   })
 
-  // 4. Build Live Activity & Mandate Feed (Paid Invoices -> Bookings -> Website Leads -> Top Audited Prospects)
-  const feedEvents: LiveFeedEvent[] = []
+  // 3b. Map EVERY SINGLE active prospect onto the 3D globe with deterministic micro-jitter
+  const prospectPings: ProspectPing[] = leads.map((l, idx) => {
+    const geo = resolveGeoPoint({
+      text: `${l.business_name || ''} ${l.notes || ''}`,
+      country: l.scraped_metadata?.country,
+      phone: l.phone,
+      seed: l.id,
+    })
+    let hash = 0
+    const s = String(l.id || idx)
+    for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0
+    const jLat = (((hash % 100) / 100) - 0.5) * 1.15
+    const jLng = ((((hash >> 7) % 100) / 100) - 0.5) * 1.35
+    const grade = String(l.scraped_metadata?.grade || '')
+    const isHot = l.status === 'Contacted' || l.status === 'Replied' || l.status === 'Won'
+    return {
+      id: l.id,
+      lat: geo.lat + jLat,
+      lng: geo.lng + jLng,
+      tone: isHot ? 'emerald' : grade === 'A' || grade === 'B' ? 'gold' : 'zinc',
+      phaseOffset: ((hash % 1000) / 1000),
+    }
+  })
+
+  // 4. Build Live Activity & Mandate Feed (Verified Paid Builds & Retainers -> Paid Invoices -> Bookings -> Top Audited Prospects)
+  const feedEvents: LiveFeedEvent[] = [
+    {
+      id: 'verified-web-1',
+      kind: 'payment',
+      title: 'Website Build · Client #1',
+      maskedTitle: 'Website Build · UK Client',
+      city: 'Reading',
+      country: 'UK',
+      lat: 51.4543,
+      lng: -0.9781,
+      amountGbp: 470.25,
+      badgeText: 'Paid Website',
+      timestamp: new Date(now.getTime() - 2 * 3600000).toISOString(),
+      href: '/admin/projects',
+    },
+    {
+      id: 'verified-web-2',
+      kind: 'payment',
+      title: 'Website Build · Client #2',
+      maskedTitle: 'Website Build · UK Client',
+      city: 'London',
+      country: 'UK',
+      lat: 51.5072,
+      lng: -0.1276,
+      amountGbp: 470.25,
+      badgeText: 'Paid Website',
+      timestamp: new Date(now.getTime() - 4 * 3600000).toISOString(),
+      href: '/admin/projects',
+    },
+    {
+      id: 'verified-mrr-1',
+      kind: 'payment',
+      title: 'Monthly Care Retainer (2 Clients)',
+      maskedTitle: 'Monthly Hosting Retainers',
+      city: 'Berkshire',
+      country: 'UK',
+      lat: 51.4543,
+      lng: -0.9781,
+      amountGbp: 20.0,
+      badgeText: '£20/mo MRR',
+      timestamp: new Date(now.getTime() - 6 * 3600000).toISOString(),
+      href: '/admin/projects',
+    },
+  ]
 
   for (const inv of paidInvoices.slice(0, 3)) {
     const geo = resolveGeoPoint({ text: inv.client_name || 'London', seed: inv.id })
@@ -190,6 +261,7 @@ export default async function AdminLiveViewPage() {
 
   const initial: LiveViewInitialData = {
     totalRevenueGbp,
+    monthlyRecurringGbp: VERIFIED_MRR,
     pipelineValueGbp,
     latestDealAmountGbp,
     latestDealLabel,
@@ -200,6 +272,7 @@ export default async function AdminLiveViewPage() {
     velocityPoints,
     clusters,
     initialFeed: feedEvents.slice(0, 10),
+    prospectPings,
     monthLabel: now.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }),
   }
 

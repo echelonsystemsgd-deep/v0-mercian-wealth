@@ -29,7 +29,7 @@ import {
   unlockLiveViewAudio,
 } from '@/lib/live-view-audio'
 import { resolveGeoPoint } from '@/lib/geo-coords'
-import { HalftoneGlobe, type GlobePin } from './halftone-globe'
+import { HalftoneGlobe, type GlobePin, type ProspectPing } from './halftone-globe'
 
 export interface LiveFeedEvent {
   id: string
@@ -56,6 +56,7 @@ export interface ClusterBlock {
 
 export interface LiveViewInitialData {
   totalRevenueGbp: number
+  monthlyRecurringGbp: number
   pipelineValueGbp: number
   latestDealAmountGbp: number
   latestDealLabel: string
@@ -66,6 +67,7 @@ export interface LiveViewInitialData {
   velocityPoints: Array<{ label: string; value: number }>
   clusters: ClusterBlock[]
   initialFeed: LiveFeedEvent[]
+  prospectPings: ProspectPing[]
   monthLabel: string
 }
 
@@ -392,7 +394,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     >
       {/* FULL-BLEED CENTER 3D HALFTONE GLOBE LAYER (Exact Shopify Live View depth!) */}
       <div className="hidden lg:block absolute inset-0 z-0">
-        <HalftoneGlobe pins={globePins} focusTarget={focusTarget} />
+        <HalftoneGlobe
+          pins={globePins}
+          prospectPings={initial.prospectPings}
+          focusTarget={focusTarget}
+        />
       </div>
 
       {/* Floating Live Event Banner */}
@@ -525,11 +531,16 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             <div className="mt-1 font-sans text-[44px] xl:text-[52px] font-bold tracking-tight text-white tabular-nums leading-[1.06]">
               {formatGbp(heroValue)}
             </div>
-            <div className="mt-1.5 flex items-center gap-2 text-xs">
+            <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
               <span className="font-semibold text-emerald-400 tabular-nums">
                 +{formatGbp(latestDelta.amount)}
               </span>
               <span className="text-zinc-400">{latestDelta.label}</span>
+              {initial.monthlyRecurringGbp > 0 && (
+                <span className="text-[#F5D68E] font-mono text-[11px]">
+                  · {formatGbp(initial.monthlyRecurringGbp)}/mo MRR
+                </span>
+              )}
             </div>
           </div>
 
@@ -638,7 +649,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
 
         {/* Mobile-Only Globe Fallback */}
         <div className="lg:hidden w-full h-[340px] pointer-events-auto">
-          <HalftoneGlobe pins={globePins} focusTarget={focusTarget} />
+          <HalftoneGlobe
+            pins={globePins}
+            prospectPings={initial.prospectPings}
+            focusTarget={focusTarget}
+          />
         </div>
 
         {/* RIGHT COLUMN (~340px fixed streaming feed — exact Shopify Recent Orders!) */}

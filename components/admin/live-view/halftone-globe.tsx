@@ -14,8 +14,17 @@ export interface GlobePin {
   pulse?: boolean
 }
 
+export interface ProspectPing {
+  id: string
+  lat: number
+  lng: number
+  tone: 'gold' | 'emerald' | 'zinc'
+  phaseOffset: number
+}
+
 interface HalftoneGlobeProps {
   pins: GlobePin[]
+  prospectPings?: ProspectPing[]
   focusTarget?: { lat: number; lng: number; nonce: number } | null
 }
 
@@ -84,11 +93,13 @@ function latLngToXYZ(lat: number, lng: number) {
   }
 }
 
-export function HalftoneGlobe({ pins, focusTarget }: HalftoneGlobeProps) {
+export function HalftoneGlobe({ pins, prospectPings = [], focusTarget }: HalftoneGlobeProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const containerRef = useRef<HTMLDivElement | null>(null)
   const pinsRef = useRef<GlobePin[]>(pins)
   pinsRef.current = pins
+  const pingsRef = useRef<ProspectPing[]>(prospectPings)
+  pingsRef.current = prospectPings
 
   // Aimed cleanly across North Atlantic (UK/Europe + USA East Coast both visible on load)
   const rotRef = useRef({
@@ -266,6 +277,49 @@ export function HalftoneGlobe({ pins, focusTarget }: HalftoneGlobeProps) {
         ctx.fillStyle = `rgba(219, 234, 254, ${alpha.toFixed(2)})`
         ctx.beginPath()
         ctx.arc(sx, sy, dotR, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // 4b. Render EVERY active prospect as a live glowing beacon ping on the globe
+      const allPings = pingsRef.current
+      for (let i = 0; i < allPings.length; i++) {
+        const pg = allPings[i]
+        const p3 = latLngToXYZ(pg.lat, pg.lng)
+        const x1 = p3.x * cosY - p3.z * sinY
+        const z1 = p3.x * sinY + p3.z * cosY
+        const y2 = p3.y * cosP - z1 * sinP
+        const z2 = p3.y * sinP + z1 * cosP
+        if (z2 < 0.04) continue
+
+        const depth = Math.min(1, (z2 - 0.04) * 2.2)
+        const sx = cx + x1 * radius
+        const sy = cy - y2 * radius
+        const wave = ((timeMs * 0.00045 + pg.phaseOffset) % 1)
+        const isGold = pg.tone === 'gold'
+        const isEmerald = pg.tone === 'emerald'
+
+        // Expanding ripple pulse every few seconds per prospect
+        if (wave < 0.35) {
+          const pFrac = wave / 0.35
+          ctx.strokeStyle = isEmerald
+            ? `rgba(52, 211, 153, ${((1 - pFrac) * 0.55 * depth).toFixed(2)})`
+            : isGold
+            ? `rgba(218, 166, 64, ${((1 - pFrac) * 0.6 * depth).toFixed(2)})`
+            : `rgba(148, 163, 184, ${((1 - pFrac) * 0.35 * depth).toFixed(2)})`
+          ctx.lineWidth = 1.1
+          ctx.beginPath()
+          ctx.arc(sx, sy, 2.2 + pFrac * 9.5, 0, Math.PI * 2)
+          ctx.stroke()
+        }
+
+        // Core prospect beacon dot
+        ctx.fillStyle = isEmerald
+          ? `rgba(74, 222, 128, ${(0.5 + depth * 0.5).toFixed(2)})`
+          : isGold
+          ? `rgba(245, 214, 142, ${(0.48 + depth * 0.52).toFixed(2)})`
+          : `rgba(148, 163, 184, ${(0.3 + depth * 0.45).toFixed(2)})`
+        ctx.beginPath()
+        ctx.arc(sx, sy, isGold || isEmerald ? 2.2 : 1.6, 0, Math.PI * 2)
         ctx.fill()
       }
 
