@@ -146,12 +146,12 @@ export function AdminCommandPalette() {
       {/* Top Header Trigger Button */}
       <button
         onClick={() => setOpen(true)}
-        className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 hover:text-white transition-all cursor-pointer group"
+        className="flex items-center justify-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-zinc-400 hover:text-white transition-all cursor-pointer group shrink-0"
         title="Open Command Palette (Ctrl+K)"
+        aria-label="Search admin"
       >
-        <Search size={13} className="text-zinc-500 group-hover:text-[#DAA640] transition-colors" />
+        <Search size={14} className="text-zinc-400 group-hover:text-[#DAA640] transition-colors shrink-0" />
         <span className="hidden sm:inline">Search admin or jump to…</span>
-        <span className="sm:hidden">Search…</span>
         <kbd className="hidden sm:inline-flex items-center gap-0.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/5 border border-white/10 text-zinc-500 group-hover:text-zinc-300">
           <CommandIcon size={10} />K
         </kbd>

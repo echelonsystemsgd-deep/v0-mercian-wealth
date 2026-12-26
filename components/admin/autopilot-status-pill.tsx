@@ -107,7 +107,7 @@ export function AutopilotStatusPill() {
             : `Auto-Emails ON · ${state.todayTotal}/${state.totalCap} Sent`
           : 'Auto-Emails Paused'}
       </span>
-      <span className="md:hidden">
+      <span className="hidden sm:inline md:hidden">
         {state.enabled ? `ON ${state.todayTotal}/${state.totalCap}` : 'Paused'}
       </span>
     </Link>
