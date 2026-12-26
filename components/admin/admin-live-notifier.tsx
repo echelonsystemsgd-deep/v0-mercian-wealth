@@ -47,6 +47,67 @@ export function AdminLiveNotifier({ userId }: { userId: string }) {
   useEffect(() => {
     if (!userId) return
     const supabase = createClient()
+    const seenIds = new Set<string>()
+    let initialized = false
+
+    const triggerToast = (row: any) => {
+      const id = String(row.id || Date.now())
+      if (seenIds.has(id)) return
+      seenIds.add(id)
+
+      const title = String(row.title || 'Mercian Wealth Update')
+      const description = String(row.description || '')
+      const link = String(row.link || '/admin/notifications')
+
+      setToast({ id, title, description, link })
+      setTimeout(() => {
+        setToast((cur) => (cur?.id === id ? null : cur))
+      }, 7000)
+
+      try {
+        const soundOn = localStorage.getItem('mw_live_sound') !== 'false'
+        if (soundOn) {
+          const lower = (title + ' ' + description).toLowerCase()
+          if (/sale|paid|invoice|won|£/.test(lower)) playPaymentChime()
+          else if (/lead|book|call|closer|reply/.test(lower)) playLeadTriad()
+          else if (/error|fail/.test(lower)) playReplyPing()
+          else playAuditTick()
+        }
+        const alertsOn = localStorage.getItem('mw_live_alerts') !== 'false'
+        if (
+          alertsOn &&
+          typeof window !== 'undefined' &&
+          'Notification' in window &&
+          Notification.permission === 'granted'
+        ) {
+          new Notification(title, { body: description.slice(0, 140), icon: '/icon-192.png' })
+        }
+      } catch {}
+    }
+
+    // 1. Seed existing IDs so page load doesn't replay old notifications, then poll every 12s as mobile-sleep fallback
+    const syncLatest = async () => {
+      const { data } = await supabase
+        .from('user_notifications')
+        .select('id, title, description, link, created_at')
+        .eq('user_id', userId)
+        .eq('is_read', false)
+        .order('created_at', { ascending: false })
+        .limit(5)
+      if (!data) return
+      if (!initialized) {
+        data.forEach((r: any) => seenIds.add(String(r.id)))
+        initialized = true
+        return
+      }
+      for (const row of [...data].reverse()) {
+        if (!seenIds.has(String(row.id))) triggerToast(row)
+      }
+    }
+    syncLatest().catch(() => {})
+    const pollId = setInterval(() => { syncLatest().catch(() => {}) }, 12000)
+
+    // 2. Instant Supabase Realtime push
     const channel = supabase
       .channel(`admin-global-notifs-${userId}`)
       .on(
@@ -58,41 +119,13 @@ export function AdminLiveNotifier({ userId }: { userId: string }) {
           filter: `user_id=eq.${userId}`,
         },
         (payload: any) => {
-          const row = payload.new || {}
-          const title = String(row.title || 'Mercian Wealth Update')
-          const description = String(row.description || '')
-          const link = String(row.link || '/admin/notifications')
-
-          setToast({ id: row.id || String(Date.now()), title, description, link })
-          setTimeout(() => {
-            setToast((cur) => (cur?.id === (row.id || cur?.id) ? null : cur))
-          }, 7000)
-
-          // Play appropriate chime if sound is enabled
-          try {
-            const soundOn = localStorage.getItem('mw_live_sound') !== 'false'
-            if (soundOn) {
-              const lower = (title + ' ' + description).toLowerCase()
-              if (/sale|paid|invoice|won|£/.test(lower)) playPaymentChime()
-              else if (/lead|book|call|closer|reply/.test(lower)) playLeadTriad()
-              else if (/error|fail/.test(lower)) playReplyPing()
-              else playAuditTick()
-            }
-            const alertsOn = localStorage.getItem('mw_live_alerts') !== 'false'
-            if (
-              alertsOn &&
-              typeof window !== 'undefined' &&
-              'Notification' in window &&
-              Notification.permission === 'granted'
-            ) {
-              new Notification(title, { body: description.slice(0, 140), icon: '/icon-192.png' })
-            }
-          } catch {}
+          triggerToast(payload.new || {})
         }
       )
       .subscribe()
 
     return () => {
+      clearInterval(pollId)
       supabase.removeChannel(channel)
     }
   }, [userId])
