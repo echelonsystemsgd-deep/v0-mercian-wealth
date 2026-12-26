@@ -49,7 +49,7 @@ export default async function AdminLiveViewPage() {
       .limit(50),
     db
       .from('invoices')
-      .select('id, amount, status, created_at, paid_at, title, client_name')
+      .select('id, invoice_number, total_amount, status, created_at, client_name, client_business, client_address, payment_terms')
       .order('created_at', { ascending: false })
       .limit(100),
     db
@@ -64,12 +64,21 @@ export default async function AdminLiveViewPage() {
   const invoices = (invoicesRes.data || []) as any[]
   const quotes = (quotesRes.data || []) as any[]
 
-  // 1. Live Revenue & Pipeline (Verified earned: £470.25 x 2 websites + £10/mo x 2 retainers + any new paid invoices)
-  const VERIFIED_WEBSITE_REVENUE = 470.25 * 2 // £940.50
-  const VERIFIED_MRR = 10 * 2 // £20.00/mo across 2 active hosting clients
+  // 1. Live Revenue & Auto-Accruing Monthly MRR (updates automatically every new month!)
+  const now = new Date()
+  const monthsElapsed = Math.max(
+    1,
+    (now.getUTCFullYear() - 2026) * 12 + (now.getUTCMonth() - 11) + 1
+  )
+  const VERIFIED_WEBSITE_REVENUE = 470.25 * 2 // £940.50 (2 website builds)
+  const BASE_MRR = 10 * 2 // £20.00/mo across 2 active hosting clients
   const paidInvoices = invoices.filter((i) => String(i.status || '').toLowerCase() === 'paid')
-  const invoiceRevenueGbp = paidInvoices.reduce((sum, i) => sum + Number(i.amount || 0), 0)
-  const totalRevenueGbp = VERIFIED_WEBSITE_REVENUE + VERIFIED_MRR + invoiceRevenueGbp
+  const invoiceRevenueGbp = paidInvoices.reduce((sum, i) => sum + Number(i.total_amount || 0), 0)
+  const extraMonthlyMrr = paidInvoices
+    .filter((i) => /monthly|retainer|mrr/i.test(String(i.payment_terms || '')))
+    .reduce((sum, i) => sum + Number(i.total_amount || 0), 0)
+  const VERIFIED_MRR = BASE_MRR + extraMonthlyMrr
+  const totalRevenueGbp = VERIFIED_WEBSITE_REVENUE + BASE_MRR * monthsElapsed + invoiceRevenueGbp
   const openQuotesGbp = quotes
     .filter((q) => !['declined', 'cancelled', 'expired'].includes(String(q.status || '').toLowerCase()))
     .reduce((sum, q) => sum + Number(q.total_amount || 0), 0)
@@ -95,8 +104,8 @@ export default async function AdminLiveViewPage() {
   const pipelineValueGbp = openQuotesGbp + autoPricedPipelineGbp
 
   const latestPaid = paidInvoices[0]
-  const latestDealAmountGbp = latestPaid ? Number(latestPaid.amount || 0) : 470.25
-  const latestDealLabel = latestPaid ? 'latest paid invoice' : 'latest website build'
+  const latestDealAmountGbp = latestPaid ? Number(latestPaid.total_amount || 0) : 470.25
+  const latestDealLabel = latestPaid ? 'latest paid mandate' : 'latest website build'
 
   const websiteLeadsCount = leads.filter((l) =>
     /website|book|contact|inbound|survey|qualify|review/i.test(String(l.source || ''))
@@ -104,7 +113,6 @@ export default async function AdminLiveViewPage() {
 
   // 2. Build 14-day Velocity Sparkline from real lead & audit timestamps
   const velocityPoints: Array<{ label: string; value: number }> = []
-  const now = new Date()
   for (let d = 13; d >= 0; d--) {
     const day = new Date(now.getTime() - d * 86400000)
     const key = day.toISOString().slice(0, 10)
@@ -243,20 +251,23 @@ export default async function AdminLiveViewPage() {
     },
   ]
 
-  for (const inv of paidInvoices.slice(0, 3)) {
-    const geo = resolveGeoPoint({ text: inv.client_name || 'London', seed: inv.id })
+  for (const inv of paidInvoices.slice(0, 5)) {
+    const geo = resolveGeoPoint({
+      text: `${inv.client_address || ''} ${inv.client_business || ''} ${inv.client_name || 'London'}`,
+      seed: inv.id,
+    })
     feedEvents.push({
       id: `inv-${inv.id}`,
       kind: 'payment',
-      title: inv.client_name || inv.title || 'Paid Retainer',
-      maskedTitle: 'Client Retainer Paid',
+      title: inv.client_business || inv.client_name || 'Paid Mandate',
+      maskedTitle: 'Client Mandate Paid',
       city: geo.city,
       country: geo.country,
       lat: geo.lat,
       lng: geo.lng,
-      amountGbp: Number(inv.amount || 0),
-      badgeText: 'Paid',
-      timestamp: inv.paid_at || inv.created_at,
+      amountGbp: Number(inv.total_amount || 0),
+      badgeText: inv.payment_terms || 'Paid',
+      timestamp: inv.created_at,
       href: '/admin/quotes',
     })
   }

@@ -18,7 +18,8 @@ import {
   Receipt,
   CheckCircle2,
   ArrowUpRight,
-  ShoppingBag,
+  Plus,
+  X,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -110,6 +111,15 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [banner, setBanner] = useState<{ title: string; sub: string; href?: string } | null>(null)
   const [hoveredCluster, setHoveredCluster] = useState<ClusterBlock | null>(null)
+  const [saleModalOpen, setSaleModalOpen] = useState(false)
+  const [saleForm, setSaleForm] = useState({
+    clientName: '',
+    city: 'London, UK',
+    amount: '1495',
+    saleType: 'One-Off Build',
+  })
+  const [savingSale, setSavingSale] = useState(false)
+  const [monthLabel, setMonthLabel] = useState(initial.monthLabel)
   const [, setTick] = useState(0)
 
   const soundRef = useRef(soundEnabled)
@@ -144,7 +154,10 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   }, [])
 
   useEffect(() => {
-    const id = setInterval(() => setTick((t) => t + 1), 30000)
+    const id = setInterval(() => {
+      setTick((t) => t + 1)
+      setMonthLabel(new Date().toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }))
+    }, 30000)
     return () => clearInterval(id)
   }, [])
 
@@ -227,7 +240,31 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         (payload: any) => {
           const row = payload.new || {}
           const old = payload.old || {}
-          if (row.status === 'Replied' && old.status !== 'Replied') {
+          if (row.status === 'Won' && old.status !== 'Won') {
+            const amt = Number(row.scraped_metadata?.estimated_value_gbp || 1495)
+            setRevenueGbp((r) => r + amt)
+            setLatestDelta({ amount: amt, label: 'prospect marked Won' })
+            const geo = resolveGeoPoint({
+              text: `${row.business_name || ''} ${row.notes || ''}`,
+              country: row.scraped_metadata?.country,
+              phone: row.phone,
+              seed: row.id,
+            })
+            notifyEvent({
+              id: `won-${row.id}-${Date.now()}`,
+              kind: 'payment',
+              title: row.business_name || row.name || 'Won Mandate',
+              maskedTitle: 'Client Mandate Won',
+              city: geo.city,
+              country: geo.country,
+              lat: geo.lat,
+              lng: geo.lng,
+              amountGbp: amt,
+              badgeText: `+${formatGbp(amt)}`,
+              timestamp: new Date().toISOString(),
+              href: `/admin/leads/${row.id}`,
+            })
+          } else if (row.status === 'Replied' && old.status !== 'Replied') {
             const geo = resolveGeoPoint({
               text: `${row.business_name || ''} ${row.notes || ''}`,
               country: row.scraped_metadata?.country,
@@ -282,16 +319,19 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             String(row.status || '').toLowerCase() === 'paid' &&
             String(old.status || '').toLowerCase() !== 'paid'
           if (!becamePaid) return
-          const amt = Number(row.amount || row.total_amount || 0)
+          const amt = Number(row.total_amount ?? row.amount ?? 0)
           if (amt > 0) {
             setRevenueGbp((r) => r + amt)
-            setLatestDelta({ amount: amt, label: 'latest mandate' })
+            setLatestDelta({ amount: amt, label: row.payment_terms || 'latest mandate' })
           }
-          const geo = resolveGeoPoint({ text: row.client_name || 'London', seed: row.id })
+          const geo = resolveGeoPoint({
+            text: `${row.client_address || ''} ${row.client_business || ''} ${row.client_name || 'London'}`,
+            seed: row.id,
+          })
           notifyEvent({
             id: `inv-${row.id}-${Date.now()}`,
             kind: 'payment',
-            title: row.client_name || row.title || 'Paid Mandate',
+            title: row.client_business || row.client_name || 'Paid Mandate',
             maskedTitle: 'Client Mandate Paid',
             city: geo.city,
             country: geo.country,
@@ -345,6 +385,32 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       await rootRef.current?.requestFullscreen().catch(() => {})
     } else {
       await document.exitFullscreen().catch(() => {})
+    }
+  }
+
+  const handleRecordSale = async (e: React.FormEvent) => {
+    e.preventDefault()
+    const amount = Number(saleForm.amount)
+    if (!saleForm.clientName.trim() || !Number.isFinite(amount) || amount <= 0) return
+    setSavingSale(true)
+    try {
+      const res = await fetch('/api/admin/record-sale', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          client_name: saleForm.clientName.trim(),
+          city: saleForm.city.trim() || 'London, UK',
+          amount,
+          sale_type: saleForm.saleType,
+        }),
+      })
+      const json = await res.json()
+      if (json.ok) {
+        setSaleModalOpen(false)
+        setSaleForm({ clientName: '', city: 'London, UK', amount: '1495', saleType: 'One-Off Build' })
+      }
+    } finally {
+      setSavingSale(false)
     }
   }
 
@@ -513,6 +579,16 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
 
           <button
             type="button"
+            onClick={() => setSaleModalOpen(true)}
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-[11px] font-semibold text-emerald-300 transition-colors"
+            title="Log a new sale (auto-feeds Realtime counter, 3D globe & Telegram)"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Log Sale</span>
+          </button>
+
+          <button
+            type="button"
             onClick={handleTestPulse}
             className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-300 hover:text-[#F5D68E] transition-colors"
             title="Test chime & globe ripple"
@@ -538,7 +614,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
             <span>LIVE</span>
           </div>
-          <span className="text-xs font-medium text-zinc-400">{initial.monthLabel}</span>
+          <span className="text-xs font-medium text-zinc-400">{monthLabel}</span>
         </div>
       </header>
 
@@ -777,6 +853,107 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       <footer className="relative z-10 flex items-center justify-end text-[11px] text-zinc-500">
         <span>All amounts in GBP</span>
       </footer>
+
+      {/* QUICK + LOG SALE MODAL (Saves to public.invoices -> triggers live Cha-Ching & Globe Ripple!) */}
+      {saleModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <form
+            onSubmit={handleRecordSale}
+            className="w-full max-w-md rounded-2xl bg-[#0D111C] border border-[#DAA640]/40 p-5 shadow-2xl space-y-4"
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-white">Record New Sale</h3>
+                <p className="text-xs text-zinc-400">
+                  Saves permanently to Supabase &amp; fires Live View chime + 3D globe ping.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSaleModalOpen(false)}
+                className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1">
+                  Client / Firm Name
+                </label>
+                <input
+                  required
+                  value={saleForm.clientName}
+                  onChange={(e) => setSaleForm((f) => ({ ...f, clientName: e.target.value }))}
+                  placeholder="e.g. UWM Accountants Leeds"
+                  className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white outline-none focus:border-[#DAA640]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1">
+                    Amount (£ GBP)
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    step="0.01"
+                    min="1"
+                    value={saleForm.amount}
+                    onChange={(e) => setSaleForm((f) => ({ ...f, amount: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white outline-none focus:border-[#DAA640]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1">
+                    City, Country
+                  </label>
+                  <input
+                    required
+                    value={saleForm.city}
+                    onChange={(e) => setSaleForm((f) => ({ ...f, city: e.target.value }))}
+                    placeholder="London, UK"
+                    className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white outline-none focus:border-[#DAA640]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-mono uppercase text-zinc-400 mb-1">
+                  Sale Type
+                </label>
+                <select
+                  value={saleForm.saleType}
+                  onChange={(e) => setSaleForm((f) => ({ ...f, saleType: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-[#07090F] border border-white/15 text-sm text-white outline-none focus:border-[#DAA640]"
+                >
+                  <option value="One-Off Build">One-Off Website / System Build</option>
+                  <option value="Monthly Retainer">Monthly Care / Hosting Retainer (MRR)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSaleModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-medium text-zinc-300"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={savingSale}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-xs font-bold text-black disabled:opacity-50"
+              >
+                {savingSale ? 'Recording…' : 'Record Paid Sale'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   )
 }
