@@ -457,15 +457,14 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       <header className="relative z-10 flex flex-wrap items-center justify-between gap-3">
         {/* Left Brand Mark */}
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
-            <ShoppingBag className="w-4 h-4" />
+          <div className="w-7 h-7 rounded-lg bg-[#DAA640]/15 border border-[#DAA640]/40 flex items-center justify-center text-[#F5D68E] font-serif font-bold text-xs">
+            MW
           </div>
-          <span className="text-xl font-bold tracking-tight text-white">mercian</span>
-          <span className="text-white/20 text-lg font-light mx-0.5">|</span>
-          <span className="text-base font-medium text-zinc-200">Live View</span>
-          <span className="hidden sm:inline text-xs text-zinc-500 ml-2">
-            Powered by <span className="text-zinc-300 font-semibold">V3.2</span>
+          <span className="font-serif text-lg sm:text-xl font-bold tracking-[0.06em] text-white uppercase">
+            MERCIAN WEALTH
           </span>
+          <span className="text-white/20 text-lg font-light mx-0.5">|</span>
+          <span className="text-sm sm:text-base font-medium text-zinc-200">Live View</span>
         </div>
 
         {/* Center Compact Floating Controls Pill */}
