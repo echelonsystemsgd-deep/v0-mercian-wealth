@@ -1,4 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { sendAdminPushNotification } from '@/lib/web-push'
 
 const TELEGRAM_API_BASE = 'https://api.telegram.org'
 
@@ -76,6 +77,12 @@ export async function sendTelegramMessage(
           is_read: false,
         }))
       )
+      await sendAdminPushNotification({
+        title,
+        body: description || 'Open Mercian Wealth Admin Dashboard for details.',
+        url: link,
+        userIds: admins.map((a: { id: string }) => a.id),
+      })
     }
 
     return { ok: true, skipped: false }

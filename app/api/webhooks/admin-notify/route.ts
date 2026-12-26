@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
+import { sendAdminPushNotification } from '@/lib/web-push'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,5 +65,16 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: insertErr.message }, { status: 500 })
   }
 
-  return NextResponse.json({ ok: true, deliveredToAdmins: rows.length })
+  const pushResult = await sendAdminPushNotification({
+    title,
+    body: description || 'Open Mercian Wealth Admin Dashboard for details.',
+    url: link,
+    userIds: admins.map((a: { id: string }) => a.id),
+  })
+
+  return NextResponse.json({
+    ok: true,
+    deliveredToAdmins: rows.length,
+    push: pushResult,
+  })
 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { requireAdminSession } from '@/lib/admin-auth'
+import { sendAdminPushNotification } from '@/lib/web-push'
 
 export const dynamic = 'force-dynamic'
 
@@ -81,17 +82,25 @@ export async function POST(req: NextRequest) {
   // Fan out live website notification to all admin devices (Shopify-style instant ping!)
   const { data: admins } = await supabaseAdmin.from('profiles').select('id').eq('role', 'admin')
   if (admins && admins.length > 0) {
+    const saleTitle = `New Sale Recorded · £${amount.toFixed(2)}`
+    const saleDesc = `${clientName} (${city}) · ${saleType} · Ref ${invNumber}`
     await supabaseAdmin
       .from('user_notifications')
       .insert(
         admins.map((a: { id: string }) => ({
           user_id: a.id,
-          title: `New Sale Recorded · £${amount.toFixed(2)}`,
-          description: `${clientName} (${city}) · ${saleType} · Ref ${invNumber}`,
+          title: saleTitle,
+          description: saleDesc,
           link: '/admin/live',
           is_read: false,
         }))
       )
+    await sendAdminPushNotification({
+      title: saleTitle,
+      body: saleDesc,
+      url: '/admin/live',
+      userIds: admins.map((a: { id: string }) => a.id),
+    })
   }
 
   return NextResponse.json({ ok: true, invoice: data })

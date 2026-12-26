@@ -103,6 +103,11 @@ export const metadata: Metadata = {
     ],
   },
   manifest: '/site.webmanifest',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Mercian Wealth',
+  },
   other: {
     'preconnect-calendly': 'https://calendly.com',
     'preconnect-calendly-assets': 'https://assets.calendly.com',

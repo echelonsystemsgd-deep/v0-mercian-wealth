@@ -1,9 +1,12 @@
 {
   "name": "Mercian Wealth",
   "short_name": "Mercian Wealth",
-  "description": "Bespoke digital experiences and high-converting website architecture engineered for UK commercial enterprises.",
-  "start_url": "/",
+  "description": "Mercian Wealth Command Centre — Live View, Prospects, Leads & Real-Time Alerts.",
+  "id": "/admin/live",
+  "start_url": "/admin/live",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#030206",
   "theme_color": "#030206",
   "icons": [
@@ -28,6 +31,26 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Live View",
+      "short_name": "Live",
+      "url": "/admin/live",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Prospects",
+      "short_name": "Prospects",
+      "url": "/admin/leads",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Website Leads",
+      "short_name": "Leads",
+      "url": "/admin/inbound-leads",
+      "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }]
     }
   ]
 }
