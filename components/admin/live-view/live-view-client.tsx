@@ -10,7 +10,6 @@ import {
   EyeOff,
   Maximize2,
   Minimize2,
-  Radio,
   Sparkles,
   UserCheck,
   Volume2,
@@ -19,6 +18,7 @@ import {
   Receipt,
   CheckCircle2,
   ArrowUpRight,
+  ShoppingBag,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import {
@@ -82,7 +82,7 @@ function formatRelativeTime(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000))
   if (diffSec < 60) return `${diffSec}s ago`
   const diffMin = Math.floor(diffSec / 60)
-  if (diffMin < 60) return `${diffMin}m ago`
+  if (diffMin < 60) return `${diffMin} min${diffMin === 1 ? '' : 's'}`
   const diffHr = Math.floor(diffMin / 60)
   if (diffHr < 24) return `${diffHr}h ago`
   return `${Math.floor(diffHr / 24)}d ago`
@@ -92,7 +92,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [heroMode, setHeroMode] = useState<'revenue' | 'pipeline'>('revenue')
   const [revenueGbp, setRevenueGbp] = useState(initial.totalRevenueGbp)
-  const [pipelineGbp, setPipelineGbp] = useState(initial.pipelineValueGbp)
+  const [pipelineGbp] = useState(initial.pipelineValueGbp)
   const [latestDelta, setLatestDelta] = useState({
     amount: initial.latestDealAmountGbp,
     label: initial.latestDealLabel,
@@ -115,13 +115,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const notifRef = useRef(desktopNotifs)
   notifRef.current = desktopNotifs
 
-  // Keep relative timestamps fresh every 30s
   useEffect(() => {
     const id = setInterval(() => setTick((t) => t + 1), 30000)
     return () => clearInterval(id)
   }, [])
 
-  // Track browser fullscreen changes
   useEffect(() => {
     const onFs = () => setIsFullscreen(Boolean(document.fullscreenElement))
     document.addEventListener('fullscreenchange', onFs)
@@ -184,12 +182,12 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             id: `lead-${row.id}-${Date.now()}`,
             kind: isWeb ? 'lead' : 'audit',
             title: row.business_name || row.name || 'New Prospect',
-            maskedTitle: isWeb ? 'New Website Lead' : 'UK/US Wealth Firm',
+            maskedTitle: isWeb ? 'New Website Lead' : 'Wealth Practice',
             city: geo.city,
             country: geo.country,
             lat: geo.lat,
             lng: geo.lng,
-            badgeText: isWeb ? 'Website Lead' : 'Discovered',
+            badgeText: isWeb ? 'Website Lead' : 'Audited',
             timestamp: row.created_at || new Date().toISOString(),
             href: `/admin/leads/${row.id}`,
           })
@@ -212,12 +210,12 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
               id: `reply-${row.id}-${Date.now()}`,
               kind: 'reply',
               title: row.business_name || row.name || 'Prospect Replied',
-              maskedTitle: 'Wealth Prospect Reply',
+              maskedTitle: 'Prospect Reply',
               city: geo.city,
               country: geo.country,
               lat: geo.lat,
               lng: geo.lng,
-              badgeText: 'Reply Received',
+              badgeText: 'Reply',
               timestamp: new Date().toISOString(),
               href: `/admin/leads/${row.id}`,
             })
@@ -259,7 +257,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           const amt = Number(row.amount || row.total_amount || 0)
           if (amt > 0) {
             setRevenueGbp((r) => r + amt)
-            setLatestDelta({ amount: amt, label: 'latest mandate paid' })
+            setLatestDelta({ amount: amt, label: 'latest mandate' })
           }
           const geo = resolveGeoPoint({ text: row.client_name || 'London', seed: row.id })
           notifyEvent({
@@ -272,7 +270,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             lat: geo.lat,
             lng: geo.lng,
             amountGbp: amt,
-            badgeText: amt > 0 ? `+${formatGbp(amt)}` : 'Invoice Paid',
+            badgeText: amt > 0 ? `+${formatGbp(amt)}` : 'Paid',
             timestamp: new Date().toISOString(),
             href: '/admin/quotes',
           })
@@ -336,7 +334,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       lat: pick.lat,
       lng: pick.lng,
       amountGbp: 1495,
-      badgeText: 'TEST PULSE · £1,495',
+      badgeText: '+£1,495.00',
       timestamp: new Date().toISOString(),
       isTest: true,
     })
@@ -357,7 +355,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         lng: ev.lng,
         label: ev.badgeText,
         valueText: ev.amountGbp ? `+${formatGbp(ev.amountGbp)}` : ev.badgeText,
-        tone: ev.kind === 'payment' ? 'emerald' : ev.kind === 'booking' || ev.kind === 'lead' ? 'gold' : 'zinc',
+        tone: ev.kind === 'payment' ? 'emerald' : ev.kind === 'booking' || ev.kind === 'lead' ? 'gold' : 'emerald',
         pulse: result.length < 3,
       })
       if (result.length >= 6) break
@@ -365,12 +363,17 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     return result
   }, [feed])
 
-  // Sparkline SVG path calculation
   const spark = useMemo(() => {
-    const pts = initial.velocityPoints.length > 1 ? initial.velocityPoints : [{ label: 'Start', value: 0 }, { label: 'Now', value: 1 }]
+    const pts =
+      initial.velocityPoints.length > 1
+        ? initial.velocityPoints
+        : [
+            { label: '14d ago', value: 0 },
+            { label: 'Now', value: 1 },
+          ]
     const maxV = Math.max(10, ...pts.map((p) => p.value))
-    const w = 320
-    const h = 92
+    const w = 310
+    const h = 88
     const coords = pts.map((p, i) => ({
       x: (i / (pts.length - 1)) * w,
       y: h - (p.value / maxV) * (h - 14) - 6,
@@ -385,11 +388,16 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   return (
     <div
       ref={rootRef}
-      className="relative min-h-[calc(100vh-5rem)] rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_45%,rgba(20,27,42,0.95)_0%,rgba(8,9,14,0.98)_55%,#05060A_100%)] border border-white/10 p-4 sm:p-6 flex flex-col justify-between gap-5"
+      className="relative min-h-[calc(100vh-4.5rem)] w-full rounded-2xl overflow-hidden bg-[radial-gradient(ellipse_at_50%_46%,#131D30_0%,#0B101C_48%,#06080F_100%)] border border-white/[0.08] p-5 sm:p-7 flex flex-col justify-between select-none"
     >
+      {/* FULL-BLEED CENTER 3D HALFTONE GLOBE LAYER (Exact Shopify Live View depth!) */}
+      <div className="hidden lg:block absolute inset-0 z-0">
+        <HalftoneGlobe pins={globePins} focusTarget={focusTarget} />
+      </div>
+
       {/* Floating Live Event Banner */}
       {banner && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#11131A]/95 border border-[#DAA640]/50 shadow-[0_0_30px_rgba(218,166,64,0.22)] backdrop-blur-xl">
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-full bg-[#0F1524]/95 border border-[#DAA640]/50 shadow-[0_0_32px_rgba(218,166,64,0.25)] backdrop-blur-xl">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
           <div className="text-xs">
             <span className="font-semibold text-white">{banner.title}</span>
@@ -406,176 +414,169 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         </div>
       )}
 
-      {/* TOP COMMAND BAR */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded-lg bg-[#DAA640]/15 border border-[#DAA640]/40 flex items-center justify-center text-[#F5D68E] font-serif font-bold text-xs">
-            MW
+      {/* TOP HEADER BAR — Exact Shopify Live View structure */}
+      <header className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+        {/* Left Brand Mark */}
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400">
+            <ShoppingBag className="w-4 h-4" />
           </div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-serif text-base sm:text-lg font-bold tracking-wide text-white">
-              MERCIAN WEALTH
-            </span>
-            <span className="text-zinc-600">|</span>
-            <span className="text-sm font-medium text-zinc-300">Live View</span>
-          </div>
+          <span className="text-xl font-bold tracking-tight text-white">mercian</span>
+          <span className="text-white/20 text-lg font-light mx-0.5">|</span>
+          <span className="text-base font-medium text-zinc-200">Live View</span>
+          <span className="hidden sm:inline text-xs text-zinc-500 ml-2">
+            Powered by <span className="text-zinc-300 font-semibold">V3.2</span>
+          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[11px] font-mono font-semibold text-emerald-300">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>LIVE</span>
-            <span className="text-zinc-400 font-normal">· {initial.monthLabel}</span>
-          </div>
-
+        {/* Center Compact Floating Controls Pill */}
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-full bg-[#0D1322]/80 border border-white/[0.08] backdrop-blur-md">
           <button
             type="button"
             onClick={handleToggleSound}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
               soundEnabled
-                ? 'bg-[#DAA640]/15 border-[#DAA640]/45 text-[#F5D68E]'
-                : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'text-zinc-400 hover:text-white'
             }`}
-            title="Toggle synthesized chimes for leads, bookings & payments"
+            title="Toggle synthesized chimes"
           >
             {soundEnabled ? <Volume2 className="w-3.5 h-3.5" /> : <VolumeX className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{soundEnabled ? 'Sound On' : 'Muted'}</span>
+            <span className="hidden xl:inline">{soundEnabled ? 'Sound' : 'Muted'}</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleDesktopNotifs}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
               desktopNotifs
-                ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                ? 'bg-emerald-500/20 text-emerald-300'
+                : 'text-zinc-400 hover:text-white'
             }`}
-            title="Enable native OS notifications when tab is in background"
+            title="Toggle OS Desktop Alerts"
           >
             {desktopNotifs ? <Bell className="w-3.5 h-3.5" /> : <BellOff className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{desktopNotifs ? 'Alerts On' : 'Alerts'}</span>
+            <span className="hidden xl:inline">Alerts</span>
           </button>
 
           <button
             type="button"
             onClick={() => setPrivacyMode((p) => !p)}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors ${
               privacyMode
-                ? 'bg-[#DAA640]/15 border-[#DAA640]/45 text-[#F5D68E]'
-                : 'bg-white/[0.04] border-white/10 text-zinc-400 hover:text-white'
+                ? 'bg-[#DAA640]/20 text-[#F5D68E]'
+                : 'text-zinc-400 hover:text-white'
             }`}
-            title="Mask client & firm names for filming Reels / VSLs"
+            title="Mask firm/client names for filming Reels or VSLs"
           >
             {privacyMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            <span className="hidden md:inline">{privacyMode ? 'VSL Mask On' : 'VSL Mask'}</span>
+            <span className="hidden xl:inline">VSL Mask</span>
           </button>
 
           <button
             type="button"
             onClick={handleTestPulse}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-zinc-300 transition-colors"
-            title="Test chime & globe ripple without touching database"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium text-zinc-300 hover:text-[#F5D68E] transition-colors"
+            title="Test chime & globe ripple"
           >
             <Zap className="w-3.5 h-3.5 text-[#DAA640]" />
-            <span className="hidden md:inline">Test Pulse</span>
+            <span className="hidden xl:inline">Test</span>
           </button>
 
           <button
             type="button"
             onClick={handleToggleFullscreen}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#DAA640]/15 hover:bg-[#DAA640]/25 border border-[#DAA640]/40 text-xs font-semibold text-[#F5D68E] transition-colors"
+            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/[0.08] hover:bg-white/[0.14] text-[11px] font-semibold text-white transition-colors"
             title="Full-Screen Wall TV Mode"
           >
             {isFullscreen ? <Minimize2 className="w-3.5 h-3.5" /> : <Maximize2 className="w-3.5 h-3.5" />}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit TV' : 'TV Mode'}</span>
+            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'TV'}</span>
           </button>
+        </div>
+
+        {/* Right LIVE Pill + Month */}
+        <div className="flex items-center gap-2.5">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-[11px] font-bold tracking-wider text-emerald-300">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+            <span>LIVE</span>
+          </div>
+          <span className="text-xs font-medium text-zinc-400">{initial.monthLabel}</span>
         </div>
       </header>
 
-      {/* 3-COLUMN ASYMMETRIC SHOPIFY LIVE VIEW GRID */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch flex-1">
-        {/* LEFT COLUMN (~30% = 4 cols) */}
-        <div className="lg:col-span-4 flex flex-col gap-4">
-          {/* Oversized Hero Metric */}
-          <div className="rounded-xl bg-[#0F1118]/75 backdrop-blur-md border border-white/[0.08] p-5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-zinc-400">
+      {/* MAIN FLOATING LEFT & RIGHT COLUMNS OVER THE MASSIVE 3D GLOBE */}
+      <div className="relative z-10 flex flex-col lg:flex-row items-stretch justify-between gap-6 my-auto py-4 pointer-events-none">
+        {/* LEFT COLUMN (~355px fixed executive stack — exact Shopify proportions!) */}
+        <div className="w-full lg:w-[355px] xl:w-[385px] flex flex-col gap-3.5 pointer-events-auto">
+          {/* Oversized Hero Figure directly on dark backdrop (no heavy border!) */}
+          <div className="px-1 pt-1">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-medium text-zinc-300">
                 {heroMode === 'revenue' ? 'Total revenue & retainers' : 'Active pipeline value'}
               </span>
               <button
                 type="button"
                 onClick={() => setHeroMode((m) => (m === 'revenue' ? 'pipeline' : 'revenue'))}
-                className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-white/5 hover:bg-white/10 text-[#F5D68E] border border-white/10"
+                className="text-[10px] font-mono text-zinc-400 hover:text-white underline underline-offset-2"
               >
-                Switch to {heroMode === 'revenue' ? 'Pipeline' : 'Revenue'}
+                {heroMode === 'revenue' ? 'View pipeline' : 'View revenue'}
               </button>
             </div>
-            <div className="mt-2 font-sans text-4xl sm:text-[42px] font-bold tracking-tight text-white tabular-nums leading-none">
+            <div className="mt-1 font-sans text-[44px] xl:text-[52px] font-bold tracking-tight text-white tabular-nums leading-[1.06]">
               {formatGbp(heroValue)}
             </div>
-            <div className="mt-2.5 flex items-center gap-2 text-xs">
-              <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+            <div className="mt-1.5 flex items-center gap-2 text-xs">
+              <span className="font-semibold text-emerald-400 tabular-nums">
                 +{formatGbp(latestDelta.amount)}
               </span>
-              <span className="text-zinc-500">{latestDelta.label}</span>
+              <span className="text-zinc-400">{latestDelta.label}</span>
             </div>
           </div>
 
           {/* 2-Up Stat Cards */}
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-2 gap-3">
             <Link
               href="/admin/leads"
-              className="rounded-xl bg-[#0F1118]/75 hover:border-[#DAA640]/35 backdrop-blur-md border border-white/[0.08] p-4 transition-colors"
+              className="rounded-xl bg-[#111827]/65 hover:bg-[#151F32]/75 backdrop-blur-md border border-white/[0.09] px-4 py-3.5 transition-colors"
             >
-              <div className="text-xs text-zinc-400">Active prospects</div>
-              <div className="mt-1.5 text-2xl font-bold text-white tabular-nums">{activeProspects}</div>
-              <div className="mt-1 text-[11px] font-mono text-[#F5D68E]">
-                {initial.gradeABCount} Grade A/B
-              </div>
+              <div className="text-xs text-zinc-400">Prospects</div>
+              <div className="mt-1 text-2xl font-bold text-white tabular-nums">{activeProspects}</div>
             </Link>
             <Link
               href="/admin/inbound-leads"
-              className="rounded-xl bg-[#0F1118]/75 hover:border-[#DAA640]/35 backdrop-blur-md border border-white/[0.08] p-4 transition-colors"
+              className="rounded-xl bg-[#111827]/65 hover:bg-[#151F32]/75 backdrop-blur-md border border-white/[0.09] px-4 py-3.5 transition-colors"
             >
-              <div className="text-xs text-zinc-400">Website leads &amp; calls</div>
-              <div className="mt-1.5 text-2xl font-bold text-white tabular-nums">
+              <div className="text-xs text-zinc-400">Leads &amp; calls</div>
+              <div className="mt-1 text-2xl font-bold text-white tabular-nums">
                 {websiteLeads + bookedCalls}
-              </div>
-              <div className="mt-1 text-[11px] font-mono text-emerald-400">
-                {bookedCalls} booked · {websiteLeads} web
               </div>
             </Link>
           </div>
 
-          {/* 24-Block Live Engine & Market Activity Strip */}
-          <div className="rounded-xl bg-[#0F1118]/75 backdrop-blur-md border border-white/[0.08] p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <div className="text-sm font-semibold text-white">
-                  {initial.clusters.length} live market &amp; engine nodes
-                </div>
-                <div className="text-[11px] text-zinc-500">
-                  {hoveredCluster
-                    ? `${hoveredCluster.label}: ${hoveredCluster.count} active`
-                    : 'UK + USA Wealth clusters & n8n V3.2 activity'}
-                </div>
-              </div>
-              <Radio className="w-4 h-4 text-emerald-400" />
+          {/* Single-Row 24-Bar Activity Strip (Exact Shopify 27-store bar geometry!) */}
+          <div className="rounded-xl bg-[#111827]/65 backdrop-blur-md border border-white/[0.09] px-4 py-3.5">
+            <div className="text-[13px] font-semibold text-white">
+              {initial.clusters.length} connected Wealth nodes
+            </div>
+            <div className="text-[11px] text-zinc-400 mt-0.5">
+              {hoveredCluster
+                ? `${hoveredCluster.label} · ${hoveredCluster.count} active`
+                : 'Engine & market activity'}
             </div>
 
-            <div className="mt-3.5 grid grid-cols-12 gap-1.5">
+            <div className="mt-3 flex items-center gap-[4px]">
               {initial.clusters.map((blk) => (
                 <button
                   key={blk.id}
                   type="button"
                   onMouseEnter={() => setHoveredCluster(blk)}
                   onMouseLeave={() => setHoveredCluster(null)}
-                  className={`h-6 rounded-[4px] transition-all hover:scale-110 ${
+                  className={`flex-1 h-5 rounded-[3px] transition-all hover:scale-y-125 ${
                     blk.state === 'hot'
-                      ? 'bg-[#DAA640] shadow-[0_0_10px_rgba(218,166,64,0.55)]'
+                      ? 'bg-[#EAB308] shadow-[0_0_8px_rgba(234,179,8,0.65)]'
                       : blk.state === 'active'
-                      ? 'bg-emerald-500/75 hover:bg-emerald-400'
-                      : 'bg-emerald-950/70 border border-emerald-500/20'
+                      ? 'bg-[#22C55E]/80 hover:bg-[#4ADE80]'
+                      : 'bg-[#166534]/55'
                   }`}
                   title={`${blk.label}: ${blk.count}`}
                 />
@@ -583,26 +584,25 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             </div>
           </div>
 
-          {/* Rolling Velocity Sparkline */}
-          <div className="rounded-xl bg-[#0F1118]/75 backdrop-blur-md border border-white/[0.08] p-4 flex-1 flex flex-col justify-between">
-            <div className="flex items-center justify-between mb-2">
-              <div className="text-sm font-semibold text-white">Pipeline &amp; audit velocity</div>
-              <span className="text-[10px] font-mono text-zinc-500">Last 14 days</span>
+          {/* Rolling Sparkline Card */}
+          <div className="rounded-xl bg-[#111827]/65 backdrop-blur-md border border-white/[0.09] px-4 py-3.5">
+            <div className="text-[13px] font-semibold text-white mb-2">
+              Pipeline velocity (14 days)
             </div>
 
-            <div className="relative flex items-end gap-3">
+            <div className="relative flex items-end gap-2.5">
               <svg
                 viewBox={`0 0 ${spark.w} ${spark.h}`}
-                className="w-full h-24 overflow-visible"
+                className="w-full h-[88px] overflow-visible"
                 preserveAspectRatio="none"
               >
                 <defs>
-                  <linearGradient id="mwLiveGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#10B981" stopOpacity="0.32" />
-                    <stop offset="100%" stopColor="#10B981" stopOpacity="0.0" />
+                  <linearGradient id="mwShopifyGreen" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor="#22C55E" stopOpacity="0.28" />
+                    <stop offset="100%" stopColor="#22C55E" stopOpacity="0.0" />
                   </linearGradient>
                 </defs>
-                {[0.25, 0.5, 0.75].map((r) => (
+                {[0.2, 0.5, 0.8].map((r) => (
                   <line
                     key={r}
                     x1={0}
@@ -610,136 +610,123 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                     y1={spark.h * r}
                     y2={spark.h * r}
                     stroke="rgba(255,255,255,0.06)"
-                    strokeDasharray="3 3"
                   />
                 ))}
-                <path d={spark.areaPath} fill="url(#mwLiveGrad)" />
+                <path d={spark.areaPath} fill="url(#mwShopifyGreen)" />
                 <path
                   d={spark.linePath}
                   fill="none"
-                  stroke="#34D399"
+                  stroke="#4ADE80"
                   strokeWidth="2.2"
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
               </svg>
-              <div className="flex flex-col justify-between h-24 text-[10px] font-mono text-zinc-500 text-right shrink-0">
+              <div className="flex flex-col justify-between h-[88px] text-[10px] font-mono text-zinc-400 text-right shrink-0">
                 <span>{spark.maxV}</span>
                 <span>{Math.round(spark.maxV / 2)}</span>
                 <span>0</span>
               </div>
             </div>
 
-            <div className="mt-2 flex items-center justify-between text-[10px] font-mono text-zinc-500">
+            <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-400">
               <span>{initial.velocityPoints[0]?.label || '14d ago'}</span>
-              <span className="text-emerald-400">Now</span>
+              <span>Now</span>
             </div>
           </div>
         </div>
 
-        {/* CENTER COLUMN (~40% = 4 cols) — 3D ROTATING HALFTONE GLOBE */}
-        <div className="lg:col-span-4 flex flex-col items-center justify-center min-h-[380px]">
+        {/* Mobile-Only Globe Fallback */}
+        <div className="lg:hidden w-full h-[340px] pointer-events-auto">
           <HalftoneGlobe pins={globePins} focusTarget={focusTarget} />
         </div>
 
-        {/* RIGHT COLUMN (~30% = 4 cols) — STREAMING LIVE FEED */}
-        <div className="lg:col-span-4 rounded-xl bg-[#0F1118]/75 backdrop-blur-md border border-white/[0.08] p-4 flex flex-col">
-          <div className="flex items-center justify-between pb-3 border-b border-white/[0.06]">
-            <div>
-              <h2 className="text-sm font-semibold text-white">Recent mandates &amp; activity</h2>
-              <p className="text-[11px] text-zinc-500">Real-time Supabase + n8n V3.2 stream</p>
-            </div>
-            <span className="text-[10px] font-mono uppercase tracking-wider text-[#F5D68E]">
-              {feed.length} events
-            </span>
+        {/* RIGHT COLUMN (~340px fixed streaming feed — exact Shopify Recent Orders!) */}
+        <div className="w-full lg:w-[335px] xl:w-[360px] rounded-xl bg-[#101624]/70 backdrop-blur-md border border-white/[0.09] p-4 flex flex-col pointer-events-auto">
+          <div className="flex items-center justify-between pb-3">
+            <h2 className="text-[14px] font-semibold text-white">Recent mandates</h2>
+            <span className="text-[10px] font-mono text-zinc-400">{feed.length} live</span>
           </div>
 
-          <div className="mt-3 space-y-2 overflow-y-auto max-h-[540px] pr-1">
-            {feed.length === 0 ? (
-              <div className="py-12 text-center text-xs text-zinc-500">
-                Waiting for live events…
-              </div>
-            ) : (
-              feed.map((ev, idx) => {
-                const isNewestHighlight = idx < 2
-                const Icon =
-                  ev.kind === 'payment'
-                    ? Receipt
-                    : ev.kind === 'booking'
-                    ? Calendar
-                    : ev.kind === 'lead'
-                    ? UserCheck
-                    : ev.kind === 'reply'
-                    ? CheckCircle2
-                    : Sparkles
+          <div className="space-y-2 overflow-y-auto max-h-[520px] pr-0.5">
+            {feed.map((ev, idx) => {
+              const isWarmHighlight = idx < 2
+              const Icon =
+                ev.kind === 'payment'
+                  ? Receipt
+                  : ev.kind === 'booking'
+                  ? Calendar
+                  : ev.kind === 'lead'
+                  ? UserCheck
+                  : ev.kind === 'reply'
+                  ? CheckCircle2
+                  : Sparkles
 
-                const displayTitle = privacyMode ? ev.maskedTitle : ev.title
+              const displayTitle = privacyMode ? ev.maskedTitle : ev.title
 
-                const rowContent = (
-                  <div
-                    className={`rounded-xl px-3.5 py-3 border transition-all flex items-center justify-between gap-3 ${
-                      isNewestHighlight
-                        ? 'bg-gradient-to-r from-[#DAA640]/18 via-[#DAA640]/10 to-transparent border-[#DAA640]/40'
-                        : 'bg-white/[0.025] hover:bg-white/[0.05] border-white/[0.06]'
-                    }`}
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div
-                        className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 border ${
-                          ev.kind === 'payment'
-                            ? 'bg-emerald-500/15 border-emerald-500/35 text-emerald-400'
-                            : isNewestHighlight
-                            ? 'bg-[#DAA640]/20 border-[#DAA640]/45 text-[#F5D68E]'
-                            : 'bg-white/5 border-white/10 text-zinc-300'
-                        }`}
-                      >
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-semibold text-white truncate">
-                          {displayTitle}
-                        </div>
-                        <div className="text-[11px] text-zinc-400 truncate">
-                          {ev.city}, {ev.country}
-                        </div>
-                      </div>
+              const row = (
+                <div
+                  className={`rounded-lg px-3 py-2.5 border transition-all flex items-center justify-between gap-2.5 ${
+                    isWarmHighlight
+                      ? 'bg-gradient-to-r from-[#B45309]/28 via-[#D97706]/16 to-[#141C2E]/60 border-[#DAA640]/40'
+                      : 'bg-white/[0.03] hover:bg-white/[0.06] border-white/[0.06]'
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <div
+                      className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                        ev.kind === 'payment'
+                          ? 'bg-emerald-500/20 text-emerald-400'
+                          : isWarmHighlight
+                          ? 'bg-[#DAA640]/20 text-[#F5D68E]'
+                          : 'bg-white/[0.06] text-zinc-300'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
                     </div>
-
-                    <div className="text-right shrink-0">
-                      <div
-                        className={`text-xs font-mono font-bold tabular-nums ${
-                          ev.kind === 'payment'
-                            ? 'text-emerald-400'
-                            : isNewestHighlight
-                            ? 'text-[#F5D68E]'
-                            : 'text-zinc-200'
-                        }`}
-                      >
-                        {ev.amountGbp ? formatGbp(ev.amountGbp) : ev.badgeText}
+                    <div className="min-w-0">
+                      <div className="text-[12px] font-semibold text-white truncate">
+                        {displayTitle}
                       </div>
-                      <div className="text-[10px] font-mono text-zinc-500">
-                        {formatRelativeTime(ev.timestamp)}
+                      <div className="text-[10.5px] text-zinc-400 truncate">
+                        {ev.city}, {ev.country}
                       </div>
                     </div>
                   </div>
-                )
 
-                return ev.href ? (
-                  <Link key={ev.id} href={ev.href} className="block">
-                    {rowContent}
-                  </Link>
-                ) : (
-                  <div key={ev.id}>{rowContent}</div>
-                )
-              })
-            )}
+                  <div className="text-right shrink-0">
+                    <div
+                      className={`text-[12px] font-bold tabular-nums ${
+                        ev.kind === 'payment'
+                          ? 'text-emerald-400'
+                          : isWarmHighlight
+                          ? 'text-white'
+                          : 'text-zinc-200'
+                      }`}
+                    >
+                      {ev.amountGbp ? formatGbp(ev.amountGbp) : ev.badgeText}
+                    </div>
+                    <div className="text-[10px] text-zinc-400">
+                      {formatRelativeTime(ev.timestamp)}
+                    </div>
+                  </div>
+                </div>
+              )
+
+              return ev.href ? (
+                <Link key={ev.id} href={ev.href} className="block">
+                  {row}
+                </Link>
+              ) : (
+                <div key={ev.id}>{row}</div>
+              )
+            })}
           </div>
         </div>
       </div>
 
-      {/* SUBTLE FOOTER */}
-      <footer className="flex items-center justify-between text-[11px] font-mono text-zinc-500 pt-2 border-t border-white/[0.05]">
-        <span>Mercian Wealth V3.2 · Live Supabase Realtime Telemetry</span>
+      {/* BOTTOM-RIGHT CURRENCY FOOTER (Exact Shopify placement!) */}
+      <footer className="relative z-10 flex items-center justify-end text-[11px] text-zinc-500">
         <span>All amounts in GBP</span>
       </footer>
     </div>
