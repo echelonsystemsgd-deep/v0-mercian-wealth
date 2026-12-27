@@ -51,15 +51,16 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const targetUrl = (event.notification.data && event.notification.data.url) || '/admin/live'
+  const rawUrl = (event.notification.data && event.notification.data.url) || '/admin/live'
+  const targetUrl = new URL(rawUrl, self.location.origin).href
 
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientList) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
         if ('focus' in client) {
           try {
             if ('navigate' in client && typeof client.navigate === 'function') {
-              client.navigate(targetUrl)
+              await client.navigate(targetUrl)
             }
           } catch {}
           return client.focus()
