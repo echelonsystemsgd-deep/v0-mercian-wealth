@@ -15,6 +15,14 @@ import {
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isAuthorizedAdminEmail } from '@/lib/admin-auth'
+import {
+  MercianAreaChart,
+  MercianFunnelChart,
+  MercianRadarChart,
+  type AreaPoint,
+  type FunnelStage,
+  type RadarAxis,
+} from '@/components/admin/scorecard/scorecard-charts'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -125,6 +133,71 @@ export default async function DailyScorecardPage() {
 
   const recentScorecards = (notifsRes.data || []) as any[]
 
+  // 1. Live 14-Day Area Chart Series (Discovered vs. Audited)
+  const areaData: AreaPoint[] = []
+  for (let d = 13; d >= 0; d--) {
+    const dt = new Date(now.getTime() - d * 86400000)
+    const key = dt.toISOString().slice(0, 10)
+    const discovered = outbound.filter((l) => String(l.created_at || '').startsWith(key)).length
+    const audited = outbound.filter(
+      (l) =>
+        String(l.scraped_metadata?.audited_at || '').startsWith(key) ||
+        String(l.scraped_metadata?.n8n_last_synced_at || '').startsWith(key) ||
+        String(l.scraped_metadata?.visual_qa_at || '').startsWith(key)
+    ).length
+    areaData.push({
+      dateLabel: dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }),
+      fullDate: dt.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }),
+      discovered,
+      audited,
+    })
+  }
+
+  // 2. Live 5-Stage Multi-Layer Halo Funnel
+  const totalOut = Math.max(1, outbound.length)
+  const readyAll = gradeA.length + gradeB.length + gradeC.length
+  const readyAB = gradeA.length + gradeB.length
+  const readyABWithEmail = [...gradeA, ...gradeB].filter((l) => Boolean(l.email)).length
+  const contactedOrWon = outbound.filter((l) => ['Contacted', 'Replied', 'Call Booked', 'Proposal Sent', 'Won'].includes(String(l.status || ''))).length
+  const funnelStages: FunnelStage[] = [
+    { label: 'Discovered', count: outbound.length, pct: 100 },
+    { label: 'Qualified', count: readyAll, pct: Math.round((readyAll / totalOut) * 100) },
+    { label: 'Grade A & B', count: readyAB, pct: Math.round((readyAB / totalOut) * 100) },
+    { label: 'Email Ready', count: readyABWithEmail, pct: Math.round((readyABWithEmail / totalOut) * 100) },
+    { label: 'Contacted', count: contactedOrWon, pct: Math.max(1, Math.round((contactedOrWon / totalOut) * 100)) },
+  ]
+
+  // 3. Live 6x19 Friction Profile Radar (Grade A vs Grade B)
+  const pctIn = (arr: any[], fn: (l: any) => boolean) =>
+    arr.length === 0 ? 15 : Math.max(15, Math.min(100, Math.round((arr.filter(fn).length / arr.length) * 100)))
+  const radarAxes: RadarAxis[] = [
+    {
+      label: 'Missing (1-4)',
+      gradeA: pctIn(gradeA, (l) => Number(l.primary_pain_point_id) >= 1 && Number(l.primary_pain_point_id) <= 4),
+      gradeB: pctIn(gradeB, (l) => Number(l.primary_pain_point_id) >= 1 && Number(l.primary_pain_point_id) <= 4),
+    },
+    {
+      label: 'Broken (5-9)',
+      gradeA: pctIn(gradeA, (l) => Number(l.primary_pain_point_id) >= 5 && Number(l.primary_pain_point_id) <= 9),
+      gradeB: pctIn(gradeB, (l) => Number(l.primary_pain_point_id) >= 5 && Number(l.primary_pain_point_id) <= 9),
+    },
+    {
+      label: 'Outdated (10-13)',
+      gradeA: pctIn(gradeA, (l) => Number(l.primary_pain_point_id) >= 10 && Number(l.primary_pain_point_id) <= 13),
+      gradeB: pctIn(gradeB, (l) => Number(l.primary_pain_point_id) >= 10 && Number(l.primary_pain_point_id) <= 13),
+    },
+    {
+      label: 'Underperf. (14-19)',
+      gradeA: pctIn(gradeA, (l) => Number(l.primary_pain_point_id) >= 14 && Number(l.primary_pain_point_id) <= 19),
+      gradeB: pctIn(gradeB, (l) => Number(l.primary_pain_point_id) >= 14 && Number(l.primary_pain_point_id) <= 19),
+    },
+    {
+      label: 'Email Ready',
+      gradeA: pctIn(gradeA, (l) => Boolean(l.email)),
+      gradeB: pctIn(gradeB, (l) => Boolean(l.email)),
+    },
+  ]
+
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       {/* Header */}
@@ -234,6 +307,13 @@ export default async function DailyScorecardPage() {
             {repliesWaiting} / {inboundCount}
           </span>
         </div>
+      </div>
+
+      {/* Interactive Executive Visualizations (Funnel, 14-Day Velocity Area & 6x19 Radar) */}
+      <MercianFunnelChart stages={funnelStages} />
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <MercianAreaChart data={areaData} />
+        <MercianRadarChart axes={radarAxes} />
       </div>
 
       {/* Today's Top Grade A Discoveries */}
