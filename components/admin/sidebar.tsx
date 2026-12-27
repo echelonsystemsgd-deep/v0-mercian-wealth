@@ -29,6 +29,7 @@ import {
   Receipt,
   UserCheck,
   Radio,
+  BarChart3,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { performClientSignOut } from '@/lib/client-signout'
@@ -40,6 +41,7 @@ const sidebarGroups = [
     items: [
       { href: '/admin', label: 'Dashboard', icon: LayoutDashboard },
       { href: '/admin/live', label: 'Live View', icon: Radio },
+      { href: '/admin/scorecard', label: 'Scorecard', icon: BarChart3 },
       { href: '/admin/messages', label: 'Message Desk', icon: MessageSquare },
       { href: '/admin/notifications', label: 'Notifications', icon: Bell },
     ]
