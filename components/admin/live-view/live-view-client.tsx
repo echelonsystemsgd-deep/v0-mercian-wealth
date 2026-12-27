@@ -95,7 +95,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [heroMode, setHeroMode] = useState<'revenue' | 'pipeline'>('revenue')
   const [revenueGbp, setRevenueGbp] = useState(initial.totalRevenueGbp)
-  const [pipelineGbp] = useState(initial.pipelineValueGbp)
+  const [mrrGbp, setMrrGbp] = useState(initial.monthlyRecurringGbp)
+  const [pipelineGbp, setPipelineGbp] = useState(initial.pipelineValueGbp)
   const [latestDelta, setLatestDelta] = useState({
     amount: initial.latestDealAmountGbp,
     label: initial.latestDealLabel,
@@ -104,6 +105,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [websiteLeads, setWebsiteLeads] = useState(initial.websiteLeadsCount)
   const [bookedCalls, setBookedCalls] = useState(initial.bookedCallsCount)
   const [feed, setFeed] = useState<LiveFeedEvent[]>(initial.initialFeed)
+  const [prospectPings, setProspectPings] = useState<ProspectPing[]>(initial.prospectPings)
+  const [velocityPoints, setVelocityPoints] = useState(initial.velocityPoints)
+  const [clusters, setClusters] = useState<ClusterBlock[]>(initial.clusters)
+  const knownPingIdsRef = useRef<Set<string>>(new Set(initial.prospectPings.map((p) => p.id)))
+  const knownRevRef = useRef<number>(initial.totalRevenueGbp)
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number; nonce: number } | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [desktopNotifs, setDesktopNotifs] = useState(true)
@@ -493,10 +499,82 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     return result
   }, [feed])
 
+  // Server-verified live sync every 8 seconds + on mobile/desktop tab focus (bypasses Supabase Realtime RLS)
+  useEffect(() => {
+    let active = true
+    const syncLive = async () => {
+      try {
+        const res = await fetch('/api/admin/live-view/sync', { cache: 'no-store' })
+        if (!res.ok) return
+        const json = await res.json()
+        const d: LiveViewInitialData | undefined = json?.data
+        if (!active || !d) return
+
+        const newPings = d.prospectPings.filter((p) => !knownPingIdsRef.current.has(p.id))
+        const revDelta = d.totalRevenueGbp - knownRevRef.current
+
+        setRevenueGbp(d.totalRevenueGbp)
+        setMrrGbp(d.monthlyRecurringGbp)
+        setPipelineGbp(d.pipelineValueGbp)
+        setLatestDelta({ amount: d.latestDealAmountGbp, label: d.latestDealLabel })
+        setActiveProspects(d.activeProspectsCount)
+        setWebsiteLeads(d.websiteLeadsCount)
+        setBookedCalls(d.bookedCallsCount)
+        setProspectPings(d.prospectPings)
+        setVelocityPoints(d.velocityPoints)
+        setClusters(d.clusters)
+        setMonthLabel(d.monthLabel)
+
+        d.prospectPings.forEach((p) => knownPingIdsRef.current.add(p.id))
+        knownRevRef.current = d.totalRevenueGbp
+
+        if (revDelta > 0.01) {
+          const latestPay = d.initialFeed.find((f) => f.kind === 'payment')
+          if (latestPay) {
+            notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
+          }
+        } else if (newPings.length > 0) {
+          const newest = newPings[0]
+          setFeed((prev) => {
+            const existingIds = new Set(prev.map((x) => x.id))
+            const fresh = d.initialFeed.filter((x) => !existingIds.has(x.id))
+            return [...fresh, ...prev].slice(0, 14)
+          })
+          notifyEvent({
+            id: `sync-lead-${newest.id}`,
+            kind: newest.status === 'Replied' ? 'reply' : 'audit',
+            title: newPings.length > 1 ? `${newest.businessName} (+${newPings.length - 1} more)` : newest.businessName,
+            maskedTitle: `Wealth Practice · ${newest.city}`,
+            city: newest.city,
+            country: newest.country,
+            lat: newest.lat,
+            lng: newest.lng,
+            badgeText: newest.grade ? `Grade ${newest.grade}` : 'Audited',
+            timestamp: new Date().toISOString(),
+            href: newest.href,
+          })
+        } else {
+          setFeed(d.initialFeed)
+        }
+      } catch {}
+    }
+
+    const interval = setInterval(syncLive, 8000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') syncLive()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      active = false
+      clearInterval(interval)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [notifyEvent])
+
   const spark = useMemo(() => {
     const pts =
-      initial.velocityPoints.length > 1
-        ? initial.velocityPoints
+      velocityPoints.length > 1
+        ? velocityPoints
         : [
             { label: '14d ago', value: 0 },
             { label: 'Now', value: 1 },
@@ -511,7 +589,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ')
     const areaPath = `${linePath} L ${w} ${h} L 0 ${h} Z`
     return { linePath, areaPath, maxV, w, h }
-  }, [initial.velocityPoints])
+  }, [velocityPoints])
 
   const heroValue = heroMode === 'revenue' ? revenueGbp : pipelineGbp
 
@@ -528,7 +606,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       <div className="hidden lg:block absolute inset-0 z-0">
         <HalftoneGlobe
           pins={globePins}
-          prospectPings={initial.prospectPings}
+          prospectPings={prospectPings}
           privacyMode={privacyMode}
           focusTarget={focusTarget}
         />
@@ -686,9 +764,9 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 +{formatGbp(latestDelta.amount)}
               </span>
               <span className="text-zinc-400">{latestDelta.label}</span>
-              {initial.monthlyRecurringGbp > 0 && (
+              {mrrGbp > 0 && (
                 <span className="text-[#F5D68E] font-mono text-[11px]">
-                  · {formatGbp(initial.monthlyRecurringGbp)}/mo MRR
+                  · {formatGbp(mrrGbp)}/mo MRR
                 </span>
               )}
             </div>
@@ -717,7 +795,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           {/* Single-Row 24-Bar Activity Strip (Exact Shopify 27-store bar geometry!) */}
           <div className="rounded-xl bg-[#111827]/65 backdrop-blur-md border border-white/[0.09] px-4 py-3.5">
             <div className="text-[13px] font-semibold text-white">
-              {initial.clusters.length} connected Wealth nodes
+              {clusters.length} connected Wealth nodes
             </div>
             <div className="text-[11px] text-zinc-400 mt-0.5">
               {hoveredCluster
@@ -726,7 +804,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             </div>
 
             <div className="mt-3 flex items-center gap-[4px]">
-              {initial.clusters.map((blk) => (
+              {clusters.map((blk) => (
                 <button
                   key={blk.id}
                   type="button"
@@ -791,7 +869,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             </div>
 
             <div className="mt-2 flex items-center justify-between text-[10px] text-zinc-400">
-              <span>{initial.velocityPoints[0]?.label || '14d ago'}</span>
+              <span>{velocityPoints[0]?.label || '14d ago'}</span>
               <span>Now</span>
             </div>
           </div>
@@ -801,7 +879,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         <div className="lg:hidden w-full h-[340px] pointer-events-auto">
           <HalftoneGlobe
             pins={globePins}
-            prospectPings={initial.prospectPings}
+            prospectPings={prospectPings}
             privacyMode={privacyMode}
             focusTarget={focusTarget}
           />
