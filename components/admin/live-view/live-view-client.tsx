@@ -534,24 +534,25 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
           }
         } else if (newPings.length > 0) {
-          const newest = newPings[0]
-          setFeed((prev) => {
-            const existingIds = new Set(prev.map((x) => x.id))
-            const fresh = d.initialFeed.filter((x) => !existingIds.has(x.id))
-            return [...fresh, ...prev].slice(0, 14)
-          })
-          notifyEvent({
-            id: `sync-lead-${newest.id}`,
-            kind: newest.status === 'Replied' ? 'reply' : 'audit',
-            title: newPings.length > 1 ? `${newest.businessName} (+${newPings.length - 1} more)` : newest.businessName,
-            maskedTitle: `Wealth Practice · ${newest.city}`,
-            city: newest.city,
-            country: newest.country,
-            lat: newest.lat,
-            lng: newest.lng,
-            badgeText: newest.grade ? `Grade ${newest.grade}` : 'Audited',
-            timestamp: new Date().toISOString(),
-            href: newest.href,
+          // Shopify-style sequential per-prospect pinning: ping EVERY single new prospect one-by-one onto the 3D globe!
+          const toReplay = newPings.slice(0, 12)
+          toReplay.forEach((ping, idx) => {
+            setTimeout(() => {
+              if (!active) return
+              notifyEvent({
+                id: `sync-lead-${ping.id}-${Date.now()}`,
+                kind: ping.status === 'Replied' ? 'reply' : 'audit',
+                title: ping.businessName,
+                maskedTitle: `Wealth Practice · ${ping.city}`,
+                city: ping.city,
+                country: ping.country,
+                lat: ping.lat,
+                lng: ping.lng,
+                badgeText: ping.grade ? `Grade ${ping.grade}` : 'Audited',
+                timestamp: new Date().toISOString(),
+                href: ping.href,
+              })
+            }, idx * 1800)
           })
         } else {
           setFeed(d.initialFeed)
