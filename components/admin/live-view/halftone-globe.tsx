@@ -142,8 +142,12 @@ export function HalftoneGlobe({
 
   useEffect(() => {
     if (!focusTarget) return
-    const targetYaw = -((focusTarget.lng + 90) * Math.PI) / 180
-    const targetPitch = Math.max(-0.5, Math.min(0.75, ((focusTarget.lat * Math.PI) / 180) * 0.72))
+    const p3 = latLngToXYZ(focusTarget.lat, focusTarget.lng)
+    const targetYaw = Math.atan2(p3.x, p3.z)
+    const targetPitch = Math.max(
+      -0.55,
+      Math.min(0.75, Math.atan2(p3.y, Math.hypot(p3.x, p3.z)) * 0.85)
+    )
     rotRef.current.targetYaw = targetYaw
     rotRef.current.targetPitch = targetPitch
   }, [focusTarget])

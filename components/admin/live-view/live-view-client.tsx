@@ -678,9 +678,9 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         />
       </div>
 
-      {/* Floating Live Event Banner */}
+      {/* Floating Live Event Banner (positioned cleanly below the top controls pill with zero overlap) */}
       {banner && (
-        <div className="fixed top-[calc(1.25rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-full bg-[#0F1524]/95 border border-[#DAA640]/50 shadow-[0_0_32px_rgba(218,166,64,0.25)] backdrop-blur-xl">
+        <div className="fixed top-[calc(4.75rem+env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 rounded-full bg-[#0F1524]/95 border border-[#DAA640]/50 shadow-[0_0_32px_rgba(218,166,64,0.25)] backdrop-blur-xl max-w-[92vw]">
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping" />
           <div className="text-xs">
             <span className="font-semibold text-white">{banner.title}</span>
