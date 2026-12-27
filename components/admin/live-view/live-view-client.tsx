@@ -91,9 +91,42 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(diffHr / 24)}d ago`
 }
 
+function useRollingNumber(target: number, durationMs = 650): number {
+  const [display, setDisplay] = useState(target)
+  const fromRef = useRef(target)
+
+  useEffect(() => {
+    const startVal = fromRef.current
+    const diff = target - startVal
+    if (Math.abs(diff) < 0.001) {
+      setDisplay(target)
+      return
+    }
+    const startTime = performance.now()
+    let raf = 0
+    const step = (now: number) => {
+      const t = Math.min(1, (now - startTime) / durationMs)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const cur = startVal + diff * eased
+      fromRef.current = cur
+      setDisplay(cur)
+      if (t < 1) raf = requestAnimationFrame(step)
+      else {
+        fromRef.current = target
+        setDisplay(target)
+      }
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [target, durationMs])
+
+  return display
+}
+
 export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const rootRef = useRef<HTMLDivElement | null>(null)
-  const [heroMode, setHeroMode] = useState<'revenue' | 'pipeline'>('revenue')
+  const [heroMode, setHeroMode] = useState<'revenue' | 'pipeline'>('pipeline')
+  const [heroFlash, setHeroFlash] = useState(false)
   const [revenueGbp, setRevenueGbp] = useState(initial.totalRevenueGbp)
   const [mrrGbp, setMrrGbp] = useState(initial.monthlyRecurringGbp)
   const [pipelineGbp, setPipelineGbp] = useState(initial.pipelineValueGbp)
@@ -513,15 +546,9 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         const newPings = d.prospectPings.filter((p) => !knownPingIdsRef.current.has(p.id))
         const revDelta = d.totalRevenueGbp - knownRevRef.current
 
-        setRevenueGbp(d.totalRevenueGbp)
         setMrrGbp(d.monthlyRecurringGbp)
-        setPipelineGbp(d.pipelineValueGbp)
-        setLatestDelta({ amount: d.latestDealAmountGbp, label: d.latestDealLabel })
-        setActiveProspects(d.activeProspectsCount)
         setWebsiteLeads(d.websiteLeadsCount)
         setBookedCalls(d.bookedCallsCount)
-        setProspectPings(d.prospectPings)
-        setVelocityPoints(d.velocityPoints)
         setClusters(d.clusters)
         setMonthLabel(d.monthLabel)
 
@@ -529,16 +556,43 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         knownRevRef.current = d.totalRevenueGbp
 
         if (revDelta > 0.01) {
+          setRevenueGbp(d.totalRevenueGbp)
+          setPipelineGbp(d.pipelineValueGbp)
+          setActiveProspects(d.activeProspectsCount)
+          setProspectPings(d.prospectPings)
+          setVelocityPoints(d.velocityPoints)
+          setLatestDelta({ amount: revDelta, label: 'new paid mandate' })
+          setHeroFlash(true)
+          setTimeout(() => setHeroFlash(false), 1100)
           const latestPay = d.initialFeed.find((f) => f.kind === 'payment')
           if (latestPay) {
             notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
           }
         } else if (newPings.length > 0) {
-          // Shopify-style sequential per-prospect pinning: ping EVERY single new prospect one-by-one onto the 3D globe!
+          // Shopify-style sequential per-prospect pinning:
+          // Increment Prospects (+1), Pipeline Value (+£X), 14-day Velocity (+1), 3D Globe Dot,
+          // Floating City Pin, and Recent Mandates ONE BY ONE in lockstep with every ping!
           const toReplay = newPings.slice(0, 12)
           toReplay.forEach((ping, idx) => {
             setTimeout(() => {
               if (!active) return
+              const valGbp = Number(ping.estimatedValueGbp || 0)
+              setActiveProspects((c) => c + 1)
+              if (valGbp > 0) {
+                setPipelineGbp((p) => p + valGbp)
+                setLatestDelta({
+                  amount: valGbp,
+                  label: `${ping.city}, ${ping.country} · ${ping.businessName}`,
+                })
+                setHeroFlash(true)
+                setTimeout(() => setHeroFlash(false), 950)
+              }
+              setProspectPings((prev) =>
+                prev.some((x) => x.id === ping.id) ? prev : [ping, ...prev]
+              )
+              setVelocityPoints((prev) =>
+                prev.map((pt, i) => (i === prev.length - 1 ? { ...pt, value: pt.value + 1 } : pt))
+              )
               notifyEvent({
                 id: `sync-lead-${ping.id}-${Date.now()}`,
                 kind: ping.status === 'Replied' ? 'reply' : 'audit',
@@ -548,13 +602,28 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 country: ping.country,
                 lat: ping.lat,
                 lng: ping.lng,
-                badgeText: ping.grade ? `Grade ${ping.grade}` : 'Audited',
+                amountGbp: valGbp > 0 ? valGbp : null,
+                badgeText: valGbp > 0 ? `+${formatGbp(valGbp)}` : ping.grade ? `Grade ${ping.grade}` : 'Audited',
                 timestamp: new Date().toISOString(),
                 href: ping.href,
               })
-            }, idx * 1800)
+            }, idx * 2400)
           })
+          // Reconcile exact totals cleanly after the last sequential ping completes
+          setTimeout(() => {
+            if (!active) return
+            setRevenueGbp(d.totalRevenueGbp)
+            setPipelineGbp(d.pipelineValueGbp)
+            setActiveProspects(d.activeProspectsCount)
+            setProspectPings(d.prospectPings)
+            setVelocityPoints(d.velocityPoints)
+          }, toReplay.length * 2400 + 800)
         } else {
+          setRevenueGbp(d.totalRevenueGbp)
+          setPipelineGbp(d.pipelineValueGbp)
+          setActiveProspects(d.activeProspectsCount)
+          setProspectPings(d.prospectPings)
+          setVelocityPoints(d.velocityPoints)
           setFeed(d.initialFeed)
         }
       } catch {}
@@ -592,7 +661,9 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     return { linePath, areaPath, maxV, w, h }
   }, [velocityPoints])
 
-  const heroValue = heroMode === 'revenue' ? revenueGbp : pipelineGbp
+  const heroTarget = heroMode === 'revenue' ? revenueGbp : pipelineGbp
+  const heroValue = useRollingNumber(heroTarget, 650)
+  const animatedProspects = Math.round(useRollingNumber(activeProspects, 450))
 
   return (
     <div
@@ -757,7 +828,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 {heroMode === 'revenue' ? 'View pipeline' : 'View revenue'}
               </button>
             </div>
-            <div className="mt-1 font-sans text-3xl sm:text-[44px] xl:text-[52px] font-bold tracking-tight text-white tabular-nums leading-[1.06]">
+            <div
+              className={`mt-1 font-sans text-3xl sm:text-[44px] xl:text-[52px] font-bold tracking-tight tabular-nums leading-[1.06] transition-colors duration-300 ${
+                heroFlash ? 'text-emerald-300' : 'text-white'
+              }`}
+            >
               {formatGbp(heroValue)}
             </div>
             <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
@@ -780,7 +855,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
               className="rounded-xl bg-[#111827]/65 hover:bg-[#151F32]/75 backdrop-blur-md border border-white/[0.09] px-4 py-3.5 transition-colors"
             >
               <div className="text-xs text-zinc-400">Prospects</div>
-              <div className="mt-1 text-2xl font-bold text-white tabular-nums">{activeProspects}</div>
+              <div className="mt-1 text-2xl font-bold text-white tabular-nums">{animatedProspects}</div>
             </Link>
             <Link
               href="/admin/inbound-leads"

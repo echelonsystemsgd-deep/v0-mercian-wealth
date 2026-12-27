@@ -277,9 +277,12 @@ export function HalftoneGlobe({
       const isPausedForHover = Boolean(hoveredRef.current) || hoveringCardRef.current
       if (!dragRef.current.active && !isPausedForHover) {
         if (rotRef.current.targetYaw !== null && rotRef.current.targetPitch !== null) {
-          rotRef.current.yaw += (rotRef.current.targetYaw - rotRef.current.yaw) * 0.045
-          rotRef.current.pitch += (rotRef.current.targetPitch - rotRef.current.pitch) * 0.045
-          if (Math.abs(rotRef.current.targetYaw - rotRef.current.yaw) < 0.008) {
+          let dyaw = rotRef.current.targetYaw - rotRef.current.yaw
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2
+          rotRef.current.yaw += dyaw * 0.13
+          rotRef.current.pitch += (rotRef.current.targetPitch - rotRef.current.pitch) * 0.13
+          if (Math.abs(dyaw) < 0.008 && Math.abs(rotRef.current.targetPitch - rotRef.current.pitch) < 0.008) {
             rotRef.current.targetYaw = null
             rotRef.current.targetPitch = null
           }
