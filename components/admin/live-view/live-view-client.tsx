@@ -143,6 +143,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [clusters, setClusters] = useState<ClusterBlock[]>(initial.clusters)
   const knownPingIdsRef = useRef<Set<string>>(new Set(initial.prospectPings.map((p) => p.id)))
   const knownRevRef = useRef<number>(initial.totalRevenueGbp)
+  const replayingRef = useRef<boolean>(false)
+  const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number; nonce: number } | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(true)
   const [desktopNotifs, setDesktopNotifs] = useState(true)
@@ -219,7 +221,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       sub: `${ev.city}, ${ev.country} · ${ev.badgeText}`,
       href: ev.href,
     })
-    setTimeout(() => setBanner(null), 5500)
+    if (bannerTimerRef.current) clearTimeout(bannerTimerRef.current)
+    bannerTimerRef.current = setTimeout(() => setBanner(null), 5500)
 
     if (soundRef.current) {
       if (ev.kind === 'payment') playPaymentChime()
@@ -242,42 +245,13 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     }
   }, [])
 
-  // Real-time Supabase WebSocket subscriptions (leads, bookings, invoices)
+  // Real-time Supabase WebSocket subscriptions (Won/Replied updates, bookings, invoices)
+  // Note: New prospect INSERTs are driven atomically by the 3-second server-verified syncLive
+  // queue below so Pipeline £, Prospects count, 3D Globe rotation, Pin Ripple & Banner stay 100% frame-synced!
   useEffect(() => {
     const supabase = createClient()
     const channel = supabase
       .channel('mercian-live-view-stream')
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'leads' },
-        (payload: any) => {
-          const row = payload.new || {}
-          const geo = resolveGeoPoint({
-            text: `${row.business_name || ''} ${row.notes || ''}`,
-            country: row.scraped_metadata?.country,
-            phone: row.phone,
-            seed: row.id,
-          })
-          const src = String(row.source || '').toLowerCase()
-          const isWeb = /website|book|contact|inbound|survey|qualify|review/.test(src)
-          if (isWeb) setWebsiteLeads((c) => c + 1)
-          else setActiveProspects((c) => c + 1)
-
-          notifyEvent({
-            id: `lead-${row.id}-${Date.now()}`,
-            kind: isWeb ? 'lead' : 'audit',
-            title: row.business_name || row.name || 'New Prospect',
-            maskedTitle: isWeb ? 'New Website Lead' : 'Wealth Practice',
-            city: geo.city,
-            country: geo.country,
-            lat: geo.lat,
-            lng: geo.lng,
-            badgeText: isWeb ? 'Website Lead' : 'Audited',
-            timestamp: row.created_at || new Date().toISOString(),
-            href: `/admin/leads/${row.id}`,
-          })
-        }
-      )
       .on(
         'postgres_changes',
         { event: 'UPDATE', schema: 'public', table: 'leads' },
@@ -532,10 +506,11 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     return result
   }, [feed])
 
-  // Server-verified live sync every 8 seconds + on mobile/desktop tab focus (bypasses Supabase Realtime RLS)
+  // Server-verified atomic live sync every 3 seconds + on tab focus (100% frame-synced!)
   useEffect(() => {
     let active = true
     const syncLive = async () => {
+      if (replayingRef.current) return
       try {
         const res = await fetch('/api/admin/live-view/sync', { cache: 'no-store' })
         if (!res.ok) return
@@ -569,14 +544,17 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
           }
         } else if (newPings.length > 0) {
-          // Shopify-style sequential per-prospect pinning:
-          // Increment Prospects (+1), Pipeline Value (+£X), 14-day Velocity (+1), 3D Globe Dot,
-          // Floating City Pin, and Recent Mandates ONE BY ONE in lockstep with every ping!
-          const toReplay = newPings.slice(0, 12)
+          // Lock polling during sequential playback so every single prospect animates 1-by-1 in perfect sync
+          replayingRef.current = true
+          // Sort highest-value first (or chronological) so every ping visibly moves the globe & counters in lockstep
+          const toReplay = [...newPings].reverse().slice(0, 15)
+          const STEP_MS = 1750
+
           toReplay.forEach((ping, idx) => {
             setTimeout(() => {
               if (!active) return
               const valGbp = Number(ping.estimatedValueGbp || 0)
+              // ALL updates fire atomically in the exact same React 19 batched frame!
               setActiveProspects((c) => c + 1)
               if (valGbp > 0) {
                 setPipelineGbp((p) => p + valGbp)
@@ -585,7 +563,12 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                   label: `${ping.city}, ${ping.country} · ${ping.businessName}`,
                 })
                 setHeroFlash(true)
-                setTimeout(() => setHeroFlash(false), 950)
+                setTimeout(() => setHeroFlash(false), 750)
+              } else {
+                setLatestDelta({
+                  amount: 0,
+                  label: `${ping.city}, ${ping.country} · ${ping.businessName} (Hold)`,
+                })
               }
               setProspectPings((prev) =>
                 prev.some((x) => x.id === ping.id) ? prev : [ping, ...prev]
@@ -607,18 +590,22 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 timestamp: new Date().toISOString(),
                 href: ping.href,
               })
-            }, idx * 2400)
+            }, idx * STEP_MS)
           })
-          // Reconcile exact totals cleanly after the last sequential ping completes
+
+          // Unlock & reconcile exact totals after the final sequential ping finishes
           setTimeout(() => {
+            replayingRef.current = false
             if (!active) return
             setRevenueGbp(d.totalRevenueGbp)
             setPipelineGbp(d.pipelineValueGbp)
             setActiveProspects(d.activeProspectsCount)
             setProspectPings(d.prospectPings)
             setVelocityPoints(d.velocityPoints)
-          }, toReplay.length * 2400 + 800)
+          }, toReplay.length * STEP_MS + 600)
         } else {
+          // Cleanly sync deletions or steady-state updates
+          knownPingIdsRef.current = new Set(d.prospectPings.map((p) => p.id))
           setRevenueGbp(d.totalRevenueGbp)
           setPipelineGbp(d.pipelineValueGbp)
           setActiveProspects(d.activeProspectsCount)
@@ -629,7 +616,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       } catch {}
     }
 
-    const interval = setInterval(syncLive, 8000)
+    const interval = setInterval(syncLive, 3000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncLive()
     }
@@ -662,8 +649,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   }, [velocityPoints])
 
   const heroTarget = heroMode === 'revenue' ? revenueGbp : pipelineGbp
-  const heroValue = useRollingNumber(heroTarget, 650)
-  const animatedProspects = Math.round(useRollingNumber(activeProspects, 450))
+  const heroValue = useRollingNumber(heroTarget, 500)
+  const animatedProspects = Math.round(useRollingNumber(activeProspects, 500))
 
   return (
     <div
