@@ -546,18 +546,25 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         } else if (newPings.length > 0) {
           // Lock polling during sequential playback so every single prospect animates 1-by-1 in perfect sync
           replayingRef.current = true
-          // Sort highest-value first (or chronological) so every ping visibly moves the globe & counters in lockstep
           const toReplay = [...newPings].reverse().slice(0, 15)
           const STEP_MS = 1750
+          const addedTotalGbp = toReplay.reduce((s, p) => s + Number(p.estimatedValueGbp || 0), 0)
+          const baseCount = Math.max(0, d.activeProspectsCount - toReplay.length)
+          const basePipe = Math.max(0, d.pipelineValueGbp - addedTotalGbp)
+          let runningGbp = 0
 
           toReplay.forEach((ping, idx) => {
+            const valGbp = Number(ping.estimatedValueGbp || 0)
+            runningGbp += valGbp
+            const stepPipe = basePipe + runningGbp
+            const stepCount = baseCount + idx + 1
+
             setTimeout(() => {
               if (!active) return
-              const valGbp = Number(ping.estimatedValueGbp || 0)
               // ALL updates fire atomically in the exact same React 19 batched frame!
-              setActiveProspects((c) => c + 1)
+              setActiveProspects(stepCount)
+              setPipelineGbp(stepPipe)
               if (valGbp > 0) {
-                setPipelineGbp((p) => p + valGbp)
                 setLatestDelta({
                   amount: valGbp,
                   label: `${ping.city}, ${ping.country} · ${ping.businessName}`,
@@ -577,7 +584,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
                 prev.map((pt, i) => (i === prev.length - 1 ? { ...pt, value: pt.value + 1 } : pt))
               )
               notifyEvent({
-                id: `sync-lead-${ping.id}-${Date.now()}`,
+                id: `lead-${ping.id}`,
                 kind: ping.status === 'Replied' ? 'reply' : 'audit',
                 title: ping.businessName,
                 maskedTitle: `Wealth Practice · ${ping.city}`,
