@@ -30,10 +30,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useScrollDirection } from "@/hooks/use-scroll-direction"
 
 export function Navbar() {
-  const { scrollDirection, isAtTop } = useScrollDirection({ threshold: 12, topThreshold: 60 })
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [mounted, setMounted] = useState(false)
@@ -150,11 +148,7 @@ export function Navbar() {
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-300 ${
-          scrollDirection === "down" && !isAtTop
-            ? "-translate-y-full"
-            : "translate-y-0"
-        } ${
+        className={`fixed top-0 left-0 right-0 z-[100] transition-all duration-300 translate-y-0 ${
           isScrolled
             ? "bg-[#08080A]/90 backdrop-blur-md border-b border-white/[0.08] shadow-2xl py-2.5"
             : "bg-transparent py-4"

@@ -117,52 +117,6 @@ export function ViewportHUD({ totalSections }: ViewportHUDProps) {
 
   return (
     <div className="fixed inset-0 pointer-events-none z-30 select-none overflow-hidden">
-      {/* 4 Crisp Architectural Corner L-Brackets in Champagne Gold */}
-      <div className="hidden md:block absolute top-[14px] left-[14px] w-[24px] h-[24px] border-t border-l border-[#d4af37]/45" aria-hidden="true" />
-      <div className="hidden md:block absolute top-[14px] right-[14px] w-[24px] h-[24px] border-t border-r border-[#d4af37]/45" aria-hidden="true" />
-      <div className="hidden md:block absolute bottom-[14px] left-[14px] w-[24px] h-[24px] border-b border-l border-[#d4af37]/45" aria-hidden="true" />
-      <div className="hidden md:block absolute bottom-[14px] right-[14px] w-[24px] h-[24px] border-b border-r border-[#d4af37]/45" aria-hidden="true" />
-
-      {/* Mobile Compact Bottom Chapter Pill (Clean, Single-Line, Respects Safe Area, Zero Fake FPS) */}
-      <div
-        className="md:hidden fixed bottom-[max(14px,env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 z-30 pointer-events-none flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#090612]/90 border border-white/12 backdrop-blur-md font-mono text-[9px] tracking-[0.14em] uppercase shadow-lg whitespace-nowrap shrink-0"
-        aria-hidden="true"
-      >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] shrink-0" />
-        <span className="text-[#eeede8] font-semibold">
-          {currentNum} / {totalNum}
-        </span>
-        <span className="text-zinc-600">·</span>
-        <span className="text-[#d4af37]">{activeLabel}</span>
-      </div>
-
-      {/* Desktop Bottom-Left Subtle Chapter Readout (fades cleanly at Footer) */}
-      <div
-        className={`hidden md:flex absolute bottom-[14px] left-[46px] items-center gap-2.5 px-2.5 py-1 bg-[#05040a]/80 backdrop-blur-md border border-white/[0.08] font-mono text-[10px] text-zinc-400 tracking-[0.14em] uppercase transition-opacity duration-200 ${
-          scrollPercent >= 95 ? "opacity-0" : "opacity-100"
-        }`}
-        aria-hidden="true"
-      >
-        <span className="w-1.5 h-1.5 rounded-full bg-[#d4af37] shadow-[0_0_8px_#d4af37]" />
-        <span className="text-[#eeede8] font-semibold tabular-nums">
-          {currentNum} / {totalNum}
-        </span>
-        <span className="text-zinc-600">·</span>
-        <span className="text-zinc-300">{activeLabel}</span>
-      </div>
-
-      {/* Desktop Bottom-Right Subtle Geographic Authority Tag (fades cleanly at Footer) */}
-      <div
-        className={`hidden md:flex absolute bottom-[14px] right-[46px] items-center gap-2 px-2.5 py-1 bg-[#05040a]/80 backdrop-blur-md border border-white/[0.08] font-mono text-[10px] text-zinc-400 tracking-[0.16em] uppercase transition-opacity duration-200 ${
-          scrollPercent >= 95 ? "opacity-0" : "opacity-100"
-        }`}
-        aria-hidden="true"
-      >
-        <span className="text-zinc-400">LONDON · UNITED KINGDOM</span>
-        <span className="text-zinc-600">·</span>
-        <span className="text-[#d4af37] tabular-nums">{String(scrollPercent).padStart(2, "0")}%</span>
-      </div>
-
       {/* Interactive Right-Edge 2027 Vertical Chapter Rail (Desktop lg+) */}
       {chapters.length > 1 ? (
         <nav

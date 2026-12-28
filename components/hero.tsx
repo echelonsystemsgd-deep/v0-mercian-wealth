@@ -56,7 +56,7 @@ export function Hero({ content = DEFAULT_HOMEPAGE_CONTENT.hero }: HeroProps) {
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.75, delay: 0.18 }}
-          className="font-sans text-xs sm:text-[15px] md:text-base text-[#eeede8]/80 max-w-[36ch] leading-[1.6] font-normal mb-7"
+          className="font-sans text-[15px] sm:text-[17px] text-[#eeede8]/90 max-w-[40ch] leading-[1.6] font-normal mb-7"
         >
           {content.subtitle}
         </motion.p>

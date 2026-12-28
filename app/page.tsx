@@ -25,16 +25,16 @@ import type { Metadata } from "next"
 export const revalidate = 3600
 
 export const metadata: Metadata = {
-  title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+  title: "Bespoke Software, Websites & Automation | Mercian Wealth",
   description:
-    "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+    "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses, turning enquiries into booked revenue.",
   alternates: {
     canonical: "https://mercianwealth.com",
   },
   openGraph: {
-    title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+    title: "Bespoke Software, Websites & Automation | Mercian Wealth",
     description:
-      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses, turning enquiries into booked revenue.",
     url: "https://mercianwealth.com",
     siteName: "Mercian Wealth",
     images: [
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Bespoke Software, Websites & Automation — Mercian Wealth",
+    title: "Bespoke Software, Websites & Automation | Mercian Wealth",
     description:
-      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses—turning enquiries into booked revenue.",
+      "We engineer bespoke websites, instant enquiry automation, and custom internal software around UK businesses, turning enquiries into booked revenue.",
     images: ["/og-image.jpg"],
     creator: "@mercianwealth",
   },

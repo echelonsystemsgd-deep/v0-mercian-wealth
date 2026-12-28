@@ -189,7 +189,7 @@ export const DEFAULT_REAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
     category_label: "CUSTOM SOFTWARE",
     badge_type: "LIVE PLATFORM",
     description:
-      "Full bespoke operating system for UK accountancy and tax practices — combining double-entry ledger automation, Making Tax Digital VAT filing workflows, corporate tax modelling, and a unified client onboarding portal.",
+      "Full bespoke operating system for UK accountancy and tax practices, combining double-entry ledger automation, Making Tax Digital VAT workflows, corporate tax modelling, and a unified client onboarding portal.",
     highlights: [
       "Automated double-entry ledger & reconciliation workflows",
       "Real-time UK corporation tax & dividend relief simulator",
@@ -243,7 +243,7 @@ export const DEFAULT_REAL_PORTFOLIO_PROJECTS: PortfolioProject[] = [
     category_label: "LUXURY STOREFRONT",
     badge_type: "LIVE CLIENT SITE",
     description:
-      "Flagship UK fine jewellery storefront engineered for instant authority on mobile and desktop — featuring live gold-rate awareness, curated bridal & heirloom collections, and private showroom appointment booking.",
+      "Flagship UK fine jewellery storefront built for instant mobile and desktop authority, with live gold-rate awareness, bridal collections, and private showroom booking.",
     highlights: [
       "High-trust editorial storefront tailored for 22ct gold & bridal collections",
       "Live bullion & currency integration with clean product presentation",
@@ -308,69 +308,69 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
     headlineStart: "FIRST THE WHY,",
     headlineAccent: "THEN THE CODE.",
     paragraph1:
-      "Before building a single screen, we look closely at how your business wins work, replies to enquiries, and delivers for clients.",
+      "Before building a single screen, we look at how your business wins work, replies to enquiries, and delivers for clients.",
     paragraph2:
-      "Then we build the exact website, automation, or custom system that removes the bottleneck—clean, fast, and completely yours.",
+      "Then we build the exact website, automation, or internal system that removes the bottleneck. Clean, fast, and 100% yours.",
   },
   websites: {
-    eyebrow: "01 — WEBSITES & EXPERIENCES",
+    eyebrow: "01 · WEBSITES & EXPERIENCES",
     headlineStart: "YOUR WEBSITE SHOULD",
     headlineAccent: "BRING IN BUSINESS.",
-    body: "Bespoke websites, interactive 3D showcases, and booking platforms built from scratch around your brand. Fast on mobile, clear in structure, and designed to turn visitors into enquiries.",
+    body: "Bespoke websites, interactive 3D showcases, and booking platforms built from scratch. Fast on mobile, clear in structure, and built to convert visitors into enquiries.",
     tags: ["Bespoke Websites", "3D & Interactive", "Booking & Portals", "Brand Craft"],
   },
   automation: {
-    eyebrow: "02 — AUTOMATION",
+    eyebrow: "02 · AUTOMATION",
     headlineStart: "IF IT'S REPETITIVE,",
     headlineAccent: "IT SHOULD RUN ITSELF.",
-    body: "Stop copying data between spreadsheets, chasing quotes by hand, or answering the same questions every evening. We connect your calendar, CRM, and billing so routine admin happens automatically.",
+    body: "Stop copying data between spreadsheets or chasing quotes by hand. We connect your calendar, CRM, and billing so routine admin runs automatically.",
     tags: ["Quote Follow-Up", "CRM & Billing Sync", "Client Updates", "Zero Double-Entry"],
   },
   intelligence: {
-    eyebrow: "03 — INTELLIGENCE & AI",
+    eyebrow: "03 · INTELLIGENCE & AI",
     headlineStart: "PRACTICAL AI THAT",
     headlineAccent: "FITS YOUR TEAM.",
-    body: "Private assistants trained on your services, pricing rules, and documents—answering enquiries within seconds, preparing drafts, and keeping a clear human review step before anything sensitive goes out.",
+    body: "Private assistants trained on your services, pricing, and documents. They answer enquiries in seconds, prepare drafts, and keep a human review step before anything sensitive goes out.",
     tags: ["45s Enquiry Triage", "Document Assistants", "Owner KPI Briefs", "Human Review"],
   },
   workTeaser: {
-    eyebrow: "04 — SELECTED WORK",
+    eyebrow: "04 · SELECTED WORK",
     headlineStart: "REAL SYSTEMS",
     headlineAccent: "WE'VE BUILT.",
-    body: "Live UK storefronts, real-time 3D commerce studios, subscription platforms, and custom business operating systems. Click any build to inspect it up close.",
+    body: "Live UK storefronts, 3D commerce studios, subscription platforms, and custom business operating systems. Click any build to inspect it up close.",
     ctaText: "View All Work ◆",
   },
   method: {
-    eyebrow: "05 — METHOD",
+    eyebrow: "05 · METHOD",
     headlineStart: "ONE MOVE",
     headlineAccent: "AT A TIME.",
     phases: [
       {
         phase: "PHASE 01",
         title: "Listen",
-        desc: "A focused call to understand your business, your clients, and the single bottleneck slowing growth down most.",
+        desc: "A focused call to map your business, your clients, and the single bottleneck slowing growth down most.",
       },
       {
         phase: "PHASE 02",
         title: "Plan",
-        desc: "We map out structure, design direction, and automation logic with a clear phased quote before writing code.",
+        desc: "We map structure, design direction, and automation logic with a clear phased quote before writing code.",
       },
       {
         phase: "PHASE 03",
         title: "Build",
-        desc: "Clean, fast engineering across desktop and mobile, wired directly into your calendar, payments, and daily tools.",
+        desc: "Clean, fast engineering across desktop and mobile, wired straight into your calendar, payments, and daily tools.",
       },
       {
         phase: "PHASE 04",
         title: "After Launch",
-        desc: "Everything deploys to your own accounts with full handover, training, and ongoing support as your business grows.",
+        desc: "Everything deploys to your own accounts with full handover, training, and ongoing support as you grow.",
       },
     ],
   },
   closingCta: {
-    eyebrow: "06 — START A CONVERSATION",
+    eyebrow: "06 · START A CONVERSATION",
     headline: "LET'S TALK.",
-    body: "Tell us what feels slow, messy, or outdated in your business. We'll walk through your options clearly—no sales pressure, no agency fluff.",
+    body: "Tell us what feels slow, messy, or outdated in your business. We'll walk through your options clearly, with no sales pressure or agency fluff.",
     primaryCtaText: "Book a Call ◆",
     primaryCtaHref: "/book",
     secondaryCtaText: "Send an Enquiry",
@@ -388,11 +388,11 @@ export const DEFAULT_HOMEPAGE_CONTENT: HomepageContent = {
 
 export const DEFAULT_SCOPES_AND_ESTIMATOR: ScopesAndEstimatorConfig = {
   showIndicativeRanges: true,
-  sectionEyebrow: "+ 02B — FULL CAPABILITIES & ENGAGEMENT SCOPES",
+  sectionEyebrow: "+ 02B · FULL CAPABILITIES & ENGAGEMENT SCOPES",
   sectionHeadlineStart: "SCOPED AROUND YOUR BUSINESS.",
   sectionHeadlineAccent: "QUOTED IN CLEAR PHASES.",
   sectionIntro:
-    "Every project is scoped properly after a discovery call—because a focused landing page and a custom business operating system are not the same build. Below are typical engagement bands showing everything we can engineer for your business.",
+    "Every project is scoped properly after a discovery call, because a focused landing page and a custom business operating system are not the same build. Below are typical engagement bands showing what we engineer.",
   phasedQuoteNote:
     "All builds deploy to your own cloud accounts with 100% source ownership and phased milestone billing. No SaaS lock-in.",
   bands: [
@@ -404,7 +404,7 @@ export const DEFAULT_SCOPES_AND_ESTIMATOR: ScopesAndEstimatorConfig = {
       customLabel: "Phase 1 · Focused Build",
       timeline: "Typical delivery: 1 – 2 weeks",
       summary:
-        "Ideal when you need one sharp commercial upgrade fast—either a high-converting website presence or a high-ROI automation that immediately stops leads leaking.",
+        "Ideal when you need one sharp commercial upgrade fast: either a high-converting website or a high-ROI automation that stops leads leaking.",
       idealFor: "Local businesses, consultants & growing UK teams fixing their first major bottleneck.",
       capabilities: [
         "Bespoke conversion landing page or sharp local business website",
@@ -425,7 +425,7 @@ export const DEFAULT_SCOPES_AND_ESTIMATOR: ScopesAndEstimatorConfig = {
       customLabel: "Phase 2 · Flagship Build",
       timeline: "Typical delivery: 2 – 5 weeks",
       summary:
-        "Complete bespoke digital infrastructure—combining flagship brand design, interactive customer tools, payments or bookings, and connected backend automations.",
+        "Complete bespoke digital infrastructure combining flagship brand design, interactive customer tools, payments or bookings, and connected backend automations.",
       idealFor: "Established UK brands, luxury retail, clinics, construction & subscription businesses.",
       capabilities: [
         "Multi-page flagship custom website (e.g. Niraj Jewellers)",
@@ -447,7 +447,7 @@ export const DEFAULT_SCOPES_AND_ESTIMATOR: ScopesAndEstimatorConfig = {
       customLabel: "Phase 3 · Custom System",
       timeline: "Typical delivery: 4 – 10+ weeks (phased)",
       summary:
-        "Full tailor-made internal operating software replacing disconnected spreadsheets and 6+ SaaS subscriptions—engineered around your exact workflows and compliance rules.",
+        "Full tailor-made internal operating software replacing disconnected spreadsheets and 6+ SaaS subscriptions, engineered around your exact workflows and compliance rules.",
       idealFor: "Accountancy practices, multi-partner firms & scaling UK enterprises.",
       capabilities: [
         "Bespoke Practice OS or Operations Hub (e.g. UK Accountancy OS)",
@@ -478,7 +478,7 @@ export const DEFAULT_SCOPES_AND_ESTIMATOR: ScopesAndEstimatorConfig = {
 export const DEFAULT_FAQS_CONTENT: FaqsContent = {
   services: [
     {
-      q: "How does pricing work—and why show indicative ranges instead of fixed packages?",
+      q: "How does pricing work, and why show indicative ranges instead of fixed packages?",
       a: "Every business operates differently. Showing indicative ranges (£500–£1,500, £1,500–£5,000, and £5,000+) gives you honest clarity upfront, while our discovery call ensures you receive an exact, fixed phased quote tailored to what you actually need.",
     },
     {
@@ -505,11 +505,11 @@ export const DEFAULT_FAQS_CONTENT: FaqsContent = {
     },
     {
       q: "Why combine luxury web design with operational automation?",
-      a: "A stunning website that leaves enquiries sitting in an inbox for 48 hours wastes money—and great automation behind an outdated website fails to earn trust. Combining both disciplines closes the entire customer journey.",
+      a: "A stunning website that leaves enquiries sitting in an inbox for 48 hours wastes money, and great automation behind an outdated website fails to earn trust. Combining both disciplines closes the entire customer journey.",
     },
     {
       q: "Which businesses do you work with?",
-      a: "UK commercial firms where each client relationship carries meaningful value—including accountancy & tax practices, luxury retail & jewellery, construction & fit-out specialists, private clinics, and subscription platforms.",
+      a: "UK commercial firms where each client relationship carries meaningful value, including accountancy & tax practices, luxury retail & jewellery, construction & fit-out specialists, private clinics, and subscription platforms.",
     },
     {
       q: "How do engagements start?",

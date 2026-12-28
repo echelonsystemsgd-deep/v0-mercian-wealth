@@ -213,18 +213,18 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
                   }`}
                 >
                   {/* Top Architectural Frame Header */}
-                  <div className="flex items-center justify-between gap-2 px-3.5 py-2 bg-[#0b0816]/95 border-b border-white/[0.08]">
+                  <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 bg-[#0b0816]/95 border-b border-white/[0.1]">
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          isCenter ? "bg-[#d4af37]" : "bg-zinc-600"
+                          isCenter ? "bg-[#d4af37]" : "bg-zinc-500"
                         }`}
                       />
-                      <span className="font-mono text-[9px] sm:text-[10px] tracking-[0.16em] text-zinc-300 uppercase truncate">
+                      <span className="font-mono text-[11px] tracking-[0.14em] text-zinc-100 uppercase truncate">
                         {String(idx + 1).padStart(2, "0")} · {project.category_label}
                       </span>
                     </div>
-                    <span className="font-mono text-[9px] tracking-[0.14em] text-[#e5c158] uppercase shrink-0">
+                    <span className="font-mono text-[10.5px] tracking-[0.12em] text-[#e5c158] uppercase shrink-0">
                       {project.badge_type}
                     </span>
                   </div>
@@ -288,32 +288,42 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
         <AnimatePresence mode="wait">
           <motion.div
             key={activeProject.id}
-            initial={{ opacity: 0, y: 10 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.24 }}
-            className="bg-[#090612]/88 backdrop-blur-xl border border-white/[0.1] p-5 sm:p-6 shadow-[0_20px_60px_rgba(0,0,0,0.65)]"
+            transition={{ duration: 0.25 }}
+            className="bg-[#070510]/94 backdrop-blur-xl border border-white/[0.15] p-5 sm:p-7 shadow-[0_24px_70px_rgba(0,0,0,0.78)]"
           >
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-3">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-3.5">
               <div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#d4af37] block mb-1">
+                <motion.span
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.28 }}
+                  className="font-mono text-[11.5px] uppercase tracking-[0.16em] text-[#e5c158] block mb-1.5"
+                >
                   {activeProject.metric || activeProject.client_name}
-                </span>
-                <h3 className="font-serif text-2xl sm:text-3xl font-semibold uppercase text-white leading-tight">
+                </motion.span>
+                <motion.h3
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.32, delay: 0.04 }}
+                  className="font-serif text-2xl sm:text-[32px] font-semibold uppercase text-white leading-tight"
+                >
                   {activeProject.project_name}
-                </h3>
+                </motion.h3>
               </div>
 
               {/* Desktop / Phone Capture Switcher */}
               {hasMobileShot && (
-                <div className="inline-flex items-center p-1 bg-[#040308] border border-white/10 self-start shrink-0">
+                <div className="inline-flex items-center p-1 bg-[#040308] border border-white/15 self-start shrink-0">
                   <button
                     type="button"
                     onClick={() => setDeviceView("desktop")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
                       deviceView === "desktop"
                         ? "bg-[#d4af37] text-black font-bold"
-                        : "text-zinc-400 hover:text-white"
+                        : "text-zinc-300 hover:text-white"
                     }`}
                   >
                     <Monitor size={12} />
@@ -322,10 +332,10 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
                   <button
                     type="button"
                     onClick={() => setDeviceView("mobile")}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] font-mono text-[10px] uppercase tracking-wider transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 min-h-[36px] font-mono text-[11px] uppercase tracking-wider transition-colors cursor-pointer ${
                       deviceView === "mobile"
                         ? "bg-[#d4af37] text-black font-bold"
-                        : "text-zinc-400 hover:text-white"
+                        : "text-zinc-300 hover:text-white"
                     }`}
                   >
                     <Smartphone size={12} />
@@ -335,16 +345,26 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
               )}
             </div>
 
-            <p className="font-sans text-xs sm:text-sm text-zinc-300 leading-relaxed mb-4">
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.09 }}
+              className="font-sans text-[14.5px] sm:text-[15.5px] text-[#eeede8]/90 leading-[1.68] mb-5"
+            >
               {activeProject.description}
-            </p>
+            </motion.p>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.08]">
-              <div className="flex flex-wrap gap-1.5">
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.15 }}
+              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-white/[0.1]"
+            >
+              <div className="flex flex-wrap gap-2">
                 {activeProject.tags.slice(0, 4).map((tag) => (
                   <span
                     key={tag}
-                    className="px-2.5 py-1 bg-[#040308] border border-white/10 font-mono text-[9px] tracking-[0.12em] text-zinc-300 uppercase"
+                    className="px-2.5 py-1 bg-[#040308] border border-white/15 font-mono text-[10.5px] tracking-[0.1em] text-zinc-200 uppercase"
                   >
                     {tag}
                   </span>
@@ -355,7 +375,7 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
                 <button
                   type="button"
                   onClick={() => onInspect(activeProject)}
-                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-[10px] uppercase tracking-[0.14em] transition-colors chamfered cursor-pointer"
+                  className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 min-h-[44px] bg-[#d4af37] hover:bg-[#e5c158] text-[#050408] font-mono font-bold text-[11px] uppercase tracking-[0.14em] transition-colors chamfered cursor-pointer"
                 >
                   <Maximize2 size={12} />
                   <span>Inspect Build</span>
@@ -365,14 +385,14 @@ export function ArcPortfolioStage({ projects, onInspect, scrollIndex }: ArcPortf
                     href={activeProject.website_link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#040308] hover:bg-[#130a24] text-zinc-200 hover:text-[#d4af37] border border-white/15 hover:border-[#d4af37]/50 font-mono text-[10px] uppercase tracking-[0.14em] transition-colors"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#040308] hover:bg-[#130a24] text-zinc-100 hover:text-[#d4af37] border border-white/20 hover:border-[#d4af37]/50 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors"
                   >
                     <span>Live Site</span>
                     <ExternalLink size={12} />
                   </a>
                 )}
               </div>
-            </div>
+            </motion.div>
           </motion.div>
         </AnimatePresence>
       </div>

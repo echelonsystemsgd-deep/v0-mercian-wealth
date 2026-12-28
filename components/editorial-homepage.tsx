@@ -88,29 +88,48 @@ export function ApproachSection({
           {content.headlineStart}{" "}
           <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[48ch] mb-8">
+        <p className="font-sans text-[15px] sm:text-base md:text-[17px] text-[#eeede8]/90 leading-[1.68] max-w-[48ch] mb-8">
           {content.paragraph1}
         </p>
 
         {/* Savile Row Hairline Contrast Ledger — Zero Boxed Card Clutter */}
-        <div className="border-t border-white/[0.1] divide-y divide-white/[0.08] bg-[#040308]/45 backdrop-blur-sm px-4 sm:px-5">
-          {MEASURE_CONTRAST.map((row) => (
-            <div key={row.idx} className="py-3.5 grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-4">
+        <div className="border-t border-white/[0.12] divide-y divide-white/[0.08] bg-[#040308]/65 backdrop-blur-md px-4 sm:px-5">
+          {MEASURE_CONTRAST.map((row, idx) => (
+            <motion.div
+              key={row.idx}
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.25 }}
+              transition={{ duration: 0.45, delay: idx * 0.07, ease: REVEAL_EASE }}
+              className="py-4 grid grid-cols-1 sm:grid-cols-12 gap-2 sm:gap-4"
+            >
               <div className="sm:col-span-3 flex items-baseline gap-2">
-                <span className="font-mono text-[10px] text-[#d4af37] tracking-[0.18em]">
+                <span className="font-mono text-[11px] text-[#d4af37] tracking-[0.18em]">
                   {row.idx}
                 </span>
-                <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#f4f1ea]/80">
+                <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#f4f1ea]">
                   {row.label}
                 </span>
               </div>
-              <p className="sm:col-span-4 font-sans text-[12.5px] leading-[1.55] text-zinc-500">
+              <motion.p
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: false, amount: 0.25 }}
+                transition={{ duration: 0.4, delay: idx * 0.07 + 0.08 }}
+                className="sm:col-span-4 font-sans text-[13.5px] sm:text-[14px] leading-[1.55] text-zinc-300/75"
+              >
                 {row.legacy}
-              </p>
-              <p className="sm:col-span-5 font-sans text-[12.5px] leading-[1.55] text-[#f4f1ea]/90 sm:border-l sm:border-[#d4af37]/25 sm:pl-3.5">
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: false, amount: 0.25 }}
+                transition={{ duration: 0.4, delay: idx * 0.07 + 0.14 }}
+                className="sm:col-span-5 font-sans text-[13.5px] sm:text-[14px] leading-[1.55] text-[#f4f1ea] sm:border-l sm:border-[#d4af37]/30 sm:pl-3.5"
+              >
                 {row.mercian}
-              </p>
-            </div>
+              </motion.p>
+            </motion.div>
           ))}
         </div>
       </DepthSceneStage>
@@ -180,22 +199,34 @@ export function StorefrontsSection({
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: false, amount: 0.35 }}
           transition={{ duration: 0.65, delay: 0.08 }}
-          className="font-sans text-sm sm:text-[15px] md:text-base text-[#eeede8]/80 leading-[1.75] max-w-[46ch] mb-9"
+          className="font-sans text-[15px] sm:text-base md:text-[17px] text-[#eeede8]/90 leading-[1.7] max-w-[46ch] mb-9"
         >
           {content.body}
         </motion.p>
 
         {/* Clean 4-Column Architectural Spec Strip (Replaces Generic Tag Boxes) */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-b border-white/[0.1] py-5 bg-[#040308]/40 backdrop-blur-sm px-4">
-          {WEBSITE_SPECS.map((item) => (
-            <div key={item.label}>
-              <p className="font-serif text-[26px] sm:text-[30px] font-normal text-[#d4af37] leading-none mb-1.5">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-5 border-t border-b border-white/[0.12] py-5 bg-[#040308]/60 backdrop-blur-md px-4">
+          {WEBSITE_SPECS.map((item, idx) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: false, amount: 0.3 }}
+              transition={{ duration: 0.45, delay: idx * 0.07, ease: REVEAL_EASE }}
+            >
+              <p className="font-serif text-[28px] sm:text-[32px] font-normal text-[#d4af37] leading-none mb-2">
                 {item.metric}
               </p>
-              <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#f4f1ea]/65">
+              <motion.p
+                initial={{ opacity: 0 }}
+                whileInView={{ opacity: 1 }}
+                viewport={{ once: false, amount: 0.3 }}
+                transition={{ duration: 0.35, delay: idx * 0.07 + 0.1 }}
+                className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#f4f1ea]/82"
+              >
                 {item.label}
-              </p>
-            </div>
+              </motion.p>
+            </motion.div>
           ))}
         </div>
       </DepthSceneStage>
@@ -252,7 +283,7 @@ export function AutomationSection({
           {content.headlineStart}{" "}
           <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[46ch] mb-8">
+        <p className="font-sans text-[15px] sm:text-base md:text-[17px] text-[#eeede8]/90 leading-[1.68] max-w-[46ch] mb-8">
           {content.body}
         </p>
 
@@ -264,24 +295,30 @@ export function AutomationSection({
               initial={{ opacity: 0, x: -12 }}
               whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: false, amount: 0.3 }}
-              transition={{ duration: 0.5, delay: idx * 0.08 }}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: REVEAL_EASE }}
               className="relative"
             >
               <span
                 aria-hidden="true"
                 className="absolute -left-[29px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#040308] border border-[#d4af37] shadow-[0_0_12px_rgba(212,175,55,0.75)]"
               />
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-0.5">
-                <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#d4af37]">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 mb-1">
+                <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#d4af37]">
                   {step.time}
                 </span>
-                <h3 className="font-serif text-[20px] font-normal text-[#f4f1ea]">
+                <h3 className="font-serif text-[21px] sm:text-[22px] font-normal text-[#f4f1ea]">
                   {step.title}
                 </h3>
               </div>
-              <p className="font-sans text-[13px] leading-[1.6] text-[#eeede8]/65 max-w-[48ch]">
+              <motion.p
+                initial={{ opacity: 0, y: 6 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: false, amount: 0.3 }}
+                transition={{ duration: 0.4, delay: idx * 0.08 + 0.08, ease: REVEAL_EASE }}
+                className="font-sans text-[14px] sm:text-[15px] leading-[1.6] text-[#eeede8]/85 max-w-[48ch]"
+              >
                 {step.desc}
-              </p>
+              </motion.p>
             </motion.div>
           ))}
         </div>
@@ -366,12 +403,12 @@ export function TriageSection({
           {content.headlineStart}{" "}
           <span className="italic text-[#d4af37]">{content.headlineAccent}</span>
         </motion.h2>
-        <p className="font-sans text-sm sm:text-[15px] text-[#eeede8]/75 leading-[1.7] max-w-[46ch] mb-7">
+        <p className="font-sans text-[15px] sm:text-base md:text-[17px] text-[#eeede8]/90 leading-[1.68] max-w-[46ch] mb-7">
           {content.body}
         </p>
 
         {/* Interactive 4-Division Command Switcher */}
-        <div className="bg-[#080512]/72 backdrop-blur-md border border-white/[0.1]">
+        <div className="bg-[#080512]/82 backdrop-blur-md border border-white/[0.12]">
           <div className="grid grid-cols-2 sm:grid-cols-4 border-b border-white/[0.08]">
             {OS_DIVISIONS.map((div, idx) => {
               const isSelected = activeDiv === idx
@@ -381,38 +418,53 @@ export function TriageSection({
                   type="button"
                   onClick={() => setActiveDiv(idx)}
                   onMouseEnter={() => setActiveDiv(idx)}
-                  className={`min-h-[46px] px-3 py-2.5 text-left font-mono text-[10px] uppercase tracking-[0.16em] transition-colors border-b-2 ${
+                  className={`min-h-[46px] px-3 py-2.5 text-left font-mono text-[11px] uppercase tracking-[0.14em] transition-colors border-b-2 ${
                     isSelected
-                      ? "border-[#d4af37] bg-[#d4af37]/10 text-[#d4af37]"
-                      : "border-transparent text-[#f4f1ea]/55 hover:text-[#f4f1ea]"
+                      ? "border-[#d4af37] bg-[#d4af37]/12 text-[#d4af37]"
+                      : "border-transparent text-[#f4f1ea]/70 hover:text-[#f4f1ea]"
                   }`}
                 >
-                  <span className="opacity-60 mr-1.5">{div.code}</span>
+                  <span className="opacity-65 mr-1.5">{div.code}</span>
                   {div.short}
                 </button>
               )
             })}
           </div>
 
-          <div className="p-5 sm:p-6">
-            <h3 className="font-serif text-[24px] font-normal text-[#f4f1ea] mb-2">
+          <div key={current.code} className="p-5 sm:p-6">
+            <motion.h3
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: REVEAL_EASE }}
+              className="font-serif text-[26px] font-normal text-[#f4f1ea] mb-2"
+            >
               {current.title}
-            </h3>
-            <p className="font-sans text-[13.5px] sm:text-[14px] leading-[1.7] text-[#eeede8]/75 mb-4">
+            </motion.h3>
+            <motion.p
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35, delay: 0.07, ease: REVEAL_EASE }}
+              className="font-sans text-[14.5px] sm:text-[15.5px] leading-[1.68] text-[#eeede8]/88 mb-4"
+            >
               {current.summary}
-            </p>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.08]">
-              <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#b794f6]">
+            </motion.p>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.3, delay: 0.13 }}
+              className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-white/[0.08]"
+            >
+              <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#c4a7ff]">
                 {current.deliverables}
               </span>
               <Link
                 href="/services"
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.2em] text-[#d4af37] hover:text-[#f4f1ea] transition-colors"
+                className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.18em] text-[#d4af37] hover:text-[#f4f1ea] transition-colors"
               >
                 <span>Inspect Scopes</span>
                 <ArrowRight size={12} />
               </Link>
-            </div>
+            </motion.div>
           </div>
         </div>
       </DepthSceneStage>
@@ -465,20 +517,16 @@ export function WorkTeaserSection({
       >
         <div className="lg:sticky lg:top-0 lg:min-h-[100svh] flex flex-col justify-center py-20 sm:py-24 lg:py-16 px-4 sm:px-[clamp(24px,4.5vw,88px)] overflow-x-clip">
           <div className="relative z-10 w-full max-w-7xl mx-auto pointer-events-auto">
-            <div className="max-w-2xl mx-auto text-center mb-8 sm:mb-10">
-              <motion.div
+            <div className="max-w-2xl text-left mb-8 sm:mb-10">
+              <motion.span
                 initial={{ opacity: 0, y: 10 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.35 }}
                 transition={{ duration: 0.45 }}
-                className="inline-flex items-center gap-3 mb-4"
+                className="mw-diamond font-mono text-[11px] font-medium tracking-[0.18em] text-[#D4AF37] uppercase block mb-4"
               >
-                <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
-                <span className="font-mono text-[10px] font-medium tracking-[0.26em] text-[#D4AF37] uppercase">
-                  {content.eyebrow}
-                </span>
-                <span className="h-[1px] w-7 bg-[#D4AF37]/70" aria-hidden="true" />
-              </motion.div>
+                {content.eyebrow}
+              </motion.span>
               <motion.h2
                 initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
@@ -489,7 +537,7 @@ export function WorkTeaserSection({
                 Real systems{" "}
                 <span className="italic text-[#D4AF37]">we&apos;ve built.</span>
               </motion.h2>
-              <p className="font-sans text-sm sm:text-[15px] text-[#F4F1EA]/65 max-w-[48ch] mx-auto leading-[1.72]">
+              <p className="font-sans text-[15px] sm:text-base md:text-[17px] text-[#F4F1EA]/88 max-w-[50ch] leading-[1.68]">
                 {content.body}
               </p>
             </div>
@@ -668,7 +716,7 @@ export function ClosingCTASection({
         >
           <span className="gold-title-glow">{content.headline}</span>
         </motion.h2>
-        <p className="font-sans text-sm sm:text-base text-[#eeede8]/80 max-w-[44ch] mx-auto leading-[1.65] mb-9">
+        <p className="font-sans text-[15px] sm:text-[17px] text-[#eeede8]/90 max-w-[44ch] mx-auto leading-[1.65] mb-9">
           {content.body}
         </p>
 

@@ -57,20 +57,38 @@ export function OfferMechanism({ content = DEFAULT_HOMEPAGE_CONTENT.method }: Of
             >
               <div className="absolute top-0 left-0 right-0 h-[1px] bg-gradient-to-r from-[#d4af37]/70 via-[#d4af37]/20 to-transparent" />
               <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#d4af37] uppercase">
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: false, amount: 0.25 }}
+                  transition={{ duration: 0.45, delay: idx * 0.09 + 0.06, ease: [0.16, 1, 0.3, 1] }}
+                  className="flex items-center justify-between"
+                >
+                  <span className="font-mono text-[11px] font-semibold tracking-[0.2em] text-[#d4af37] uppercase">
                     {item.phase}
                   </span>
-                  <span className="font-mono text-[10px] tracking-[0.16em] text-zinc-500">
+                  <span className="font-mono text-[11px] tracking-[0.16em] text-zinc-400">
                     0{idx + 1}
                   </span>
-                </div>
-                <h3 className="font-serif text-xl sm:text-2xl font-semibold uppercase text-white tracking-wide">
+                </motion.div>
+                <motion.h3
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: false, amount: 0.25 }}
+                  transition={{ duration: 0.5, delay: idx * 0.09 + 0.12, ease: [0.16, 1, 0.3, 1] }}
+                  className="font-serif text-2xl sm:text-[26px] font-semibold uppercase text-white tracking-wide"
+                >
                   {item.title}
-                </h3>
-                <p className="font-sans text-xs sm:text-[13px] text-[#eeede8]/75 leading-[1.65]">
+                </motion.h3>
+                <motion.p
+                  initial={{ opacity: 0, y: 10 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: false, amount: 0.25 }}
+                  transition={{ duration: 0.5, delay: idx * 0.09 + 0.21, ease: [0.16, 1, 0.3, 1] }}
+                  className="font-sans text-[14px] sm:text-[15px] text-[#eeede8]/88 leading-[1.65]"
+                >
                   {item.desc}
-                </p>
+                </motion.p>
               </div>
             </motion.div>
           ))}
