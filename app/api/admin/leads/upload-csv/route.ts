@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { isAuthorizedAdminEmail } from '@/lib/admin-auth'
+import { sendAdminPushNotification } from '@/lib/web-push'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -341,6 +342,34 @@ export async function POST(req: Request) {
   if (insertErr) {
     return NextResponse.json({ ok: false, error: insertErr.message }, { status: 500 })
   }
+
+  // Immediately fire admin in-app notification + iPhone lock-screen Web Push
+  try {
+    const addedPipe = inserts.reduce(
+      (s, r) => s + Number(r.scraped_metadata?.estimated_value_gbp || 0),
+      0
+    )
+    const { data: admins } = await db.from('profiles').select('id').eq('role', 'admin')
+    if (admins && admins.length > 0) {
+      const notifTitle = `CSV Imported: +${inserts.length} New Prospects`
+      const notifBody = `${fileName} audited & synced (+£${addedPipe.toLocaleString('en-GB')} pipeline). Tap to view live.`
+      await db.from('user_notifications').insert(
+        admins.map((a: { id: string }) => ({
+          user_id: a.id,
+          title: notifTitle,
+          description: notifBody,
+          link: '/admin/live',
+          is_read: false,
+        }))
+      )
+      await sendAdminPushNotification({
+        title: notifTitle,
+        body: notifBody,
+        url: '/admin/live',
+        userIds: admins.map((a: { id: string }) => a.id),
+      })
+    }
+  } catch {}
 
   return NextResponse.json({
     ok: true,

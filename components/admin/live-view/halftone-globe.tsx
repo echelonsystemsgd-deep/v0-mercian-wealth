@@ -284,8 +284,8 @@ export function HalftoneGlobe({
           let dyaw = rotRef.current.targetYaw - rotRef.current.yaw
           while (dyaw > Math.PI) dyaw -= Math.PI * 2
           while (dyaw < -Math.PI) dyaw += Math.PI * 2
-          rotRef.current.yaw += dyaw * 0.13
-          rotRef.current.pitch += (rotRef.current.targetPitch - rotRef.current.pitch) * 0.13
+          rotRef.current.yaw += dyaw * 0.22
+          rotRef.current.pitch += (rotRef.current.targetPitch - rotRef.current.pitch) * 0.22
           if (Math.abs(dyaw) < 0.008 && Math.abs(rotRef.current.targetPitch - rotRef.current.pitch) < 0.008) {
             rotRef.current.targetYaw = null
             rotRef.current.targetPitch = null

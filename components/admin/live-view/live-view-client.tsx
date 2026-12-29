@@ -451,6 +451,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       if (json.ok) {
         setSaleModalOpen(false)
         setSaleForm({ clientName: '', city: 'London, UK', amount: '1495', saleType: 'One-Off Build' })
+        // Trigger immediate zero-delay sync so counter, globe & banner fire instantly!
+        void syncLiveRef.current?.()
       }
     } finally {
       setSavingSale(false)
@@ -459,6 +461,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
 
   const [uploadingCsv, setUploadingCsv] = useState(false)
   const csvInputRef = useRef<HTMLInputElement>(null)
+  const syncLiveRef = useRef<(() => Promise<void>) | null>(null)
 
   const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -475,19 +478,17 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       })
       const json = await res.json().catch(() => ({}))
       if (res.ok && json.ok) {
-        playLeadTriad()
-        setBanner({
-          title:
-            json.imported > 0
-              ? `Imported ${json.imported} new prospect${json.imported === 1 ? '' : 's'}`
-              : 'All rows already in CRM',
-          sub:
-            json.imported > 0
-              ? `${file.name} · syncing live pings onto globe...`
-              : `${json.skipped || 0} duplicates skipped`,
-          href: '/admin/leads',
-        })
-        setTimeout(() => setBanner(null), 5000)
+        if (json.imported > 0) {
+          // Zero-delay immediate sync: globe, counters, banner & chimes fire in lockstep right away!
+          void syncLiveRef.current?.()
+        } else {
+          setBanner({
+            title: 'All rows already in CRM',
+            sub: `${json.skipped || 0} duplicates skipped`,
+            href: '/admin/leads',
+          })
+          setTimeout(() => setBanner(null), 4000)
+        }
       } else {
         setBanner({
           title: 'CSV upload failed',
@@ -561,10 +562,10 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
           }
         } else if (newPings.length > 0) {
-          // Lock polling during sequential playback so every single prospect animates 1-by-1 in perfect sync
+          // Lock polling during sequential playback so every single prospect animates 1-by-1 in tight Shopify lockstep
           replayingRef.current = true
-          const toReplay = [...newPings].reverse().slice(0, 15)
-          const STEP_MS = 1750
+          const toReplay = [...newPings].reverse().slice(0, 35)
+          const STEP_MS = 950
           const addedTotalGbp = toReplay.reduce((s, p) => s + Number(p.estimatedValueGbp || 0), 0)
           const baseCount = Math.max(0, d.activeProspectsCount - toReplay.length)
           const basePipe = Math.max(0, d.pipelineValueGbp - addedTotalGbp)
@@ -617,7 +618,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             }, idx * STEP_MS)
           })
 
-          // Unlock & reconcile exact totals after the final sequential ping finishes
+          // Unlock & reconcile exact totals right after the final sequential ping finishes
           setTimeout(() => {
             replayingRef.current = false
             if (!active) return
@@ -626,7 +627,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             setActiveProspects(d.activeProspectsCount)
             setProspectPings(d.prospectPings)
             setVelocityPoints(d.velocityPoints)
-          }, toReplay.length * STEP_MS + 600)
+          }, toReplay.length * STEP_MS + 300)
         } else {
           // Cleanly sync deletions or steady-state updates
           knownPingIdsRef.current = new Set(d.prospectPings.map((p) => p.id))
@@ -640,13 +641,15 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
       } catch {}
     }
 
-    const interval = setInterval(syncLive, 3000)
+    syncLiveRef.current = syncLive
+    const interval = setInterval(syncLive, 1500)
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncLive()
     }
     document.addEventListener('visibilitychange', onVisible)
     return () => {
       active = false
+      syncLiveRef.current = null
       clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
     }
@@ -673,8 +676,8 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   }, [velocityPoints])
 
   const heroTarget = heroMode === 'revenue' ? revenueGbp : pipelineGbp
-  const heroValue = useRollingNumber(heroTarget, 500)
-  const animatedProspects = Math.round(useRollingNumber(activeProspects, 500))
+  const heroValue = useRollingNumber(heroTarget, 280)
+  const animatedProspects = Math.round(useRollingNumber(activeProspects, 280))
 
   return (
     <div
