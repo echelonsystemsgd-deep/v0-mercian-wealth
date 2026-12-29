@@ -138,19 +138,19 @@ async function quickAuditSite(row: ParsedRow) {
 
   const findings: string[] = []
   let grade: 'A' | 'B' | 'C' | 'Hold' = 'B'
-  let primaryPainPointId = 2
-  let websiteType = 'booking'
+  let primaryPainPointId = 15
+  let websiteType = 'enquiry_quote'
 
   if (!url) {
     grade = 'A'
     primaryPainPointId = 1
     websiteType = 'enquiry_quote'
-    findings.push('No website detected')
+    findings.push('No website detected (No way to act)')
   } else if (status === 0 || status >= 400) {
     grade = 'A'
-    primaryPainPointId = 7
+    primaryPainPointId = 9
     websiteType = 'enquiry_quote'
-    findings.push(`Site failed to load cleanly on mobile (${status ? `HTTP ${status}` : fetchErr || 'Unreachable'})`)
+    findings.push(`Domain/site failed to load cleanly on mobile (${status ? `HTTP ${status}` : fetchErr || 'Unreachable'})`)
   } else {
     const isHttpOnly = rawUrl.startsWith('http://') && finalUrl.startsWith('http://')
     const hasViewport = /<meta[^>]+name=["']viewport["']/i.test(html)
@@ -159,34 +159,34 @@ async function quickAuditSite(row: ParsedRow) {
 
     if (isHttpOnly) {
       grade = 'A'
-      primaryPainPointId = 13
+      primaryPainPointId = 6
       websiteType = 'enquiry_quote'
-      findings.push('Insecure HTTP (no HTTPS redirect)')
+      findings.push('No SSL (insecure HTTP without HTTPS redirect)')
     }
     if (!hasViewport) {
       grade = 'A'
       primaryPainPointId = 11
       websiteType = 'enquiry_quote'
-      findings.push('Missing mobile viewport meta tag')
+      findings.push('Not mobile-friendly (missing mobile viewport meta tag)')
     }
     if (ms > 2500) {
       grade = 'A'
-      primaryPainPointId = 16
+      primaryPainPointId = 19
       websiteType = 'enquiry_quote'
-      findings.push(`Slow mobile load (${(ms / 1000).toFixed(1)}s)`)
+      findings.push(`Slow speed on mobile (${(ms / 1000).toFixed(1)}s)`)
     }
     if (inputs >= 6) {
       grade = 'A'
-      primaryPainPointId = 19
+      primaryPainPointId = 18
       websiteType = 'enquiry_quote'
-      findings.push(`High-friction enquiry form (${inputs} fields)`)
+      findings.push(`Long form friction (${inputs} visible fields)`)
     }
     if (!hasBooking) {
-      findings.push('No direct self-serve consultation booking')
+      findings.push('Hidden or competing CTA (no direct self-serve consultation booking)')
     }
     if (findings.length === 0) {
       grade = 'C'
-      primaryPainPointId = 19
+      primaryPainPointId = 15
       websiteType = 'enquiry_quote'
       findings.push('Static brochure layout with no speed-to-lead qualification')
     }
