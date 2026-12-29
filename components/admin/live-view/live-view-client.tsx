@@ -14,7 +14,7 @@ import {
   UserCheck,
   Volume2,
   VolumeX,
-  Zap,
+  Upload,
   Receipt,
   CheckCircle2,
   ArrowUpRight,
@@ -457,30 +457,47 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     }
   }
 
-  const handleTestPulse = () => {
+  const [uploadingCsv, setUploadingCsv] = useState(false)
+  const csvInputRef = useRef<HTMLInputElement>(null)
+
+  const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
     unlockLiveViewAudio()
-    playPaymentChime()
-    const sampleCities = [
-      { city: 'London', country: 'UK', lat: 51.5072, lng: -0.1276 },
-      { city: 'Boston', country: 'USA', lat: 42.3601, lng: -71.0589 },
-      { city: 'Leeds', country: 'UK', lat: 53.8008, lng: -1.5491 },
-      { city: 'Austin', country: 'USA', lat: 30.2672, lng: -97.7431 },
-    ]
-    const pick = sampleCities[Math.floor(Math.random() * sampleCities.length)]
-    notifyEvent({
-      id: `test-${Date.now()}`,
-      kind: 'payment',
-      title: 'Test Mandate Chime',
-      maskedTitle: 'Test Mandate Chime',
-      city: pick.city,
-      country: pick.country,
-      lat: pick.lat,
-      lng: pick.lng,
-      amountGbp: 1495,
-      badgeText: '+£1,495.00',
-      timestamp: new Date().toISOString(),
-      isTest: true,
-    })
+    setUploadingCsv(true)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      const res = await fetch('/api/admin/leads/upload-csv', {
+        method: 'POST',
+        body: form,
+      })
+      const json = await res.json().catch(() => ({}))
+      if (res.ok && json.ok) {
+        playLeadTriad()
+        setBanner({
+          title:
+            json.imported > 0
+              ? `Imported ${json.imported} new prospect${json.imported === 1 ? '' : 's'}`
+              : 'All rows already in CRM',
+          sub:
+            json.imported > 0
+              ? `${file.name} · syncing live pings onto globe...`
+              : `${json.skipped || 0} duplicates skipped`,
+          href: '/admin/leads',
+        })
+        setTimeout(() => setBanner(null), 5000)
+      } else {
+        setBanner({
+          title: 'CSV upload failed',
+          sub: json.error || 'Check file format and try again',
+        })
+        setTimeout(() => setBanner(null), 5000)
+      }
+    } finally {
+      setUploadingCsv(false)
+    }
   }
 
   const globePins: GlobePin[] = useMemo(() => {
@@ -773,14 +790,22 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             <span>Log Sale</span>
           </button>
 
+          <input
+            ref={csvInputRef}
+            type="file"
+            accept=".csv,text/csv"
+            onChange={handleCsvFileChange}
+            className="hidden"
+          />
           <button
             type="button"
-            onClick={handleTestPulse}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium text-zinc-300 hover:text-[#F5D68E] whitespace-nowrap shrink-0 transition-colors"
-            title="Test chime & globe ripple"
+            disabled={uploadingCsv}
+            onClick={() => csvInputRef.current?.click()}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 sm:py-1 rounded-full text-[11px] font-medium text-zinc-200 hover:text-[#F5D68E] disabled:opacity-60 whitespace-nowrap shrink-0 transition-colors"
+            title="Upload Prospect Drop CSV directly into CRM & Live View"
           >
-            <Zap className="w-3.5 h-3.5 text-[#DAA640]" />
-            <span>Test</span>
+            <Upload className={`w-3.5 h-3.5 text-[#DAA640] ${uploadingCsv ? 'animate-pulse' : ''}`} />
+            <span>{uploadingCsv ? 'Uploading...' : 'Upload CSV'}</span>
           </button>
 
           <button
