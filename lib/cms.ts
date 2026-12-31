@@ -94,17 +94,27 @@ export function mapDbRowToPortfolioProject(row: any, idx = 0): PortfolioProject 
   }
 }
 
+async function withTimeout<T>(promise: PromiseLike<T>, ms = 3500): Promise<T | null> {
+  return Promise.race([
+    Promise.resolve(promise),
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), ms)),
+  ])
+}
+
 async function readWebsiteContentKey<T>(sectionKey: string): Promise<T | null> {
   if (!supabaseAdmin) return null
   try {
-    const { data, error } = await supabaseAdmin
-      .from("website_content")
-      .select("content")
-      .eq("section_key", sectionKey)
-      .maybeSingle()
+    const res = await withTimeout(
+      supabaseAdmin
+        .from("website_content")
+        .select("content")
+        .eq("section_key", sectionKey)
+        .maybeSingle(),
+      3500
+    )
 
-    if (error || !data?.content) return null
-    return data.content as T
+    if (!res || res.error || !res.data?.content) return null
+    return res.data.content as T
   } catch {
     return null
   }
@@ -220,8 +230,10 @@ export async function getPortfolioProjects(options?: {
       query = query.eq("is_archived", false)
     }
 
-    const { data, error } = await query.order("created_at", { ascending: true })
-    if (error || !data || data.length === 0) {
+    const res = await withTimeout(query.order("created_at", { ascending: true }), 3500)
+    const data = res?.data
+    const error = res?.error
+    if (!res || error || !data || data.length === 0) {
       return featuredOnly
         ? DEFAULT_REAL_PORTFOLIO_PROJECTS.filter((p) => p.is_featured)
         : DEFAULT_REAL_PORTFOLIO_PROJECTS
@@ -279,14 +291,19 @@ export async function getPublishedTestimonials(): Promise<{
   }
 
   try {
-    const { data, error } = await supabaseAdmin
-      .from("testimonials")
-      .select("*")
-      .eq("is_archived", false)
-      .order("is_featured", { ascending: false })
-      .order("created_at", { ascending: false })
+    const res = await withTimeout(
+      supabaseAdmin
+        .from("testimonials")
+        .select("*")
+        .eq("is_archived", false)
+        .order("is_featured", { ascending: false })
+        .order("created_at", { ascending: false }),
+      3500
+    )
+    const data = res?.data
+    const error = res?.error
 
-    if (error || !data) {
+    if (!res || error || !data) {
       return { meta, items: [] }
     }
 
