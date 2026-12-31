@@ -24,8 +24,8 @@ export async function getLiveViewSnapshot(db: any): Promise<LiveViewInitialData>
       .order('updated_at', { ascending: false })
       .limit(1000),
     db
-      .from('bookings')
-      .select('id, lead_id, scheduled_at, status, service_type, notes, created_at')
+      .from('strategy_sessions')
+      .select('id, created_at')
       .order('created_at', { ascending: false })
       .limit(50),
     db
@@ -41,6 +41,10 @@ export async function getLiveViewSnapshot(db: any): Promise<LiveViewInitialData>
       .order('created_at', { ascending: false })
       .limit(100),
   ])
+
+  if (leadsRes.error) {
+    throw new Error(`Leads query failed: ${leadsRes.error.message}`)
+  }
 
   const allLeads = (leadsRes.data || []) as any[]
   const leads = allLeads.filter((l) => !['Lost', 'Spam', 'STOP'].includes(String(l.status || '')))

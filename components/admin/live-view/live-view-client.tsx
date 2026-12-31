@@ -143,7 +143,13 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
   const [clusters, setClusters] = useState<ClusterBlock[]>(initial.clusters)
   const knownPingIdsRef = useRef<Set<string>>(new Set(initial.prospectPings.map((p) => p.id)))
   const knownRevRef = useRef<number>(initial.totalRevenueGbp)
+  const activeProspectsRef = useRef<number>(initial.activeProspectsCount)
+  activeProspectsRef.current = activeProspects
   const replayingRef = useRef<boolean>(false)
+  const inFlightRef = useRef<boolean>(false)
+  const lastSigRef = useRef<string>(
+    `${initial.activeProspectsCount}|${initial.pipelineValueGbp}|${initial.totalRevenueGbp}|${initial.websiteLeadsCount}|${initial.bookedCallsCount}|${initial.prospectPings[0]?.id || ''}`
+  )
   const bannerTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [focusTarget, setFocusTarget] = useState<{ lat: number; lng: number; nonce: number } | null>(null)
   const [soundEnabled, setSoundEnabled] = useState(true)
@@ -524,11 +530,12 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     return result
   }, [feed])
 
-  // Server-verified atomic live sync every 3 seconds + on tab focus (100% frame-synced!)
+  // Server-verified atomic live sync every 3 seconds + immediate trigger on CSV/Sale (zero flicker!)
   useEffect(() => {
     let active = true
     const syncLive = async () => {
-      if (replayingRef.current) return
+      if (replayingRef.current || inFlightRef.current) return
+      inFlightRef.current = true
       try {
         const res = await fetch('/api/admin/live-view/sync', { cache: 'no-store' })
         if (!res.ok) return
@@ -536,8 +543,20 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
         const d: LiveViewInitialData | undefined = json?.data
         if (!active || !d) return
 
+        // Zero-Drop Guard: never wipe known IDs or flash to 0 on a transient empty response
+        if (knownPingIdsRef.current.size > 5 && d.activeProspectsCount === 0) {
+          return
+        }
+
+        const sig = `${d.activeProspectsCount}|${d.pipelineValueGbp}|${d.totalRevenueGbp}|${d.websiteLeadsCount}|${d.bookedCallsCount}|${d.prospectPings[0]?.id || ''}`
         const newPings = d.prospectPings.filter((p) => !knownPingIdsRef.current.has(p.id))
         const revDelta = d.totalRevenueGbp - knownRevRef.current
+
+        // If nothing changed at all, skip React state updates completely (0 flicker!)
+        if (sig === lastSigRef.current && newPings.length === 0 && revDelta <= 0.01) {
+          return
+        }
+        lastSigRef.current = sig
 
         setMrrGbp(d.monthlyRecurringGbp)
         setWebsiteLeads(d.websiteLeadsCount)
@@ -561,10 +580,10 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           if (latestPay) {
             notifyEvent({ ...latestPay, id: `sync-pay-${Date.now()}` })
           }
-        } else if (newPings.length > 0) {
-          // Lock polling during sequential playback so every single prospect animates 1-by-1 in tight Shopify lockstep
+        } else if (newPings.length > 0 && d.activeProspectsCount > activeProspectsRef.current) {
+          // Only animate sequential pings when active count genuinely increased!
           replayingRef.current = true
-          const toReplay = [...newPings].reverse().slice(0, 35)
+          const toReplay = [...newPings].reverse().slice(0, 20)
           const STEP_MS = 950
           const addedTotalGbp = toReplay.reduce((s, p) => s + Number(p.estimatedValueGbp || 0), 0)
           const baseCount = Math.max(0, d.activeProspectsCount - toReplay.length)
@@ -579,7 +598,6 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
 
             setTimeout(() => {
               if (!active) return
-              // ALL updates fire atomically in the exact same React 19 batched frame!
               setActiveProspects(stepCount)
               setPipelineGbp(stepPipe)
               if (valGbp > 0) {
@@ -618,7 +636,6 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             }, idx * STEP_MS)
           })
 
-          // Unlock & reconcile exact totals right after the final sequential ping finishes
           setTimeout(() => {
             replayingRef.current = false
             if (!active) return
@@ -629,8 +646,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
             setVelocityPoints(d.velocityPoints)
           }, toReplay.length * STEP_MS + 300)
         } else {
-          // Cleanly sync deletions or steady-state updates
-          knownPingIdsRef.current = new Set(d.prospectPings.map((p) => p.id))
+          // Steady-state update (e.g. deletion or metadata edit) without wiping knownPingIdsRef
           setRevenueGbp(d.totalRevenueGbp)
           setPipelineGbp(d.pipelineValueGbp)
           setActiveProspects(d.activeProspectsCount)
@@ -638,11 +654,14 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
           setVelocityPoints(d.velocityPoints)
           setFeed(d.initialFeed)
         }
-      } catch {}
+      } catch {
+      } finally {
+        inFlightRef.current = false
+      }
     }
 
     syncLiveRef.current = syncLive
-    const interval = setInterval(syncLive, 1500)
+    const interval = setInterval(syncLive, 3000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncLive()
     }
