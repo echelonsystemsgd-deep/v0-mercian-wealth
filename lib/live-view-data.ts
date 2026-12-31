@@ -18,7 +18,7 @@ export async function getLiveViewSnapshot(db: any): Promise<LiveViewInitialData>
     db
       .from('leads')
       .select(
-        'id, name, business_name, email, phone, website, local_business_niche, website_type, tier, status, source, notes, primary_pain_point_id, primary_pain_point_label, proof_evidence, created_at, updated_at, scraped_metadata'
+        'id, name, business_name, email, phone, website, local_business_niche, website_type, tier, status, source, primary_pain_point_id, primary_pain_point_label, created_at, updated_at, m_val:scraped_metadata->>estimated_value_gbp, m_mrr:scraped_metadata->>estimated_mrr_gbp, m_grade:scraped_metadata->>grade, m_paused:scraped_metadata->>automation_paused, m_city:scraped_metadata->>city, m_loc:scraped_metadata->>location, m_country:scraped_metadata->>country, m_btype:scraped_metadata->>business_type, m_prob:scraped_metadata->>observable_problem, m_synced:scraped_metadata->>n8n_last_synced_at'
       )
       .eq('is_archived', false)
       .order('updated_at', { ascending: false })
@@ -46,7 +46,21 @@ export async function getLiveViewSnapshot(db: any): Promise<LiveViewInitialData>
     throw new Error(`Leads query failed: ${leadsRes.error.message}`)
   }
 
-  const allLeads = (leadsRes.data || []) as any[]
+  const allLeads = ((leadsRes.data || []) as any[]).map((l) => ({
+    ...l,
+    scraped_metadata: {
+      estimated_value_gbp: l.m_val !== null && l.m_val !== undefined && l.m_val !== '' ? Number(l.m_val) : undefined,
+      estimated_mrr_gbp: l.m_mrr !== null && l.m_mrr !== undefined && l.m_mrr !== '' ? Number(l.m_mrr) : undefined,
+      grade: l.m_grade || undefined,
+      automation_paused: l.m_paused === 'true',
+      city: l.m_city || undefined,
+      location: l.m_loc || undefined,
+      country: l.m_country || undefined,
+      business_type: l.m_btype || undefined,
+      observable_problem: l.m_prob || undefined,
+      n8n_last_synced_at: l.m_synced || undefined,
+    },
+  }))
   const leads = allLeads.filter((l) => !['Lost', 'Spam', 'STOP'].includes(String(l.status || '')))
   const bookings = (bookingsRes.data || []) as any[]
   const invoices = (invoicesRes.data || []) as any[]

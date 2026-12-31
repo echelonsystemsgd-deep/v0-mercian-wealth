@@ -661,7 +661,7 @@ export function LiveViewClient({ initial }: { initial: LiveViewInitialData }) {
     }
 
     syncLiveRef.current = syncLive
-    const interval = setInterval(syncLive, 3000)
+    const interval = setInterval(syncLive, 10000)
     const onVisible = () => {
       if (document.visibilityState === 'visible') syncLive()
     }
