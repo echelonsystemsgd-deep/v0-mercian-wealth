@@ -66,6 +66,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, lead: null, filtered: true })
     }
 
+    // Automatic B2B Spam Shield (drops fake review sellers, SEO/backlink spam & broken merge-tag bots)
+    const spamCheckText = `${name || ''} ${business_name || ''} ${email || ''} ${notes || ''}`
+    const SPAM_SIGNATURE_RE =
+      /(boost your google maps|5-star reviews|remove negative reviews|paid removal for unfair|guest post|high da backlink|link building|seo ranking|whatsapp:\s*\+?880|\{sd_about\}|\{preview_line\}|buy google reviews)/i
+    if (SPAM_SIGNATURE_RE.test(spamCheckText)) {
+      console.warn(`[API/Submit] Spam shield filtered submission from ${email || clientIp}.`)
+      return NextResponse.json({ success: true, lead: null, filtered: true })
+    }
+
     if (!email) {
       return NextResponse.json({ error: 'Email address is required' }, { status: 400 })
     }
