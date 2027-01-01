@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { runAndPersistLeadAudit } from '@/lib/auditor/persist-audit'
 import { notifyTelegramAuditComplete, notifyTelegramInboundLead } from '@/lib/telegram'
+import { sendAdminPushNotification } from '@/lib/web-push'
 
 export const dynamic = 'force-dynamic'
 export const maxDuration = 60
@@ -228,9 +229,51 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  const createdCount = results.filter((r) => r.status === 'created').length
+  const createdItems = results.filter((r) => r.status === 'created')
+  const createdCount = createdItems.length
   const duplicateCount = results.filter((r) => r.status === 'duplicate_skipped').length
   const invalidCount = results.filter((r) => r.status === 'invalid_skipped').length
+
+  // Automatically notify all admin devices (mobile push + Live View chime/toast) whenever new prospects are ingested
+  if (createdCount > 0) {
+    try {
+      const { data: admins } = await supabaseAdmin
+        .from('profiles')
+        .select('id')
+        .eq('role', 'admin')
+
+      if (admins && admins.length > 0) {
+        const firstBiz = createdItems[0]?.businessName || 'New Wealth Prospect'
+        const title =
+          createdCount === 1
+            ? `New Prospect: ${firstBiz}`
+            : `${createdCount} New Prospects Added`
+        const description =
+          createdCount === 1
+            ? `${firstBiz} added to Mercian Wealth CRM${createdItems[0]?.grade ? ` (Grade ${createdItems[0].grade})` : ''}.`
+            : `${firstBiz} + ${createdCount - 1} more added via automation and queued for audit.`
+
+        await supabaseAdmin.from('user_notifications').insert(
+          admins.map((a: { id: string }) => ({
+            user_id: a.id,
+            title,
+            description,
+            link: '/admin/live',
+            is_read: false,
+          }))
+        )
+
+        await sendAdminPushNotification({
+          title,
+          body: description,
+          url: '/admin/live',
+          userIds: admins.map((a: { id: string }) => a.id),
+        }).catch(() => {})
+      }
+    } catch {
+      // Non-blocking: never fail lead ingestion if push notification fails
+    }
+  }
 
   return NextResponse.json(
     {
