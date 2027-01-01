@@ -80,7 +80,7 @@ export async function runAndPersistLeadAudit(
     friction_title: result.frictionTitle,
     commercial_cost: result.commercialCost,
     prototype_solution: result.prototypeSolution,
-    micro_yes: 'Want me to send it? Yes or no is fine.',
+    micro_yes: 'Would you like me to send it over?',
     email_sequence: result.emailSequence,
     whatsapp_sequence: result.whatsappSequence,
     audit_evidence: result.evidence,

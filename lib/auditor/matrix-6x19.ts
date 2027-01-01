@@ -362,8 +362,8 @@ const DROPDOWN_PARENT_NAV_LABELS = new Set([
       10,
       homeUrl,
       `Footer copyright displays ${evidence.copyrightYear} on ${homeUrl}.`,
-      `the footer still shows © ${evidence.copyrightYear}, which can make the practice look outdated at first glance`,
-      'Refreshed 2026 executive layout with current year, live credibility signals, and clear services'
+      `the bottom of the page still shows ${evidence.copyrightYear}, which can make visitors wonder if the practice is still active`,
+      'Refreshed 2027 executive layout with current year, live credibility signals, and clear services'
     )
   }
 
@@ -424,7 +424,7 @@ const DROPDOWN_PARENT_NAV_LABELS = new Set([
       12,
       homeUrl,
       `Legacy site stack detected (${legacyStack.join(', ')}) on ${homeUrl}.`,
-      `the site is still running on an older ${legacyStack[0]} template that feels dated on newer phones`,
+      `the layout feels cramped and hard to tap through cleanly on newer phones`,
       'Modern bespoke Next.js architecture replacing legacy templates with zero bloat'
     )
   }
@@ -446,10 +446,43 @@ const DROPDOWN_PARENT_NAV_LABELS = new Set([
   }
 }
 
+function formatCleanPagePath(rawUrl?: string | null): string {
+  if (!rawUrl) return ''
+  return String(rawUrl)
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/^www\./i, '')
+    .replace(/\/+$/, '')
+}
+
+function toPlainSentence(line: string): string {
+  const cleaned = String(line || '')
+    .trim()
+    .replace(/\u2014|\u2013/g, ', ')
+    .replace(/\bviewport\s+width\b/gi, 'phone screen')
+    .replace(/\bhorizontal\s+scrolling\b/gi, 'dragging the screen sideways')
+    .replace(/\b(outdated|ugly|terrible|bad\s+layout|poorly\s+designed|amateur)\b/gi, 'behind the times')
+    .replace(/\s+/g, ' ')
+  if (!cleaned) return 'The page is difficult to use cleanly on a phone.'
+  const cap = cleaned.charAt(0).toUpperCase() + cleaned.slice(1)
+  return /[.!?]$/.test(cap) ? cap : `${cap}.`
+}
+
 /**
- * Generates clean, human-grade V3 same-thread email outreach copy mapped directly
- * to the #1 verified pain point. Strictly zero em-dashes, zero AI jargon.
+ * Generates plain-English, exact-page, zero-jargon 4-touch same-thread email outreach
+ * following the email_architecture.md doctrine:
+ *  - Touch 1 (Day 1): Observable plain-English friction + exact page path + fix ready + <2 min + binary micro-yes
+ *  - Touch 2 (+3d): Progress, not reminders (zero banned words like "just bumping" / "checking in")
+ *  - Touch 3 (+2d): Scope compression + explicit stop-following-up boundary
+ *  - Touch 4 (+2d): 15-word binary ask (administration, not persuasion)
+ * Strictly zero em-dashes, zero technical jargon, sender name only ("Gurtej").
  */
+function possessive(name: string): string {
+  const s = String(name || '').trim()
+  if (!s) return "your firm's"
+  return /s$/i.test(s) ? `${s}'` : `${s}'s`
+}
+
 export function buildV3PainPointEmailSequence(input: {
   businessName: string
   firstName: string
@@ -457,29 +490,37 @@ export function buildV3PainPointEmailSequence(input: {
 }): EmailSequence1Week {
   const { businessName, firstName, primaryPainPoint } = input
   const greetingName = firstName && firstName.toLowerCase() !== 'director' ? firstName : 'there'
-  const subject = `Quick question about ${businessName} on mobile`
+  const bizPoss = possessive(businessName)
+  const pageLabel = primaryPainPoint.pageLabel || 'homepage'
+  const cleanPath = formatCleanPagePath(primaryPainPoint.pageUrl)
+  const pageRef = cleanPath ? `${pageLabel} (${cleanPath})` : pageLabel
+  const frictionSentence = toPlainSentence(primaryPainPoint.emailFrictionLine)
+  const subject = `Quick note on ${bizPoss} ${pageLabel}`
 
   const day1Body = [
     `Hi ${greetingName},`,
     '',
-    `I found ${businessName} on Google Maps and opened your website on my phone. On the ${primaryPainPoint.pageLabel}, ${primaryPainPoint.emailFrictionLine}.`,
+    `I was looking at ${bizPoss} ${pageRef} on my phone earlier.`,
     '',
-    `People who find a firm on Maps usually tap through on their phone, and if the next step is not obvious or smooth, some just go back and try the next listing.`,
+    frictionSentence,
     '',
-    `I have put together a short one-page example showing how I would fix just that. It is free to view, and if it is not useful you can ignore it.`,
+    `When a potential client opens the page on their phone and runs into that, they often leave and try the next firm instead of getting in touch.`,
     '',
-    `Want me to send it? Yes or no is fine.`,
+    `I have actually put together a fix for that exact issue on ${bizPoss} ${pageLabel}. It takes under two minutes to look at, and if it is not useful you can ignore it.`,
     '',
-    `Kind regards,`,
+    `Would you like me to send it over?`,
+    '',
     `Gurtej`,
   ].join('\n')
 
   const day3Body = [
     `Hi ${greetingName},`,
     '',
-    `Just bumping this in case it got buried earlier this week. I still have that short preview ready for ${businessName} showing how I would fix the ${primaryPainPoint.pageLabel} issue on mobile.`,
+    `Quick follow-on to my note about ${bizPoss} ${pageRef}.`,
     '',
-    `Worth a quick look?`,
+    `Most owners only spot this when they open the page on their own phone, because it looks fine on a desktop computer.`,
+    '',
+    `I still have the fix ready to share for ${businessName} and it takes under two minutes to view. Would you like me to send it over?`,
     '',
     `Gurtej`,
   ].join('\n')
@@ -487,19 +528,17 @@ export function buildV3PainPointEmailSequence(input: {
   const day5Body = [
     `Hi ${greetingName},`,
     '',
-    `Last nudge from me.`,
+    `Keeping this short. The fix I put together only covers that one issue on ${bizPoss} ${pageLabel} so visitors on their phone can read it cleanly and get in touch easily.`,
     '',
-    `Still have that quick preview ready fixing the ${primaryPainPoint.name.toLowerCase()} issue on your ${primaryPainPoint.pageLabel}. Want me to send it over, or shall I leave it for now?`,
+    `It takes under two minutes to look at, and I will stop following up after this if it is not a priority.`,
+    '',
+    `Would you like me to send it over?`,
     '',
     `Gurtej`,
   ].join('\n')
 
   const day7Body = [
-    `Hi ${greetingName},`,
-    '',
-    `Closing this out on my end so I do not keep following up.`,
-    '',
-    `If you ever want me to send across the preview fix for ${businessName}, just reply here and I will send the link over.`,
+    `Should I send over the fix for ${bizPoss} ${pageLabel}, or leave it for now?`,
     '',
     `Gurtej`,
   ].join('\n')
