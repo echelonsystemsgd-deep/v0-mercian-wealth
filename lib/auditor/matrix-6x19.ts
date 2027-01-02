@@ -506,9 +506,9 @@ export function buildV3PainPointEmailSequence(input: {
     '',
     `When a potential client opens the page on their phone and runs into that, they often leave and try the next firm instead of getting in touch.`,
     '',
-    `I have actually put together a fix for that exact issue on ${bizPoss} ${pageLabel}. It takes under two minutes to look at, and if it is not useful you can ignore it.`,
+    `I have actually put together a fix for that exact issue on ${bizPoss} ${pageLabel}. It takes under two minutes to look at, with no obligation.`,
     '',
-    `Would you like me to send it over?`,
+    `Would you like me to send it over? A quick yes or no is completely fine.`,
     '',
     `Gurtej`,
   ].join('\n')
