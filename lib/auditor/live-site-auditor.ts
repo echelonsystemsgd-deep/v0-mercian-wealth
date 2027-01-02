@@ -736,10 +736,10 @@ export async function auditLiveWebsite(
   const h1Text = h1Match ? stripTags(h1Match[1]).slice(0, 140) : null
   const hasH1 = Boolean(h1Text && h1Text.length >= 3)
 
-  const ctaWords = /\b(contact|enquir|book|quote|consultation|get in touch|call us|request|schedule|speak|apply|valuation|start)\b/i
+  const ctaWords = /\b(contact|enquir|book|quote|consultation|get in touch|call us|email us|let'?s talk|whatsapp|message us|request|schedule|speak|apply|valuation|appointment|arrange|start)\b/i
   const hasHeroCta =
-    homeLinks.some((l) => ctaWords.test(l.text)) ||
-    /<button\b[^>]*>[\s\S]*?(contact|enquir|book|quote|call|get in touch|valuation)/i.test(homeHtml)
+    homeLinks.some((l) => ctaWords.test(l.text) || /^mailto:/i.test(l.href) || /^tel:/i.test(l.href)) ||
+    /<button\b[^>]*>[\s\S]*?(contact|enquir|book|quote|call|email|talk|get in touch|valuation|appointment)/i.test(homeHtml)
 
   // Phone link forensics (valid tel: vs malformed/broken tel:, callto:, or dead # phone links)
   const telLinks = combinedLinks.filter((l) => /^tel:/i.test(l.href))

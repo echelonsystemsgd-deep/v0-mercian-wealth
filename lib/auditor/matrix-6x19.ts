@@ -391,13 +391,13 @@ const DROPDOWN_PARENT_NAV_LABELS = new Set([
     )
   }
 
-  // #19 Slow speed (UNDERPERFORMING)
-  if (evidence.ttfbMs >= 2500 || evidence.htmlSizeKB >= 450) {
+  // #19 Slow speed (UNDERPERFORMING) — ONLY flag genuinely slow 3.5s+ server TTFB (never HTML size alone)
+  if (evidence.ttfbMs >= 3500) {
     pushIfApplicable(
       19,
       homeUrl,
-      `Measured ${evidence.ttfbMs}ms server TTFB and ${evidence.htmlSizeKB}KB HTML payload on ${homeUrl}.`,
-      'the page takes a few seconds to load on mobile data before anything appears',
+      `Measured ${evidence.ttfbMs}ms server TTFB on ${homeUrl}.`,
+      'the page takes over three seconds to start loading before anything appears on screen',
       'Sub-second mobile page load engineered on Next.js edge architecture'
     )
   }
