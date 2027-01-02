@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase/admin'
 import { runAndPersistLeadAudit } from '@/lib/auditor/persist-audit'
-import { notifyTelegramAuditComplete, notifyTelegramInboundLead } from '@/lib/telegram'
 import { sendAdminPushNotification } from '@/lib/web-push'
 
 export const dynamic = 'force-dynamic'
@@ -178,38 +177,16 @@ export async function POST(req: NextRequest) {
       }
 
       // Bounded Forensic Audit Node (runs immediately for small batches; larger batches picked up by 5m cron)
+      // Note: Do NOT fire per-row push notifications inside the batch loop — sending 10+ pushes in 1s causes
+      // iOS APNs to silently throttle/drop the entire burst. A single clean batch push fires once after the loop.
       let grade: string | null = null
       if (shouldAuditImmediately && website && item.auto_audit !== false) {
         try {
           const { result } = await runAndPersistLeadAudit(supabaseAdmin, inserted)
           grade = result.grade
-          await notifyTelegramAuditComplete({
-            id: inserted.id,
-            businessName,
-            website: result.evidence.finalUrl || website,
-            grade: result.grade,
-            observableProblem: result.observableProblem,
-            commercialCost: result.commercialCost,
-          }).catch(() => {})
         } catch {
-          await notifyTelegramInboundLead({
-            source: String(item.source || 'automation_webhook'),
-            name: contactName,
-            businessName,
-            email,
-            phone,
-            website,
-          }).catch(() => {})
+          // Non-blocking: cron / n8n Stage 2 will pick up any failed immediate audit
         }
-      } else {
-        await notifyTelegramInboundLead({
-          source: String(item.source || 'automation_webhook'),
-          name: contactName,
-          businessName,
-          email,
-          phone,
-          website,
-        }).catch(() => {})
       }
 
       results.push({
